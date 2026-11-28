@@ -7,6 +7,8 @@ export const ko = {
   "app.name": "기억해유",
   "app.tagline": "소울메이트 컨닝페이퍼",
   "app.loading": "불러오는 중",
+  // 앱 첫 실행 로딩 덮개 로고 아래 한 줄(글꼴 조각은 scripts/fetch-wordmark-font.mjs의 TAGLINES와 같게)
+  "app.launchTagline": "소울메이트 컨닝페이퍼",
   "lang.other": "English",
 
   "common.back": "뒤로",
@@ -869,6 +871,7 @@ export const en: Messages = {
   "app.name": "Remember You",
   "app.tagline": "Soulmate Cheat Sheet",
   "app.loading": "Loading",
+  "app.launchTagline": "Your cheat sheet for the people you love",
   "lang.other": "한국어",
 
   "common.back": "Back",

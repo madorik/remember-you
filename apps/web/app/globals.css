@@ -628,12 +628,14 @@
 }
 
 /* 앱(웹뷰)을 처음 켤 때 웹을 불러오는 동안 보이는 로딩 덮개(components/LaunchOverlay.tsx, 서버가 첫 HTML에 그린다).
-   네이티브 실행 화면(apps/mobile/scripts/make-assets.mjs가 그린 정지판)과 같은 자리·크기: 크림 단색 바탕, 로고 덩어리가 화면 한가운데에서 24px 위.
+   네이티브 실행 화면(apps/mobile/scripts/make-assets.mjs가 그린 정지판)과 같은 자리·크기의 로고는 그대로 둔다: 크림 단색 바탕, 로고 덩어리가 화면 한가운데에서 24px 위.
    안드로이드 12+ 시스템 스플래시는 가운데 지름 192dp 원 안에만 그릴 수 있어서 안드로이드 앱에서는 로고를 0.84배로 한가운데에 두고 별·하트는 살짝 늦게 나타난다.
-   움직임은 '완성된 로고'로 시작해(정지판에서 이어짐) --ry-hold 동안 그대로 있다가, U·점·물결선이 사라졌다 다시 그려지는 4초 반복(첫 한 번만 처음에 멈춰 있고 이후는 4초 주기).
-   웹이 금방 준비되면 로고가 멈춘 채로 덮개만 사라진다. 움직임 줄이기를 켜면 정지판 그대로 */
+   장면(처음 그려진 때 0초 기준): 0.15초 위에서 캐릭터가 통 튀어 나오고(.ry-mascot) → 0.75초부터 ±5px로 둥실(.ry-float, 2.4초 반복), 하트가 가끔 올라가고(.ry-heart),
+   0.35초 물결선 밑에 한 줄 소개가 스르륵(.ry-tag), 둘레에서 별빛이 반짝인다(.ry-spark). 모두 로고 덩어리 밖에 따로 얹어서(.ry-stage 안) 로고를 밀지 않는다.
+   로고 자체의 움직임은 '완성된 로고'로 시작해(정지판에서 이어짐) --ry-hold 동안 그대로 있다가, U·점·물결선이 사라졌다 다시 그려지는 4초 반복(웹이 늦을 때만 보인다).
+   웹이 금방 준비돼도 LaunchOverlay가 최소 시간은 둔다. 움직임 줄이기를 켜면 움직임 없이 모든 것이 처음부터 그려져 있다 */
 .ry-boot {
-  --ry-hold: 1.2s;
+  --ry-hold: 1.8s;
   position: fixed;
   inset: 0;
   z-index: 9999;
@@ -645,7 +647,7 @@
   background-color: #fbf6ea;
   color: var(--color-ink);
   touch-action: none;
-  transition: opacity 0.35s ease;
+  transition: opacity 0.4s ease;
 }
 /* 사라지는 중에는 눌러도 아래 화면으로 통과 */
 .ry-boot.ry-out {
@@ -656,13 +658,22 @@
 html.ry-seen .ry-boot {
   display: none;
 }
+/* 로고 덩어리와 그 둘레 장면의 기준 틀: 크기는 로고 덩어리(.ry-stack)가 정하고(가로 200 × 세로 93), 로고를 줄이는 안드로이드는 --ry-pad(줄어든 만큼 안쪽 여백)로 위·아래 장면 간격을 맞춘다 */
+.ry-stage {
+  --ry-pad: 0px;
+  position: relative;
+  transform: translateY(-24px);
+}
+.ry-boot[data-os="android"] .ry-stage {
+  --ry-pad: 7.4px;
+  transform: none;
+}
 .ry-stack {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  transform: translateY(-24px);
 }
 .ry-boot[data-os="android"] .ry-stack {
   transform: scale(0.84);
@@ -706,6 +717,118 @@ html.ry-seen .ry-boot {
 }
 .ry-boot[data-os="android"] .ry-deco {
   animation: ry-fade-in 0.4s ease-out both;
+}
+/* 캐릭터: 로고 위 한가운데. 튀어 나온 뒤(.ry-mascot) 안쪽(.ry-float)이 둥실 */
+.ry-mascot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  margin-bottom: calc(12px - var(--ry-pad));
+  display: flex;
+  justify-content: center;
+  transform-origin: 50% 100%;
+  animation: ry-pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.15s both;
+}
+.ry-float {
+  position: relative;
+  animation: ry-float 2.4s ease-in-out 0.75s infinite;
+}
+.ry-heart {
+  position: absolute;
+  animation: ry-heart 3.2s ease-out infinite backwards;
+}
+.ry-heart-a {
+  left: -10px;
+  top: 30px;
+  animation-delay: 0.8s;
+}
+.ry-heart-b {
+  right: -12px;
+  top: 40px;
+  animation-delay: 2.4s;
+}
+/* 한 줄 소개: 물결선 밑. 로고 글꼴 파일(Wordmark Hand)에 이 글자들이 들어 있어 따로 받지 않는다(scripts/fetch-wordmark-font.mjs) */
+.ry-tag {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 300px;
+  margin: calc(14px - var(--ry-pad)) 0 0 -150px;
+  text-align: center;
+  text-wrap: balance;
+  font-family: "Wordmark Hand", var(--font-hand);
+  font-size: 20px;
+  line-height: 1.3;
+  color: var(--color-muted);
+  animation: ry-tag 0.55s ease-out 0.35s both;
+}
+.ry-spark {
+  position: absolute;
+  animation: ry-twinkle var(--ry-dur, 2.2s) ease-in-out var(--ry-delay, 0.4s) infinite backwards;
+}
+@keyframes ry-pop {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.5);
+  }
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ry-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  25% {
+    transform: translateY(-5px);
+  }
+  75% {
+    transform: translateY(5px);
+  }
+}
+@keyframes ry-heart {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.4);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  70% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px) scale(0.85);
+  }
+}
+@keyframes ry-tag {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes ry-twinkle {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3) rotate(-20deg);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.15) rotate(0deg);
+  }
+  70% {
+    opacity: 0.8;
+    transform: scale(0.85) rotate(8deg);
+  }
 }
 /* 한 주기: 완성(0%) → 사라짐(6~8%) → U가 그려짐(~40%) → 점 둘이 콕(~46%·56%) → 물결선(~90%) → 완성 */
 @keyframes ry-u {
@@ -813,6 +936,13 @@ html.ry-seen .ry-boot {
   .ry-boot[data-os="android"] .ry-deco {
     animation: none;
     stroke-dasharray: none;
+  }
+  .ry-mascot,
+  .ry-float,
+  .ry-heart,
+  .ry-tag,
+  .ry-spark {
+    animation: none;
   }
 }
 

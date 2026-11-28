@@ -1,8 +1,8 @@
-/* scripts/fetch-wordmark-font.mjs가 만든다(직접 고치지 않는다). 로고 글자(기억해유 / Remember You)만 담은 Poor Story */
+/* scripts/fetch-wordmark-font.mjs가 만든다(직접 고치지 않는다). 로고 글자(기억해유 / Remember You)와 로딩 덮개 한 줄 소개(소울메이트 컨닝페이퍼 / Your cheat sheet for the people you love)만 담은 Poor Story */
 @font-face {
   font-family: "Wordmark Hand";
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url(/fonts/wordmark/poor-story-6358b45d.woff2) format("woff2");
+  src: url(/fonts/wordmark/poor-story-b096f79f.woff2) format("woff2");
 }

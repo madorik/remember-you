@@ -5,6 +5,7 @@ import { BRAND } from "@readme/core";
 import { KeyboardInset } from "@/components/KeyboardInset";
 import { LaunchOverlay } from "@/components/LaunchOverlay";
 import { LocaleSync } from "@/components/LocaleSync";
+import { SPRITE_URL } from "@/components/Mascot";
 import { SplashHide } from "@/components/SplashHide";
 import { Tags } from "@/components/Tags";
 import { UsageTracker } from "@/components/UsageTracker";
@@ -63,8 +64,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         {nativeApp && (
           <>
+            {/* 덮개 위에 나오는 캐릭터 그림(스프라이트)은 HTML과 함께 바로 받기 시작해 늦게 톡 나타나지 않게 한다(React가 head로 올린다) */}
+            <link rel="preload" as="image" href={SPRITE_URL} fetchPriority="high" />
             <script dangerouslySetInnerHTML={{ __html: LAUNCH_BOOT_SCRIPT }} />
-            <LaunchOverlay word={locale === "en" ? "Remember" : "기억해"} label={t("app.loading")} os={/ReadmeApp \(android\)/.test(ua) ? "android" : "ios"} />
+            <LaunchOverlay word={locale === "en" ? "Remember" : "기억해"} label={t("app.loading")} tagline={t("app.launchTagline")} os={/ReadmeApp \(android\)/.test(ua) ? "android" : "ios"} />
           </>
         )}
         <div aria-hidden="true" className="bar-mask-top" />

@@ -1,5 +1,5 @@
 // 로고 글자(기억해유 / Remember You)의 손글씨 글꼴(Poor Story, OFL)을 직접 호스팅한다.
-// 로고에 쓰는 글자만 담은 작은 woff2 한 개를 구글 폰트에서 받아 public/fonts/wordmark에 두고, @font-face(app/wordmark.css)와 미리 받기용 주소(lib/wordmark-font.ts)를 만든다.
+// 로고(와 로딩 덮개 한 줄 소개)에 쓰는 글자만 담은 작은 woff2 한 개를 구글 폰트에서 받아 public/fonts/wordmark에 두고, @font-face(app/wordmark.css)와 미리 받기용 주소(lib/wordmark-font.ts)를 만든다.
 // 사용자 IP가 구글로 가지 않고(빌드·개발 서버도 구글을 부르지 않는다), 로고가 쓰는 글자만 담아 몇 KB다.
 //   node scripts/fetch-wordmark-font.mjs   (글꼴을 바꾸거나 앱 이름이 바뀔 때만 다시 돌린다. 이름은 packages/core/src/brand.ts)
 import { createHash } from "node:crypto";
@@ -9,7 +9,9 @@ import { resolve } from "node:path";
 const FAMILY = "Poor Story";
 // 로고에 나오는 글자: 한국어 이름과 영어 이름
 const NAMES = ["기억해유", "Remember You"];
-const text = [...new Set(NAMES.join(""))].join("");
+// 앱 첫 실행 로딩 덮개(apps/web/components/LaunchOverlay.tsx)의 한 줄 소개도 같은 글꼴로 그린다: packages/core/src/i18n.ts의 "app.launchTagline"(한국어·영어)과 같게 둔다
+const TAGLINES = ["소울메이트 컨닝페이퍼", "Your cheat sheet for the people you love"];
+const text = [...new Set([...NAMES, ...TAGLINES].join(""))].join("");
 const outDir = resolve(import.meta.dirname, "../apps/web/public/fonts/wordmark");
 const cssPath = resolve(import.meta.dirname, "../apps/web/app/wordmark.css");
 const tsPath = resolve(import.meta.dirname, "../apps/web/lib/wordmark-font.ts");
@@ -37,7 +39,7 @@ writeFileSync(resolve(outDir, file), buf);
 const url = `/fonts/wordmark/${file}`;
 writeFileSync(
   cssPath,
-  `/* scripts/fetch-wordmark-font.mjs가 만든다(직접 고치지 않는다). 로고 글자(${NAMES.join(" / ")})만 담은 ${FAMILY} */
+  `/* scripts/fetch-wordmark-font.mjs가 만든다(직접 고치지 않는다). 로고 글자(${NAMES.join(" / ")})와 로딩 덮개 한 줄 소개(${TAGLINES.join(" / ")})만 담은 ${FAMILY} */
 @font-face {
   font-family: "Wordmark Hand";
   font-style: normal;

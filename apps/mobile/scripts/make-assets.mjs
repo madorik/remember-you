@@ -3,7 +3,7 @@
 //   실행 화면: 크림(#FBF6EA) 단색 + 가운데 큰 '기억해U' 로고(정지판). 앱이 켜지면 웹이 같은 자리에 움직이는 로딩 덮개를 이어 받는다(apps/web/components/LaunchOverlay.tsx, app/globals.css의 .ry-*)
 //   node apps/mobile/scripts/make-assets.mjs        (apps/web의 Playwright 크로미엄으로 그린다. 로고 글꼴은 저장소 안 파일, 그래픽 이미지 글꼴만 구글 폰트에서 받는다)
 // 결과: Android mipmap(아이콘)·drawable(스플래시)·iOS AppIcon·Splash 이미지·apps/mobile/store/(Play 아이콘 512, 그래픽 이미지 1024×500)·웹 app/icon.png·apple-icon.png
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 
@@ -18,7 +18,9 @@ const MANGO_DEEP = "#E09A12";
 const MUTED = "#5B5F78";
 
 // 로고 글자(기억해)는 앱과 같은 손글씨체(Poor Story)에서 로고 글자만 담은 파일(app/wordmark.css)
-const WORDMARK_FONT = readFileSync(resolve(mobile, "../web/public/fonts/wordmark/poor-story-6358b45d.woff2")).toString("base64");
+// (파일 이름의 해시는 글꼴을 다시 받을 때마다 바뀌니 폴더에서 찾는다)
+const WORDMARK_DIR = resolve(mobile, "../web/public/fonts/wordmark");
+const WORDMARK_FONT = readFileSync(resolve(WORDMARK_DIR, readdirSync(WORDMARK_DIR).find((f) => f.endsWith(".woff2")))).toString("base64");
 const WORDMARK_CSS = `@font-face{font-family:"Wordmark Hand";font-weight:400;src:url(data:font/woff2;base64,${WORDMARK_FONT}) format("woff2")}`;
 const GOOGLE_FONTS = '<link rel="preconnect" href="https://fonts.gstatic.com"><link href="https://fonts.googleapis.com/css2?family=Poor+Story&display=block" rel="stylesheet">';
 
