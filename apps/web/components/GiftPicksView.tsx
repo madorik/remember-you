@@ -98,8 +98,12 @@ export function GiftPicksBody({ picks, locale, pad = "px-6", title = true, again
         {/* 무엇을 보고 어떻게 골랐는지, 얘기하듯 */}
         {title && note ? (
           <div className={`pt-3 ${pad}`}>
-            <p data-note="" className="-rotate-[0.4deg] rounded-[9.7px_11.3px_11.3px_9.7px] border border-edge bg-postit px-3.5 py-2.5 text-[12.6px] leading-[1.55]">
-              {note}
+            {/* 분홍은 경고 바탕(red-soft)과 닮아 오류처럼 보여서 망고빛 메모지 + 작은 별 */}
+            <p data-note="" className="flex -rotate-[0.4deg] items-start gap-2 rounded-[9.7px_11.3px_11.3px_9.7px] border border-mango-edge bg-sky-soft px-3.5 py-2.5 text-[12.6px] leading-[1.55]">
+              <span aria-hidden="true" className="mt-[2px] shrink-0 text-accent">
+                <Icon name="star" size={14} strokeWidth={2} />
+              </span>
+              <span>{note}</span>
             </p>
           </div>
         ) : null}
