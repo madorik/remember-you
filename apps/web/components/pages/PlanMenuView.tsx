@@ -1,4 +1,4 @@
-import { ALCOHOL_KINDS, ALLERGENS, ALLERGY_NOTE_CODE, DIETS, DISLIKES, SPICY_LEVELS, alcoholLabel, groupMemo, judgeMenus, labelOf, mealBrief, orderNote, uncheckedAllergies, type MenuReason, type MenuVerdict, type WhoCode } from "@readme/core";
+import { ALCOHOL_KINDS, ALLERGENS, ALLERGY_NOTE_CODE, DIETS, DISLIKES, SPICY_LEVELS, alcoholLabel, groupMemo, judgeMenus, labelOf, mealBrief, orderNote, uncheckedAllergies, type Locale, type MenuReason, type MenuVerdict, type WhoCode } from "@readme/core";
 import Link from "next/link";
 import { ShareBar } from "@/app/(app)/plan/ShareBar";
 import { ChiliMeter } from "@/components/Chili";
@@ -9,12 +9,11 @@ import { ShareTextButton } from "@/components/ShareButtons";
 import type { PlanMenuData } from "@/lib/pages/plan-menu.data";
 import { makeT, type T } from "@/lib/t";
 
-function mapUrl(menu: string, locale: "ko" | "en"): string {
-  const q = encodeURIComponent(menu);
-  return locale === "ko" ? `https://map.naver.com/p/search/${q}` : `https://www.google.com/maps/search/${q}`;
+function mapUrl(menu: string): string {
+  return `https://map.naver.com/p/search/${encodeURIComponent(menu)}`;
 }
 
-function reasonText(r: MenuReason, locale: "ko" | "en", t: T): string {
+function reasonText(r: MenuReason, locale: Locale, t: T): string {
   const who = r.who.join(", ");
   if (r.kind === "allergy") return `${labelOf(ALLERGENS, r.code, locale)} ${t("person.allergy")} · ${who}`;
   if (r.kind === "diet") return `${labelOf(DIETS, r.code, locale)} · ${who}`;
@@ -70,7 +69,7 @@ export function PlanMenuView({ locale, diners, back }: PlanMenuData) {
           </div>
           {v.status === "ok" ? (
             <div className="flex shrink-0 items-center">
-              <a href={mapUrl(label, locale)} target="_blank" rel="noopener noreferrer" aria-label={`${label} · ${t("plan.findPlace")}`} className="flex h-11 w-11 relative before:absolute before:-inset-[2.2px] items-center justify-center text-muted">
+              <a href={mapUrl(label)} target="_blank" rel="noopener noreferrer" aria-label={`${label} · ${t("plan.findPlace")}`} className="flex h-11 w-11 relative before:absolute before:-inset-[2.2px] items-center justify-center text-muted">
                 <Icon name="map" size={19} strokeWidth={1.8} />
               </a>
               <ShareTextButton text={t("plan.proposal", { menu: label })} label={t("plan.propose")} doneLabel={t("plan.proposed")} className="flex h-11 items-center whitespace-nowrap px-1 text-[11.7px] text-ink underline underline-offset-[4.5px]" />

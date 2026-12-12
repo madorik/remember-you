@@ -15,7 +15,6 @@ import {
   dueReminders,
   dueWithCatchUp,
   eventTitle,
-  en,
   countWord,
   formatDaysLeft,
   formatSpec,
@@ -28,7 +27,6 @@ import {
   ko,
   normalizeCode,
   parseFoodSpeech,
-  placeholders,
   questionForPeople,
   questionsLeft,
   questionsUsedToday,
@@ -58,14 +56,8 @@ import {
 
 const TODAY = { y: 2026, m: 11, d: 13 };
 
-test("한·영 문구: 같은 키, 같은 변수", () => {
-  const koKeys = Object.keys(ko).sort();
-  const enKeys = Object.keys(en).sort();
-  assert.deepEqual(enKeys, koKeys);
-  for (const key of koKeys as MessageKey[]) {
-    assert.deepEqual(placeholders(en[key]), placeholders(ko[key]), key);
-    assert.ok(en[key].length > 0, key);
-  }
+test("문구: 모든 키에 빈 문구가 없다", () => {
+  for (const key of Object.keys(ko) as MessageKey[]) assert.ok(ko[key].length > 0, key);
 });
 
 test("조사: 받침에 맞춰", () => {
@@ -75,7 +67,6 @@ test("조사: 받침에 맞춰", () => {
   assert.equal(josa("서울", "으로"), "서울로");
   assert.equal(josa("집", "으로"), "집으로");
   assert.equal(translate("ko", "home.today", { event: "결혼기념일" }), "오늘은 결혼기념일이에요");
-  assert.equal(translate("en", "home.today", { event: "Mom's birthday" }), "Mom's birthday is today");
 });
 
 test("카드 정리: 모르는 코드·위험한 주소는 버린다(알레르기·안 먹는 것의 목록에 없는 이름은 새 항목)", () => {
@@ -123,9 +114,8 @@ test("관계별 기본 공개 항목", () => {
 test("사이즈 환산", () => {
   assert.equal(shoeUs(235), "6.5");
   assert.equal(shoeUs(240), "7");
-  assert.deepEqual(describeShoe(235, "en"), { value: "235", unit: "mm", hint: "About US women's 6.5" });
-  assert.deepEqual(describeRing(11, "en"), { value: "11", unit: "KR", hint: "About US 6" });
-  assert.deepEqual(describeTop("55", "en"), { value: "55", unit: "KR", hint: "About US S" });
+  assert.deepEqual(describeShoe(235, "ko"), { value: "235", unit: "mm", hint: "미국 여성 6.5 정도" });
+  assert.deepEqual(describeRing(11, "ko"), { value: "11", unit: "호", hint: "미국 6 정도" });
   assert.deepEqual(describeTop("55", "ko"), { value: "55", unit: "S", hint: null });
 });
 
@@ -169,13 +159,12 @@ test("알림 시점: 어제 못 보낸 것도 오늘 보내고(아직 안 지난
 
 test("날짜 표기", () => {
   assert.equal(formatSpec({ calendar: "lunar", month: 10, day: 12 }, "ko"), "음력 10월 12일");
-  assert.equal(formatSpec({ calendar: "lunar", month: 5, day: 1, leap: true }, "en"), "Lunar leap 5/1");
-  assert.equal(formatSpec({ calendar: "solar", month: 12, day: 3 }, "en"), "Dec 3");
+  assert.equal(formatSpec({ calendar: "lunar", month: 5, day: 1, leap: true }, "ko"), "음력 윤5월 1일");
+  assert.equal(formatSpec({ calendar: "solar", month: 12, day: 3 }, "ko"), "12월 3일");
   assert.equal(formatDaysLeft(0, "ko"), "오늘");
   assert.deepEqual([1, 2, 3, 4, 5, 10, 11, 20, 21, 34].map((n) => countWord(n, "ko")), ["한", "두", "세", "네", "다섯", "열", "열한", "스무", "스물한", "서른네"]);
   assert.equal(countWord(100, "ko"), "100");
-  assert.equal(countWord(3, "en"), "3");
-  assert.equal(formatDaysLeft(7, "en"), "In 7 days");
+  assert.equal(formatDaysLeft(7, "ko"), "7일 남음");
 });
 
 test("오늘의 질문: 하루 두 번까지만, 날이 바뀌면 다시 센다", () => {
@@ -267,9 +256,8 @@ test("오늘의 질문: 등록한 사람 중 답이 없는 칸을 하나씩, 답
   assert.equal(aboutPrompt("scent", "아빠", "ko"), "아빠는 어떤 향을 좋아해요?");
   assert.equal(aboutPrompt("scent", "철수", "ko"), "철수는 어떤 향을 좋아해요?");
   assert.equal(aboutPrompt("scent", "영민", "ko"), "영민은 어떤 향을 좋아해요?");
-  assert.equal(aboutPrompt("flowers", "엄마", "en"), "Which flowers would 엄마 like?");
   assert.equal(aboutPrompt("style", "  ", "ko"), "이 사람의 평소 옷 스타일은 어때요?");
-  for (const q of QUESTIONS) assert.ok(aboutPrompt(q.id, "엄마", "ko").includes("엄마") && aboutPrompt(q.id, "Mom", "en").includes("Mom"), q.id);
+  for (const q of QUESTIONS) assert.ok(aboutPrompt(q.id, "엄마", "ko").includes("엄마"), q.id);
   assert.deepEqual(applyAnswer({}, "drinks", "아메리카노"), { taste: { likes: [], spicy: null, dessert: "", drinks: "아메리카노", alcohol: { level: null, kinds: [] } } });
   assert.equal(applyAnswer({}, "giftCard", "no").gifts?.giftCard, "no");
   // 향·꽃은 취향 칸으로
@@ -351,7 +339,7 @@ test("아바타 값 정리", () => {
 test("말로 입력: 알레르기와 못 먹는 것을 나눠 찾는다", () => {
   assert.deepEqual(parseFoodSpeech("나 오이 싫어하고 새우 알레르기 있어"), { allergens: ["shrimp"], dislikes: ["cucumber"] });
   assert.deepEqual(parseFoodSpeech("고수랑 곱창은 못 먹어요. 게임은 좋아해요"), { allergens: [], dislikes: ["cilantro", "offal"] });
-  assert.deepEqual(parseFoodSpeech("I'm allergic to peanuts and I hate cilantro"), { allergens: ["peanut"], dislikes: ["cilantro"] });
+  assert.deepEqual(parseFoodSpeech("땅콩 알레르기가 있고 고수는 질색이야"), { allergens: ["peanut"], dislikes: ["cilantro"] });
   assert.deepEqual(parseFoodSpeech("게 알러지 있고 굴도 안 먹어"), { allergens: ["crab"], dislikes: ["oyster"] });
   assert.deepEqual(parseFoodSpeech(""), { allergens: [], dislikes: [] });
 });
@@ -371,7 +359,6 @@ test("생년월일: 만 나이·띠·큰 생일·기념일 N주년(음력은 음
   const lunar = { calendar: "lunar" as const, month: 10, day: 13, leap: false, year: 1956 };
   assert.equal(ageOn(lunar, TODAY), 69);
   assert.equal(eventTitle("ko", { kind: "birthday", name: "엄마", spec: lunar, date: { y: 2026, m: 11, d: 21 } }), "엄마 칠순");
-  assert.equal(eventTitle("en", { kind: "birthday", name: "Mom", spec: lunar, date: { y: 2026, m: 11, d: 21 } }), "Mom's 70th birthday");
   assert.equal(eventTitle("ko", { kind: "birthday", name: "아빠", spec: solar, date: { y: 2026, m: 11, d: 20 } }), "아빠 생일");
   // 기념일: 연도를 알면 N주년
   const wedding = { calendar: "solar" as const, month: 5, day: 2, year: 2016 };
@@ -466,7 +453,7 @@ test("없음: 고르는 칸은 '없음'만 남기거나 다른 것만, 오늘의
   assert.ok(q && (q.options[0]?.value === NONE || q.id === "giftCard" || q.id === "spicy"));
   assert.deepEqual(applyAnswer({ culture: sanitizeSection("culture", { musicGenres: ["indie"] }) }, "musicGenre", NONE).culture?.musicGenres, [NONE]);
   assert.deepEqual(applyAnswer({ life: sanitizeSection("life", { seasons: [NONE] }) }, "season", "autumn").life?.seasons, ["autumn"]);
-  assert.equal(applyAnswer({}, "drinks", NONE, "en").taste?.drinks, "None");
+  assert.equal(applyAnswer({}, "drinks", NONE).taste?.drinks, "없음");
   // 메뉴 고르기에는 '없음'을 모으지 않는다
   const brief = mealBrief([{ key: "dad", name: "아빠", card: { safety: sanitizeSection("safety", { allergens: [NONE] }) }, sections: ["safety"] }]);
   assert.deepEqual(brief.allergens, []);

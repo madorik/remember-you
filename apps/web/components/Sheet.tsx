@@ -80,7 +80,7 @@ export function useDialog(onClose: () => void) {
 }
 
 /**
- * 아래에서 올라오는 시트(메모 시트와 같은 모양). 바깥을 누르거나 Esc면 닫힌다.
+ * 아래에서 올라오는 시트(새 디자인: 흰 바탕, 위 모서리 28, 위에 작은 손잡이). 바깥을 누르거나 Esc면 닫힌다.
  * 아래 버튼 줄(footer)은 휴대폰 아래 막대 위로 띄운다(--pb), 키보드가 뜨면 그 위로(--kb).
  * 키보드가 뜨면 그만큼 시트 높이도 줄여(max-h) 제목·닫기·첫 칸이 화면 밖으로 밀리지 않고, 안쪽은 스크롤된다
  */
@@ -94,7 +94,7 @@ export function Sheet({
   footer,
   badge,
   titleClassName = "text-[17px]",
-  handle = false,
+  handle = true,
 }: {
   id: string;
   title: string;
@@ -103,7 +103,7 @@ export function Sheet({
   badge?: React.ReactNode;
   /** 제목 글 크기 같은 클래스(기본 17px) */
   titleClassName?: string;
-  /** 위에 작은 손잡이 막대(메모 시트 시안) */
+  /** 위에 작은 손잡이 막대(기본 켬) */
   handle?: boolean;
   closeLabel: string;
   onClose: () => void;
@@ -113,7 +113,7 @@ export function Sheet({
   const dialog = useDialog(onClose);
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col justify-end bg-[rgba(31,35,64,0.32)]"
+      className="fixed inset-0 z-50 flex flex-col justify-end bg-[rgba(37,35,58,0.36)]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -124,17 +124,17 @@ export function Sheet({
         aria-modal="true"
         aria-labelledby={id}
         tabIndex={-1}
-        className="mx-auto flex max-h-[calc(90dvh-var(--kb,0px))] w-full max-w-[432px] flex-col rounded-t-[25.2px] bg-paper outline-none"
+        className="mx-auto flex max-h-[calc(90dvh-var(--kb,0px))] w-full max-w-[432px] flex-col rounded-t-[28px] bg-white outline-none"
         style={{ marginBottom: "var(--kb, 0px)" }}
       >
-        {handle ? <span aria-hidden="true" className="mx-auto mt-[9px] block h-[3.6px] w-9 shrink-0 rounded-full bg-ink/20" /> : null}
+        {handle ? <span aria-hidden="true" className="mx-auto mt-2.5 block h-1 w-10 shrink-0 rounded-full bg-[#DCD8EE]" /> : null}
         <div className={`flex shrink-0 items-center gap-2.5 pb-1 pl-6 pr-2 ${handle ? "pt-1.5" : "pt-3"}`}>
           {icon}
           <h2 id={id} className={`min-w-0 truncate ${titleClassName} ${badge ? "" : "flex-1"}`}>
             {title}
           </h2>
-          {badge ? <span className="flex-1 text-[12.6px] text-muted">{badge}</span> : null}
-          <button type="button" aria-label={closeLabel} onClick={onClose} className="flex h-11 w-11 relative before:absolute before:-inset-[2.2px] shrink-0 items-center justify-center text-muted">
+          {badge ? <span className="flex-1 text-[13px] font-semibold text-muted">{badge}</span> : null}
+          <button type="button" aria-label={closeLabel} onClick={onClose} className="grid h-11 w-11 shrink-0 place-items-center text-muted">
             <Icon name="close" size={20} />
           </button>
         </div>

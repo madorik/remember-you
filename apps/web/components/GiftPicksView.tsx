@@ -119,7 +119,7 @@ export function GiftPicksBody({ picks, locale, pad = "px-6", title = true, again
       </>
     );
   }
-  const num = new Intl.NumberFormat(locale === "ko" ? "ko-KR" : "en-US");
+  const num = new Intl.NumberFormat("ko-KR");
   const priceOf = (n: number) => t("picks.price", { n: num.format(n) });
   return (
     <>

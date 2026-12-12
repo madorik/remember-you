@@ -1,12 +1,11 @@
 import Link from "next/link";
 import { Mascot } from "@/components/Mascot";
-import { getSession } from "@/lib/data";
-import { makeT, requestLocale } from "@/lib/i18n";
+import { DEFAULT_LOCALE } from "@readme/core";
+import { makeT } from "@/lib/i18n";
 
 // 없는 주소(또는 notFound())일 때: 리디 + 짧은 제목 + 처음으로
-export default async function NotFound() {
-  const session = await getSession();
-  const t = makeT(await requestLocale(session?.profile.locale));
+export default function NotFound() {
+  const t = makeT(DEFAULT_LOCALE);
   return (
     <main className="screen">
       <div className="page-end flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">

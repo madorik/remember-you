@@ -37,7 +37,7 @@ export function DateTiles({ dates, today, locale, t }: { dates: DatesData | unde
         const soon = !!next && next.daysUntil <= 30;
         // 생일은 칠순·돌 같은 뜻 있는 해에 '칠순 생일'처럼
         const milestone = item.birth && next ? milestoneOf(yearsAt(item.spec, next.date)) : null;
-        const label = milestone ? (locale === "ko" ? `${milestone.ko} ${t("dates.birthday")}` : milestone.en) : item.label;
+        const label = milestone ? `${milestone.ko} ${t("dates.birthday")}` : item.label;
         const when = item.once
           ? [formatSpecFull(item.spec, locale), next ? weekdayLong(next.date, locale) : null].filter(Boolean).join(" · ")
           : next

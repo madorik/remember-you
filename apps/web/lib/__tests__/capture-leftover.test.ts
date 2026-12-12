@@ -32,11 +32,6 @@ test("안전한 말이 없으면 비어 있다(일반 말은 보지 않는다)",
   assert.deepEqual(findLeftovers("", []), []);
 });
 
-test("영어도 본다", () => {
-  const out = findLeftovers("Mom likes hydrangeas. She can't eat shrimp.", [line("favorites.flowers", "hydrangeas")]);
-  assert.deepEqual(out, ["She can't eat shrimp"]);
-});
-
 test("한 번에 세 개까지, 긴 말은 줄인다", () => {
   const long = `${"가".repeat(80)} 못 먹어`;
   const out = findLeftovers(`${long}. 땅콩 알레르기. 새우 알레르기. 우유 알레르기. 밀 알레르기`, []);

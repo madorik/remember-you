@@ -24,18 +24,18 @@ export function ageOn(spec: DateSpec, today: YMD): number | null {
 }
 
 const ZODIAC: Label[] = [
-  { ko: "쥐", en: "Rat" },
-  { ko: "소", en: "Ox" },
-  { ko: "호랑이", en: "Tiger" },
-  { ko: "토끼", en: "Rabbit" },
-  { ko: "용", en: "Dragon" },
-  { ko: "뱀", en: "Snake" },
-  { ko: "말", en: "Horse" },
-  { ko: "양", en: "Goat" },
-  { ko: "원숭이", en: "Monkey" },
-  { ko: "닭", en: "Rooster" },
-  { ko: "개", en: "Dog" },
-  { ko: "돼지", en: "Pig" },
+  { ko: "쥐" },
+  { ko: "소" },
+  { ko: "호랑이" },
+  { ko: "토끼" },
+  { ko: "용" },
+  { ko: "뱀" },
+  { ko: "말" },
+  { ko: "양" },
+  { ko: "원숭이" },
+  { ko: "닭" },
+  { ko: "개" },
+  { ko: "돼지" },
 ];
 
 /** 띠(음력 설 기준). 양력 생일은 그 날의 음력 연도로 본다. 연도를 모르면 null */
@@ -51,19 +51,19 @@ export function zodiacOf(spec: DateSpec): Label | null {
 
 /** 큰 생일(만 나이 기준): 돌, 환갑, 칠순, 팔순, 구순, 백수 */
 const MILESTONES: Record<number, Label> = {
-  1: { ko: "돌", en: "1st birthday" },
-  60: { ko: "환갑", en: "60th birthday" },
-  70: { ko: "칠순", en: "70th birthday" },
-  80: { ko: "팔순", en: "80th birthday" },
-  90: { ko: "구순", en: "90th birthday" },
-  100: { ko: "백수", en: "100th birthday" },
+  1: { ko: "돌" },
+  60: { ko: "환갑" },
+  70: { ko: "칠순" },
+  80: { ko: "팔순" },
+  90: { ko: "구순" },
+  100: { ko: "백수" },
 };
 
 export function milestoneOf(turning: number | null): Label | null {
   return turning == null ? null : (MILESTONES[turning] ?? null);
 }
 
-/** "만 34세 · 용띠" / "34 · Year of the Dragon". 연도를 모르면 "" */
+/** "만 34세 · 용띠". 연도를 모르면 "" */
 export function ageLine(spec: DateSpec, today: YMD, locale: Locale): string {
   const age = ageOn(spec, today);
   const zodiac = zodiacOf(spec);

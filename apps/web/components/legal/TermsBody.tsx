@@ -1,72 +1,11 @@
-import type { Locale } from "@readme/core";
 import Link from "next/link";
 import { CEO, OPERATOR, SUPPORT_EMAIL } from "@/lib/legal-info";
 
-export const TERMS_TITLE = { ko: "이용약관", en: "Terms of Use" } as const;
+export const TERMS_TITLE = "이용약관";
 
 /** 본문만. 링크는 웹 주소로 둔다 */
-export function TermsBody({ locale }: { locale: Locale }) {
+export function TermsBody() {
   const mail = <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>;
-  if (locale === "en") {
-    return (
-      <>
-        <p>
-          These terms apply to Remember You – Soulmate Cheat Sheet (&ldquo;Remember You&rdquo;), run by {OPERATOR.en} (owner: {CEO.en}). By signing up or using Remember You, you agree to them.
-        </p>
-
-        <h2>1. The service</h2>
-        <p>
-          Remember You lets you write down your own favorites, foods you can&rsquo;t eat, sizes and dates, keep the same about the people close to you, ask them questions to fill it in, and get birthday and
-          anniversary reminders. Remember You is free. We may add, change or stop features, and will announce major changes in advance.
-        </p>
-
-        <h2>2. Accounts</h2>
-        <ul>
-          <li>Sign in with Google or Apple. You are responsible for your account and device.</li>
-          <li>Demo accounts are for trying the app and are deleted after 7 days.</li>
-          <li>You must be 14 or older to use Remember You.</li>
-        </ul>
-
-        <h2>3. What you write and ask</h2>
-        <ul>
-          <li>What you write belongs to you. We use it only to run Remember You as described in the <Link href="/privacy-policy?lang=en">Privacy Policy</Link>.</li>
-          <li>
-            You can write down what you know about someone, for your own reference only. It is never shown to them or anyone else. Don&rsquo;t write things they wouldn&rsquo;t want recorded, and delete it
-            if they ask.
-          </li>
-          <li>Send question links only to the person you&rsquo;re asking. Whoever opens the link can answer once, and the answers are saved to your record about that person.</li>
-        </ul>
-
-        <h2>4. Not medical advice</h2>
-        <p>
-          Allergy and food information on Remember You is what people wrote themselves. It may be incomplete or out of date and is not medical advice. Always check with the person (and staff at restaurants)
-          before serving food, especially when an allergy is serious.
-        </p>
-
-        <h2>5. Not allowed</h2>
-        <ul>
-          <li>Using someone else&rsquo;s account, or trying to see someone else&rsquo;s information</li>
-          <li>Harassing others, or using Remember You for spam, ads or illegal purposes</li>
-          <li>Interfering with the service (automated mass access, attacks, reverse engineering for abuse)</li>
-        </ul>
-        <p>If you break these rules, we may limit or delete your account.</p>
-
-        <h2>6. Leaving</h2>
-        <p>
-          You can delete your account at any time in the app (Sharing &gt; Delete account). See <Link href="/delete-account?lang=en">Delete Account</Link> for details.
-        </p>
-
-        <h2>7. Liability</h2>
-        <p>
-          We work to keep Remember You running and your data safe, but we&rsquo;re not liable for losses caused by outages beyond our control, by information users wrote, or by how you or the people you ask
-          use it, except where the law says otherwise.
-        </p>
-
-        <h2>8. Law and contact</h2>
-        <p>These terms are governed by the laws of the Republic of Korea. Questions: {mail}</p>
-      </>
-    );
-  }
   return (
     <>
       <p>
@@ -90,7 +29,7 @@ export function TermsBody({ locale }: { locale: Locale }) {
       <h2>3. 내가 적고 나누는 정보</h2>
       <ul>
         <li>
-          내가 적은 정보는 나의 것입니다. 운영자는 <Link href="/privacy-policy?lang=ko">개인정보 처리방침</Link>에 적은 대로 기억해유를 운영하는 데만 씁니다.
+          내가 적은 정보는 나의 것입니다. 운영자는 <Link href="/privacy-policy">개인정보 처리방침</Link>에 적은 대로 기억해유를 운영하는 데만 씁니다.
         </li>
         <li>
           다른 사람에 대해 아는 것을 나만 보는 용도로 적어 둘 수 있습니다. 그 사람이나 다른 누구에게도 보이지 않습니다. 그 사람이 원하지 않을 내용은 적지 말고, 지워 달라고 하면 지워 주세요.
@@ -114,7 +53,7 @@ export function TermsBody({ locale }: { locale: Locale }) {
 
       <h2>6. 탈퇴</h2>
       <p>
-        앱에서 언제든 계정을 삭제할 수 있습니다(나 &gt; 프로필 고치기 &gt; 계정 삭제). 자세한 내용은 <Link href="/delete-account?lang=ko">계정 삭제 안내</Link>를 보세요.
+        앱에서 언제든 계정을 삭제할 수 있습니다(나 &gt; 프로필 고치기 &gt; 계정 삭제). 자세한 내용은 <Link href="/delete-account">계정 삭제 안내</Link>를 보세요.
       </p>
 
       <h2>7. 책임의 한계</h2>

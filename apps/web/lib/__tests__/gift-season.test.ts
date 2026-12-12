@@ -142,16 +142,13 @@ test("AI 요청: 제철이면 SEASON 줄과 SEASON:christmas 표시, 아니면 n
 
 test("이유·찾을 말·한 줄 설명: 철이면 크리스마스·연말, 챙길 날도 철도 없으면 그냥 마음", () => {
   assert.equal(pitch("season", xmas, "ko"), "크리스마스·연말에 마음을 전하기 좋은 선물이에요");
-  assert.equal(pitch("season", xmas, "en"), "A cozy gift for Christmas and the year-end");
   // 챙길 날이 없는데 '생일'이라고 하지 않는다
   assert.equal(pitch("occasion", base, "ko"), "마음을 전하기 좋은 선물이에요");
-  assert.equal(pitch("occasion", base, "en"), "A thoughtful way to show you care");
   assert.equal(pitch("occasion", { ...base, occasion: { kind: "birthday", label: "" } }, "ko"), "생일에 마음을 전하기 좋은 선물이에요");
   const ideas = ruleIdeas({}, xmas, "ko").map((i) => i.keyword);
   assert.deepEqual(ideas, ["크리스마스 선물세트", "연말 선물", "아빠 크리스마스 선물"]);
   assert.deepEqual(ruleIdeas({}, base, "ko").map((i) => i.keyword), ["아빠 선물"]);
-  assert.match(picksNote([{ items: [{ basis: ["등산"] }] }], [], xmas, "ko"), /^크리스마스·연말를 맞아|^크리스마스·연말을 맞아/);
-  assert.equal(picksNote([{ items: [{ basis: ["등산"] }] }], [], xmas, "en"), "Picked for Christmas and year-end, with 등산 in mind.");
+  assert.match(picksNote([{ items: [{ basis: ["등산"] }] }], [], xmas), /^크리스마스·연말를 맞아|^크리스마스·연말을 맞아/);
 });
 
 test("공개 가이드(/gifts)에는 제철 전용을 싣지 않는다", () => {

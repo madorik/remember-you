@@ -1,5 +1,7 @@
 import { u } from "@/lib/ui-scale";
-// 표시들(시안 v3 맹고색). 고른 것·챙길 날은 연한 망고 바탕 + 망고 테두리, 경고(알레르기)만 분홍.
+import { SwitchLook } from "./ui";
+// 표시들(새 디자인). 고른 것·챙길 날은 연보라 바탕 + 보라 테두리, 경고(알레르기)만 분홍.
+export { SwitchLook };
 
 /**
  * 감싼 글자 둘레의 둥근 강조(예전 손그림 동그라미 자리). 부모는 position: relative 여야 한다.
@@ -16,8 +18,8 @@ export function MarkerCircle({ color = "red", pad = [11, 9], width = 2 }: { colo
         top: -pad[1],
         right: -pad[0],
         bottom: -pad[1],
-        background: warn ? "rgba(255, 170, 186, 0.28)" : "rgba(255, 194, 61, 0.24)",
-        boxShadow: `inset 0 0 0 ${width}px ${warn ? "#f2a7b6" : "var(--color-sky)"}`,
+        background: warn ? "rgba(255, 170, 186, 0.28)" : "rgba(91, 75, 214, 0.1)",
+        boxShadow: `inset 0 0 0 ${width}px ${warn ? "#f2a7b6" : "var(--color-violet)"}`,
       }}
     />
   );
@@ -33,27 +35,18 @@ export function Circled({ on, color = "red", pad, width, children, className = "
   );
 }
 
-/** 둥근 네모 체크 칸: 남색 테두리, 켜면 망고 바탕에 남색 체크 */
+/** 둥근 네모 체크 칸: 흰 바탕 + 3:1 테두리, 켜면 보라 바탕에 흰 체크 */
 export function DrawnCheck({ on }: { on: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border-[1.8px] border-ink text-ink transition-colors ${on ? "bg-sky" : "bg-white"}`}
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-white transition-colors ${on ? "bg-violet" : "border-[1.8px] border-edge-strong bg-white"}`}
     >
       {on ? (
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
           <path d="M5 12.5l4.5 4.5L19 7.5" />
         </svg>
       ) : null}
-    </span>
-  );
-}
-
-/** 켜고 끄는 스위치의 모양(누르는 건 감싼 button이 한다). 꺼진 바탕은 흰 바탕과 3:1 이상 */
-export function SwitchLook({ on }: { on: boolean }) {
-  return (
-    <span className={`flex h-8 w-[48.6px] items-center rounded-full border-2 border-ink p-0.5 transition-colors ${on ? "justify-end bg-sky" : "justify-start bg-[#ece7d8]"}`}>
-      <span className="h-6 w-6 rounded-full border-2 border-ink bg-white" />
     </span>
   );
 }

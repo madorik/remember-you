@@ -69,7 +69,7 @@ test("생일은 바꾸고, 기념일은 같은 이름이면 바꾸고 아니면 
 test("화면에 보일 값", () => {
   assert.equal(describeCapture(field("safety.allergens"), { codes: ["peanut", "shrimp"] }, "ko"), "땅콩, 새우");
   assert.equal(describeCapture(field("dates.birthday"), { date: { calendar: "lunar", month: 11, day: 3 } }, "ko"), "음력 11월 3일");
-  assert.equal(describeCapture(field("dates.anniversary"), { label: "결혼기념일", date: { calendar: "solar", month: 5, day: 3 } }, "en"), "결혼기념일 5/3");
+  assert.equal(describeCapture(field("dates.anniversary"), { label: "결혼기념일", date: { calendar: "solar", month: 5, day: 3 } }, "ko"), "결혼기념일 5월 3일");
 });
 
 test("바꾸기: 그 칸을 새 값으로(글·목록·고르는 칸), 위시리스트는 같은 이름의 링크를 남긴다", () => {

@@ -1,8 +1,8 @@
 import "server-only";
 import { createSign } from "node:crypto";
 import { connect } from "node:http2";
-import { isLocale, type Locale } from "@readme/core";
-import { systemOne, systemQuery } from "@/lib/db";
+import { DEFAULT_LOCALE, type Locale } from "@readme/core";
+import { systemQuery } from "@/lib/db";
 import { apnsPayload, apnsTokenGone, fcmTokenGone, looksLikeApnsToken } from "@/lib/push-core";
 import { sendWebPush, webPushConfigured } from "@/lib/webpush";
 
@@ -173,13 +173,11 @@ export async function notifyUser(userId: string, title: string, body: string, pa
   }
 }
 
-/** 받는 사람의 화면 언어로 제목·내용을 만들어 보낸다 */
+/** 제목·내용을 만들어 보낸다 */
 export async function notifyUserT(userId: string, make: (locale: Locale) => { title: string; body: string; path: string }): Promise<void> {
   if (!pushConfigured() && !apnsConfigured() && !webPushConfigured()) return;
   try {
-    const p = await systemOne<{ locale: string | null; system_locale: string | null }>("select locale, system_locale from profiles where id = $1", [userId]);
-    const locale: Locale = isLocale(p?.locale) ? p!.locale : isLocale(p?.system_locale) ? p!.system_locale : "ko";
-    const m = make(locale);
+    const m = make(DEFAULT_LOCALE);
     await notifyUser(userId, m.title, m.body, m.path);
   } catch {
     /* 알림 실패는 본 동작에 영향을 주지 않는다 */

@@ -53,11 +53,9 @@ export interface BookLabels {
 const PEN_ROOM = 72;
 
 /** 메모 한 줄의 달 라벨(올해가 아니면 연도도) */
-function monthLabel(d: YMD, today: YMD, locale: Locale): string {
-  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const m = locale === "ko" ? `${d.m}월` : names[d.m - 1]!;
-  if (d.y === today.y) return m;
-  return locale === "ko" ? `${d.y}년 ${m}` : `${m} ${d.y}`;
+function monthLabel(d: YMD, today: YMD): string {
+  const m = `${d.m}월`;
+  return d.y === today.y ? m : `${d.y}년 ${m}`;
 }
 
 /** 메모장 속지 위쪽 여백(줄 칸이 시작하는 곳) */
@@ -238,7 +236,7 @@ export function PersonBook({
     const key = `${n.date.y}-${n.date.m}`;
     const last = groups[groups.length - 1];
     if (last?.key === key) last.items.push(n);
-    else groups.push({ key, label: monthLabel(n.date, today, locale), items: [n] });
+    else groups.push({ key, label: monthLabel(n.date, today), items: [n] });
   }
 
   const tabClass = (on: boolean, color: string, soft: string) =>

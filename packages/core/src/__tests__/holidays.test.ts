@@ -1,19 +1,18 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { en, HOLIDAY_WINDOW_DAYS, HOLIDAYS, holidayKey, ko, lunarToSolar, nextHoliday, upcomingHolidays, yearEnd, type HolidayId, type YMD } from "../index";
+import { HOLIDAY_WINDOW_DAYS, HOLIDAYS, holidayKey, ko, lunarToSolar, nextHoliday, upcomingHolidays, yearEnd, type HolidayId, type YMD } from "../index";
 
 const ymd = (y: number, m: number, d: number): YMD => ({ y, m, d });
 const summary = (today: YMD, within?: number) => upcomingHolidays(today, within).map((h) => `${h.id} ${h.date.y}-${h.date.m}-${h.date.d} D${h.daysUntil}`);
 
-test("명절·챙기는 날 아홉 개가 모두 이름 문구(ko·en)를 가진다", () => {
+test("명절·챙기는 날 아홉 개가 모두 이름 문구를 가진다", () => {
   assert.equal(HOLIDAYS.length, 9);
   for (const h of HOLIDAYS) {
     const key = holidayKey(h.id);
     assert.ok(ko[key as keyof typeof ko], `ko ${key}`);
-    assert.ok(en[key], `en ${key}`);
   }
-  assert.equal(en[holidayKey("seollal")], "Seollal (Lunar New Year)");
-  assert.equal(en[holidayKey("parentsDay")], "Parents' Day");
+  assert.equal(ko[holidayKey("seollal")], "설날");
+  assert.equal(ko[holidayKey("parentsDay")], "어버이날");
 });
 
 test("해마다 오는 날: 양력 날은 그대로, 설날·추석은 음력 당일(연휴 첫날이 아니다)", () => {

@@ -75,8 +75,6 @@ test("알림 글: 첫 줄만 말하고 나머지는 외 n개, 바꾼 것은 전 
   assert.equal(effectToastText([food], "ko"), "좋아하는 음식에 마라탕 넣었어요");
   assert.equal(effectToastText([shoe], "ko"), "신발(mm)에 240 대신 245 넣었어요");
   assert.equal(effectToastText([food, shoe, shoe], "ko"), "좋아하는 음식에 마라탕 넣었어요 외 2개");
-  assert.equal(effectToastText([food], "en"), "Added 마라탕 to 좋아하는 음식");
-  assert.equal(effectToastText([shoe, food], "en"), "Changed 신발(mm) from 240 to 245 and 1 more");
 });
 
 const food: EffectLine = { section: "taste", label: "좋아하는 음식", value: "마라탕" };

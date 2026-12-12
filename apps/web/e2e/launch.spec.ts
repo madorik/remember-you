@@ -44,20 +44,6 @@ test.describe("앱 첫 실행 로딩 덮개", () => {
   });
 });
 
-test.describe("영어 앱", () => {
-  test.use({ userAgent: APP_UA, locale: "en-US" });
-
-  test("스크린리더 이름과 로고·한 줄 소개 글자가 영어로 나온다", async ({ page }) => {
-    await slowScripts(page, 1200);
-    await page.goto("/", { waitUntil: "commit" });
-    const boot = page.getByRole("status", { name: "Loading" });
-    await expect(boot).toBeVisible();
-    await expect(boot.locator(".ry-word")).toHaveText("Remember");
-    await expect(boot.locator(".ry-tag")).toHaveText("Your cheat sheet for the people you love");
-    await expect(boot).toHaveCount(0, { timeout: 20_000 });
-  });
-});
-
 test.describe("최소 노출 시간", () => {
   test.use({ userAgent: APP_UA });
 

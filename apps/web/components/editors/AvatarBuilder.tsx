@@ -25,13 +25,11 @@ const TAB_KEY = { hair: "avatar.hair", face: "avatar.face", body: "avatar.body",
 
 const CLOTH_LABELS = {
   ko: ["흰색", "남색", "망고", "잎", "분홍", "하늘", "보라", "주황", "빨강", "회색", "베이지", "갈색"],
-  en: ["White", "Navy", "Mango", "Leaf", "Pink", "Sky", "Violet", "Orange", "Red", "Gray", "Beige", "Brown"],
 };
 const HAIR_COLOR_LABELS = {
   ko: ["검정", "갈색", "회색", "밝은 갈색", "흰머리", "금발", "적갈색", "분홍", "파랑"],
-  en: ["Black", "Brown", "Gray", "Light brown", "White", "Blonde", "Auburn", "Pink", "Blue"],
 };
-const SKIN_LABELS = { ko: ["하양", "아주 밝게", "밝게", "중간", "진하게", "아주 진하게"], en: ["White", "Very light", "Light", "Medium", "Tan", "Deep"] };
+const SKIN_LABELS = { ko: ["하양", "아주 밝게", "밝게", "중간", "진하게", "아주 진하게"] };
 
 const any = <T,>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]!;
 
@@ -129,9 +127,9 @@ export function AvatarBuilder({
 
   const groups = [
     { title: t("avatar.bg"), swatches: AVATAR_BGS.map((bg) => { const [a, b] = AVATAR_BG_FILLS[bg]; return { id: bg, fill: a === b ? a : `linear-gradient(140deg, ${a}, ${b})`, on: value.bg === bg, label: t(`avatar.bg.${bg}` as "avatar.bg.sky"), pick: () => set({ bg }) }; }) },
-    { title: t("avatar.cloth"), swatches: AVATAR_CLOTHS.map((c, i) => ({ id: c, fill: c, on: value.cloth === c, label: CLOTH_LABELS[locale][i]!, pick: () => set({ cloth: c }) })) },
-    { title: t("avatar.hairColor"), swatches: AVATAR_HAIR_COLORS.map((c, i) => ({ id: c, fill: c, on: value.hairColor === c, label: HAIR_COLOR_LABELS[locale][i]!, pick: () => set({ hairColor: c }) })) },
-    { title: t("avatar.skin"), swatches: AVATAR_SKINS.map((c, i) => ({ id: c, fill: c, on: value.skin === c, label: SKIN_LABELS[locale][i]!, pick: () => set({ skin: c }) })) },
+    { title: t("avatar.cloth"), swatches: AVATAR_CLOTHS.map((c, i) => ({ id: c, fill: c, on: value.cloth === c, label: CLOTH_LABELS.ko[i]!, pick: () => set({ cloth: c }) })) },
+    { title: t("avatar.hairColor"), swatches: AVATAR_HAIR_COLORS.map((c, i) => ({ id: c, fill: c, on: value.hairColor === c, label: HAIR_COLOR_LABELS.ko[i]!, pick: () => set({ hairColor: c }) })) },
+    { title: t("avatar.skin"), swatches: AVATAR_SKINS.map((c, i) => ({ id: c, fill: c, on: value.skin === c, label: SKIN_LABELS.ko[i]!, pick: () => set({ skin: c }) })) },
   ];
 
   return (
@@ -211,7 +209,7 @@ export function AvatarBuilder({
           <div className="flex flex-col gap-1">
             {groups.map((g) => (
               <div key={g.title} className="flex items-start gap-1">
-                <span className={`shrink-0 pt-3 text-[12.6px] ${locale === "en" ? "w-[75.6px]" : "w-[46.8px]"}`}>{g.title}</span>
+                <span className="w-[46.8px] shrink-0 pt-3 text-[12.6px]">{g.title}</span>
                 <div className="flex min-w-0 flex-1 flex-wrap">
                   {g.swatches.map((s) => (
                     <Swatch key={s.id} fill={s.fill} on={s.on} label={s.label} ringBg={ringBg} onPick={s.pick} />

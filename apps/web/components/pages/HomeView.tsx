@@ -1,4 +1,4 @@
-import { aboutPrompt, addDays, canAnswerOwn, daysOn, eventPath, formatDayFull, formatDotted, formatMonthDay, formatSpec, holidayKey, mostRecentlyViewed, nextHoliday, NONE, NONE_LABEL, questionsLeft, sameYmd, solarToLunar, upcomingEvents, weekday, weekdayNames, yearEnd, type UpcomingEvent, type YMD } from "@readme/core";
+import { aboutPrompt, addDays, canAnswerOwn, daysOn, eventPath, formatDayFull, formatDotted, formatMonthDay, formatSpec, holidayKey, mostRecentlyViewed, nextHoliday, NONE, NONE_LABEL, questionsLeft, sameYmd, solarToLunar, upcomingEvents, weekday, weekdayNames, yearEnd, type Locale, type UpcomingEvent, type YMD } from "@readme/core";
 import Link from "@/components/AppLink";
 import { Avatar } from "@/components/Avatar";
 import { Wordmark } from "@/components/chrome";
@@ -30,21 +30,20 @@ import { makeT } from "@/lib/t";
 const STUB_NOTE = "rgb(31 35 64 / 0.3)";
 
 /** 사람 기록에서 '기억해 둔 것': 꽃·마실 것·간식·좋아하는 음식·향·갖고 싶은 것(앞의 둘을 분홍 상자에 · 로 이어 적는다) */
-function rememberedOf(p: Person | null, locale: "ko" | "en"): { label: string; value: string }[] {
+function rememberedOf(p: Person | null): { label: string; value: string }[] {
   const c = p?.card;
   if (!c) return [];
-  const ko = locale === "ko";
   const out: { label: string; value: string }[] = [];
   const add = (label: string, v: unknown) => {
     const value = typeof v === "string" ? v.trim() : "";
     if (value) out.push({ label, value });
   };
-  add(ko ? "꽃" : "Flowers", c.favorites?.flowers);
-  add(ko ? "마실 것" : "Drink", c.taste?.drinks);
-  add(ko ? "간식" : "Treat", c.taste?.dessert);
-  for (const v of c.taste?.likes ?? []) add(ko ? "음식" : "Food", v);
-  add(ko ? "향" : "Scent", c.favorites?.scent);
-  for (const w of c.gifts?.wishlist ?? []) add(ko ? "갖고 싶은 것" : "Wish", w.title);
+  add("꽃", c.favorites?.flowers);
+  add("마실 것", c.taste?.drinks);
+  add("간식", c.taste?.dessert);
+  for (const v of c.taste?.likes ?? []) add("음식", v);
+  add("향", c.favorites?.scent);
+  for (const w of c.gifts?.wishlist ?? []) add("갖고 싶은 것", w.title);
   return out;
 }
 
@@ -57,17 +56,17 @@ function heroTitleSize(len: number, many: boolean): number {
 /** 칸막이 점선(카드 안 줄): 시안은 남색 16% */
 const dashedRule = { borderColor: STUB_NOTE };
 
-/** 그 날의 음력: '음력 10월 21일' / 'Lunar 10/21'(2050년 밖이면 빈 글) */
-function lunarFull(day: YMD, locale: "ko" | "en"): string {
+/** 그 날의 음력: '음력 10월 21일'(2050년 밖이면 빈 글) */
+function lunarFull(day: YMD, locale: Locale): string {
   const l = solarToLunar(day);
   return l ? formatSpec({ calendar: "lunar", month: l.m, day: l.d, leap: l.leap }, locale) : "";
 }
 
 /** 이번 주 칸 아래 작은 음력: 10.15 */
-function lunarDots(day: YMD, locale: "ko" | "en"): string {
+function lunarDots(day: YMD): string {
   const l = solarToLunar(day);
   if (!l) return "";
-  return `${l.leap ? (locale === "ko" ? "윤" : "L") : ""}${String(l.m).padStart(2, "0")}.${String(l.d).padStart(2, "0")}`;
+  return `${l.leap ? "윤" : ""}${String(l.m).padStart(2, "0")}.${String(l.d).padStart(2, "0")}`;
 }
 
 /** 큰 카드 폴라로이드 자리에 들어가는 그림(명절 그림·새 친구 자리) */
@@ -88,7 +87,7 @@ function ArtBox({ children, dashed = false }: { children: React.ReactNode; dashe
 export function HomeView({ locale, avatar, today, people, question: asked, questionsUsed, questionLog, answers, answered, muted, isAdmin }: HomeData) {
   const t = makeT(locale);
   // 물어보기에 온 답장(아직 안 본 것)은 오른쪽 위 종에 모은다. 누르면 그 사람 화면, 열면 읽은 것으로
-  const rtf = new Intl.RelativeTimeFormat(locale === "ko" ? "ko" : "en", { numeric: "auto" });
+  const rtf = new Intl.RelativeTimeFormat("ko", { numeric: "auto" });
   const ago = (min: number) => {
     if (min < 1) return t("home.justNow");
     if (min < 60) return rtf.format(-min, "minute");
@@ -136,7 +135,7 @@ export function HomeView({ locale, avatar, today, people, question: asked, quest
     ) : (
       <HeroButton key={e.contactId} href={eventPath(e)} label={o.small ? t("home.hintsFor", { name: e.name }) : t("home.hints")} first={o.first} small={o.small} />
     );
-  const remembered = nextFaces.length === 1 ? rememberedOf(nextPerson, locale) : [];
+  const remembered = nextFaces.length === 1 ? rememberedOf(nextPerson) : [];
 
   // 오늘의 질문: 내가 등록한 사람 중 아직 답이 없는 칸 하나. 답은 그 사람 기록에 들어간다
   const question = asked?.q ?? null;
@@ -154,7 +153,7 @@ export function HomeView({ locale, avatar, today, people, question: asked, quest
   // 날짜 머리: 2026년 · 음력 10월 15일, 큰 오늘 날짜, 월~일 요일 글자
   const names = weekdayNames(locale);
   const todayLunar = lunarFull(today, locale);
-  const dateSmall = `${locale === "ko" ? `${today.y}년` : today.y}${todayLunar ? ` · ${todayLunar}` : ""}`;
+  const dateSmall = `${today.y}년${todayLunar ? ` · ${todayLunar}` : ""}`;
 
   // 이번 주 카드: 오늘부터 8칸. 챙길 날이 있는 칸은 그 사람 얼굴 + 하트, 공휴일·챙기는 날은 이름을 작게
   const weekEvents = upcomingEvents(peopleDates(people), today, 7);
@@ -166,7 +165,7 @@ export function HomeView({ locale, avatar, today, people, question: asked, quest
       key: `${day.m}-${day.d}`,
       wd: weekday(day),
       d: day.d,
-      lunar: lunarDots(day, locale),
+      lunar: lunarDots(day),
       today: i === 0,
       mark: mark ? { text: mark.short[locale], off: marks.some((x) => x.off) } : null,
       faces: weekEvents.filter((e) => sameYmd(e.date, day)).map((e) => ({ key: `${e.contactId}-${e.kind}-${e.label ?? ""}`, avatar: personOf(e.contactId)?.avatar ?? null, label: eventName(e, t, locale) })),
@@ -184,7 +183,7 @@ export function HomeView({ locale, avatar, today, people, question: asked, quest
             {stampDays} {stampDays === 1 ? t("home.dayToGo") : t("home.daysToGo")}
           </span>
         ) : null}
-        <DStamp fontSize={stampDays === 0 ? (locale === "ko" ? 28 : 22) : String(stampDays).length > 2 ? 22 : String(stampDays).length > 1 ? 27 : 32}>{stampDays === 0 ? t("start.today") : `D-${stampDays}`}</DStamp>
+        <DStamp fontSize={stampDays === 0 ? 28 : String(stampDays).length > 2 ? 22 : String(stampDays).length > 1 ? 27 : 32}>{stampDays === 0 ? t("start.today") : `D-${stampDays}`}</DStamp>
       </>
     ) : null;
 
@@ -357,7 +356,7 @@ export function HomeView({ locale, avatar, today, people, question: asked, quest
       <div className="h-[3.6px] shrink-0" />
 
       {/* 날짜 머리: 년 · 음력, 큰 오늘 날짜(이 화면의 제목), 요일 글자 */}
-      <DateHead label={t("start.today")} small={dateSmall} big={formatMonthDay(today, locale)} todayWd={weekday(today)} names={names.map((n) => (locale === "ko" ? n : n.slice(0, 1)))} />
+      <DateHead label={t("start.today")} small={dateSmall} big={formatMonthDay(today, locale)} todayWd={weekday(today)} names={names} />
 
       <div className="h-[30.6px] shrink-0" />
       {heroCard}

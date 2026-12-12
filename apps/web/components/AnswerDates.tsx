@@ -97,7 +97,6 @@ function Leaf({ head, label, value, max, suffix, onPick }: { head: string; label
 export function AnswerDates({ value, onChange, locale }: { value: DatesData; onChange: (v: DatesData) => void; locale: Locale }) {
   const t = useT(locale);
   const today = useToday();
-  const ko = locale === "ko";
   const { spec, set, maxDay } = useSpecDraft(value.birthday, (birthday) => onChange({ birthday, anniversaries: value.anniversaries }));
   const cal: Cal = spec.calendar ?? "solar";
 
@@ -128,8 +127,8 @@ export function AnswerDates({ value, onChange, locale }: { value: DatesData; onC
   const first = value.birthday ? occurrences(value.birthday, today, 1)[0] : undefined;
   const left = first ? diffDays(today, first) : null;
   const thisYear = !!first && first.y === today.y;
-  const monthSuffix = ko ? "월" : "";
-  const daySuffix = ko ? "일" : "";
+  const monthSuffix = "월";
+  const daySuffix = "일";
 
   return (
     <div className="flex flex-col">
@@ -153,11 +152,11 @@ export function AnswerDates({ value, onChange, locale }: { value: DatesData; onC
       {/* 태어난 해 → 월 → 일 순서(날짜 읽는 순서대로) */}
       <div className="mt-3 flex items-center gap-2">
         <span className="text-[12.6px] text-muted">{t("dates.birthYear")}</span>
-        <PillSelect label={t("dates.birthYear")} shown={spec.year ? (ko ? `${spec.year}년` : String(spec.year)) : t("dates.yearUnsure")} value={spec.year ? String(spec.year) : ""} onPick={(v) => set({ year: v ? Number(v) : undefined })}>
+        <PillSelect label={t("dates.birthYear")} shown={spec.year ? `${spec.year}년` : t("dates.yearUnsure")} value={spec.year ? String(spec.year) : ""} onPick={(v) => set({ year: v ? Number(v) : undefined })}>
           <option value="">{t("dates.yearUnsure")}</option>
           {years.map((y) => (
             <option key={y} value={y}>
-              {ko ? `${y}년` : y}
+              {`${y}년`}
             </option>
           ))}
         </PillSelect>

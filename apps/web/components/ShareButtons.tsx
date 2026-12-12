@@ -1,6 +1,6 @@
 "use client";
 
-import { translate, type Locale } from "@readme/core";
+import { DEFAULT_LOCALE, translate, type Locale } from "@readme/core";
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "./marks";
 
@@ -158,7 +158,7 @@ export function ShareButtons({ locale, url, text, sendLabel, big = false }: { lo
   );
 }
 
-/** 글만 나누기(예: 생일 준비를 가족에게). 보냈거나 복사했으면 doneLabel, 복사도 못 했으면 failedLabel(없으면 앱 언어의 '복사하지 못했어요')을 2초 보인다 */
+/** 글만 나누기(예: 생일 준비를 가족에게). 보냈거나 복사했으면 doneLabel, 복사도 못 했으면 failedLabel(없으면 '복사하지 못했어요')을 2초 보인다 */
 export function ShareTextButton({ text, label, doneLabel, failedLabel, className = "", icon }: { text: string; label: string; doneLabel: string; failedLabel?: string; className?: string; icon?: React.ReactNode }) {
   const [res, flash] = useFlash<string>();
   return (
@@ -169,7 +169,7 @@ export function ShareTextButton({ text, label, doneLabel, failedLabel, className
         onClick={async () => {
           // 공유창이 없으면 복사한다. 복사도 안 되면 보냈다고 하지 않는다
           if ((await nativeShare(text)) || (await copyText(text))) return flash(doneLabel);
-          flash(failedLabel ?? translate(document.documentElement.lang === "en" ? "en" : "ko", "common.copyFailed"));
+          flash(failedLabel ?? translate(DEFAULT_LOCALE, "common.copyFailed"));
         }}
       >
         {icon}

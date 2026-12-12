@@ -1,6 +1,6 @@
 "use client";
 
-import { IMAGE_MAX_COUNT, type AvatarConfig, type Locale } from "@readme/core";
+import { IMAGE_MAX_COUNT, type AvatarConfig } from "@readme/core";
 import Link from "@/components/AppLink";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -123,13 +123,11 @@ function groupKey(r: Row): string {
  * scope: any 메모에 여러 사람 / person 그 사람 이야기뿐(누구인지 따지지 않는다) / new 아직 없는 한 사람(이름을 정한다)
  */
 export function ImportMemo({
-  locale,
   scope,
   people,
   max,
   labels,
 }: {
-  locale: Locale;
   scope: ImportScopeData;
   people: { id: string; name: string; avatar: AvatarConfig | null }[];
   max: number;
@@ -205,7 +203,7 @@ export function ImportMemo({
     if (listening) return stopListening();
     setMicError("");
     base.current = text.trim();
-    const lang = locale === "ko" ? "ko-KR" : "en-US";
+    const lang = "ko-KR";
     const plugin = nativeSpeech();
     if (plugin) {
       try {

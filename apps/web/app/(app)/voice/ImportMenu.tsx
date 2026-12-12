@@ -1,6 +1,5 @@
 "use client";
 
-import type { Locale } from "@readme/core";
 import { useEffect, useRef, useState } from "react";
 import { loadNotesApps, openNotesApp } from "@/components/native";
 import { notesAppLabel, notesChoice, type NotesApp } from "@/lib/notes-apps";
@@ -55,7 +54,6 @@ const itemStyle = { height: u(46), padding: `0 ${u(14)}px` } as const;
  * 바깥을 누르거나 Esc로 닫고, 위·아래 화살표로 옮긴다. 이전 '/import' 화면은 사람 추가·편집에서 그대로 들어간다
  */
 export function ImportMenu({
-  locale,
   labels,
   disabled,
   autoOpen = false,
@@ -66,7 +64,6 @@ export function ImportMenu({
   triggerLabel,
   children,
 }: {
-  locale: Locale;
   labels: ImportMenuLabels;
   disabled: boolean;
   /** true가 되는 때마다 메뉴를 연다(사람 화면 ··· 메뉴의 '메모 가져오기'로 들어온 ?import=1) */
@@ -190,7 +187,7 @@ export function ImportMenu({
                   style={itemStyle}
                 >
                   <Mini>{NOTEPAD}</Mini>
-                  <span className="min-w-0 truncate">{notesAppLabel(app, locale)}</span>
+                  <span className="min-w-0 truncate">{notesAppLabel(app)}</span>
                 </button>
               ))}
             </>

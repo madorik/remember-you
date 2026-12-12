@@ -1,4 +1,4 @@
-import { BRAND, type Locale } from "@readme/core";
+import { BRAND, DEFAULT_LOCALE } from "@readme/core";
 import { type NextRequest, NextResponse } from "next/server";
 import { OG_IMAGE, siteDescription } from "@/lib/og";
 import { absoluteUrl, safeNext } from "@/lib/site";
@@ -13,13 +13,13 @@ import { isBot, platformOf, track } from "@/lib/track";
 const escape = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] as string);
 
 /** 링크 미리보기 로봇에게 주는 페이지(같은 주소를 사람은 스토어 이동으로 받으므로 캐시하면 안 된다): 앱 소개(제목·설명·이미지)와 스토어 두 곳 링크. 사람은 이 페이지를 거치지 않고 바로 스토어로 간다 */
-function sharePreview(request: NextRequest): NextResponse {
-  const locale: Locale = /^en/i.test(request.headers.get("accept-language") ?? "") ? "en" : "ko";
+function sharePreview(): NextResponse {
+  const locale = DEFAULT_LOCALE;
   const title = BRAND[locale].title;
-  const description = siteDescription(locale);
+  const description = siteDescription();
   const url = absoluteUrl("/get?from=share");
   const image = absoluteUrl(OG_IMAGE.url);
-  const html = `<!doctype html><html lang="${locale}"><head><meta charset="utf-8"><title>${escape(title)}</title>
+  const html = `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>${escape(title)}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="${escape(description)}">
 <meta property="og:type" content="website">
@@ -27,7 +27,7 @@ function sharePreview(request: NextRequest): NextResponse {
 <meta property="og:title" content="${escape(title)}">
 <meta property="og:description" content="${escape(description)}">
 <meta property="og:url" content="${escape(url)}">
-<meta property="og:locale" content="${locale === "ko" ? "ko_KR" : "en_US"}">
+<meta property="og:locale" content="ko_KR">
 <meta property="og:image" content="${escape(image)}">
 <meta property="og:image:width" content="${OG_IMAGE.width}">
 <meta property="og:image:height" content="${OG_IMAGE.height}">
@@ -45,7 +45,7 @@ export function GET(request: NextRequest) {
   const q = request.nextUrl.searchParams;
   const from = q.get("from") ?? "";
   const source = /^[a-z_]{2,20}$/.test(from) ? from : "link";
-  if (source === "share" && isBot(ua)) return sharePreview(request);
+  if (source === "share" && isBot(ua)) return sharePreview();
   const { url, os } = storeTarget(ua, { source, next: safeNext(q.get("next"), "/"), appStore: process.env.APP_STORE_URL || undefined });
   if (!isBot(ua)) track("app_get", { source, os, platform: platformOf(ua) });
   return NextResponse.redirect(new URL(url, request.url), 302);

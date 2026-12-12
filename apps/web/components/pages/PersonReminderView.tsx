@@ -31,7 +31,7 @@ export function PersonReminderView({ locale, contactId, avatar, name, spec, next
           </span>
           <div className="flex min-w-0 flex-1 flex-col gap-[2.7px]">
             <span className="text-[12.6px] leading-[1.35]">
-              {monthName(next.date.m, locale, true)} {weekdayLong(next.date, locale)}
+              {monthName(next.date.m, locale)} {weekdayLong(next.date, locale)}
             </span>
             {spec.calendar === "lunar" ? <span className="text-[10.8px] leading-[1.3] text-muted">{formatSpec(spec, locale)}</span> : null}
           </div>
@@ -46,7 +46,7 @@ export function PersonReminderView({ locale, contactId, avatar, name, spec, next
             next.daysUntil === 0 ? (
               t("reminder.today", { event })
             ) : (
-              <Highlight text={t("reminder.left", { event, n: next.daysUntil })} word={locale === "ko" ? `${next.daysUntil}일` : `${next.daysUntil} ${next.daysUntil === 1 ? "day" : "days"}`} />
+              <Highlight text={t("reminder.left", { event, n: next.daysUntil })} word={`${next.daysUntil}일`} />
             )
           ) : (
             event

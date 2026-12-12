@@ -40,7 +40,5 @@ test("물어보기 링크 미리보기: 제목은 보낸 사람 말투, 설명�
   assert.match(one.description, /매운/);
   const anon = requestPreview("ko", undefined, { question: null, sections: [] });
   assert.equal(anon.title, "물어보기");
-  assert.equal(anon.description, siteDescription("ko"));
-  // 보낸 사람 이름에 한글이 있으면 앱이 영어여도 미리보기는 한국어
-  assert.equal(requestPreview("en", "지수", { question: null, sections: ["dates"] }).lang, "ko");
+  assert.equal(anon.description, siteDescription());
 });

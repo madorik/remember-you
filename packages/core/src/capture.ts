@@ -35,61 +35,61 @@ export interface CaptureField {
   once?: boolean;
 }
 
-const f = (key: string, kind: CaptureKind, ko: string, en: string, extra: Partial<CaptureField> = {}): CaptureField => ({
+const f = (key: string, kind: CaptureKind, ko: string, extra: Partial<CaptureField> = {}): CaptureField => ({
   key,
   section: key.split(".")[0] as Section,
   kind,
-  label: { ko, en },
+  label: { ko },
   ...extra,
 });
 
 export const CAPTURE_FIELDS: CaptureField[] = [
-  f("safety.allergens", "tags", "알레르기", "Allergies", { catalog: ALLERGENS }),
-  f("safety.dislikes", "tags", "안 먹어요", "Won't eat", { catalog: DISLIKES }),
-  f("safety.diets", "codes", "식단", "Diet", { catalog: DIETS }),
-  f("safety.allergyNote", "text", "꼭 알려 둘 말", "Good to know"),
-  f("taste.likes", "list", "좋아하는 음식", "Favorite foods"),
-  f("taste.spicy", "number", "매운맛", "Spice", { range: [0, 4] }),
-  f("taste.dessert", "text", "디저트·간식", "Desserts & snacks"),
-  f("taste.drinks", "text", "요즘 마시는 것", "Drinking lately"),
-  f("taste.alcoholLevel", "code", "술", "Alcohol", { catalog: ALCOHOL_LEVELS }),
-  f("taste.alcoholKinds", "codes", "좋아하는 술", "Favorite drinks", { catalog: ALCOHOL_KINDS }),
-  f("sizes.top", "text", "상의", "Top", { replace: true }),
-  f("sizes.bottom", "text", "하의", "Bottom", { replace: true }),
-  f("sizes.shoe", "number", "신발(mm)", "Shoe (mm)", { range: [180, 330] }),
-  f("sizes.ring", "number", "반지(호)", "Ring size", { range: [1, 30] }),
-  f("gifts.wishlist", "list", "해주고 싶은 선물", "Gift ideas"),
-  f("gifts.skip", "list", "사양하는 것", "Please skip"),
-  f("gifts.brands", "list", "좋아하는 브랜드", "Favorite brands"),
-  f("gifts.giftCard", "code", "상품권", "Gift cards", { catalog: [{ code: "yes", label: { ko: "좋아요", en: "Yes" } }, { code: "no", label: { ko: "싫어요", en: "No" } }] }),
-  f("favorites.scent", "text", "향", "Scent"),
-  f("favorites.flowers", "text", "꽃", "Flowers"),
-  f("favorites.colors", "codes", "좋아하는 색", "Colors", { catalog: COLORS }),
-  f("favorites.patterns", "codes", "무늬", "Patterns", { catalog: PATTERNS }),
-  f("favorites.styles", "codes", "옷 스타일", "Style", { catalog: STYLES }),
-  f("favorites.metals", "codes", "액세서리 색", "Metals", { catalog: METALS }),
-  f("favorites.vibes", "codes", "좋아하는 분위기", "Vibe", { catalog: VIBES }),
-  f("favorites.places", "list", "좋아하는 장소", "Favorite places"),
-  f("favorites.idol", "text", "최애 연예인·가수", "Favorite star"),
-  f("favorites.character", "text", "좋아하는 캐릭터", "Favorite character"),
-  f("favorites.team", "text", "응원하는 팀", "Team"),
-  f("favorites.animal", "text", "좋아하는 동물", "Favorite animal"),
-  f("culture.movieGenres", "codes", "영화 장르", "Movie genres", { catalog: MOVIE_GENRES }),
-  f("culture.musicGenres", "codes", "음악 장르", "Music genres", { catalog: MUSIC_GENRES }),
-  f("culture.movie", "text", "인생 영화", "Favorite movie"),
-  f("culture.drama", "text", "드라마", "Drama"),
-  f("culture.shows", "text", "TV·예능·유튜브", "Shows"),
-  f("culture.song", "text", "노래", "Song"),
-  f("culture.book", "text", "책", "Book"),
-  f("life.hobbies", "list", "취미", "Hobbies"),
-  f("life.seasons", "codes", "좋아하는 계절", "Seasons", { catalog: SEASONS }),
-  f("life.travel", "text", "가 보고 싶은 곳", "Dream trip"),
-  f("pets.pet", "pet", "반려동물(이름·종류·품종)", "Pet (name, kind, breed)", { catalog: PET_KINDS }),
-  f("pets.treats", "pet", "반려동물이 좋아하는 간식·장난감", "Pet's favorite treats & toys", { catalog: PET_KINDS }),
-  f("pets.note", "pet", "반려동물 메모(나이·성격)", "Pet note (age, personality)", { catalog: PET_KINDS }),
-  f("dates.birthday", "date", "생일", "Birthday"),
-  f("dates.anniversary", "anniversary", "기념일", "Anniversary"),
-  f("dates.plan", "anniversary", "챙길 날", "Upcoming date", { once: true }),
+  f("safety.allergens", "tags", "알레르기", { catalog: ALLERGENS }),
+  f("safety.dislikes", "tags", "안 먹어요", { catalog: DISLIKES }),
+  f("safety.diets", "codes", "식단", { catalog: DIETS }),
+  f("safety.allergyNote", "text", "꼭 알려 둘 말"),
+  f("taste.likes", "list", "좋아하는 음식"),
+  f("taste.spicy", "number", "매운맛", { range: [0, 4] }),
+  f("taste.dessert", "text", "디저트·간식"),
+  f("taste.drinks", "text", "요즘 마시는 것"),
+  f("taste.alcoholLevel", "code", "술", { catalog: ALCOHOL_LEVELS }),
+  f("taste.alcoholKinds", "codes", "좋아하는 술", { catalog: ALCOHOL_KINDS }),
+  f("sizes.top", "text", "상의", { replace: true }),
+  f("sizes.bottom", "text", "하의", { replace: true }),
+  f("sizes.shoe", "number", "신발(mm)", { range: [180, 330] }),
+  f("sizes.ring", "number", "반지(호)", { range: [1, 30] }),
+  f("gifts.wishlist", "list", "해주고 싶은 선물"),
+  f("gifts.skip", "list", "사양하는 것"),
+  f("gifts.brands", "list", "좋아하는 브랜드"),
+  f("gifts.giftCard", "code", "상품권", { catalog: [{ code: "yes", label: { ko: "좋아요" } }, { code: "no", label: { ko: "싫어요" } }] }),
+  f("favorites.scent", "text", "향"),
+  f("favorites.flowers", "text", "꽃"),
+  f("favorites.colors", "codes", "좋아하는 색", { catalog: COLORS }),
+  f("favorites.patterns", "codes", "무늬", { catalog: PATTERNS }),
+  f("favorites.styles", "codes", "옷 스타일", { catalog: STYLES }),
+  f("favorites.metals", "codes", "액세서리 색", { catalog: METALS }),
+  f("favorites.vibes", "codes", "좋아하는 분위기", { catalog: VIBES }),
+  f("favorites.places", "list", "좋아하는 장소"),
+  f("favorites.idol", "text", "최애 연예인·가수"),
+  f("favorites.character", "text", "좋아하는 캐릭터"),
+  f("favorites.team", "text", "응원하는 팀"),
+  f("favorites.animal", "text", "좋아하는 동물"),
+  f("culture.movieGenres", "codes", "영화 장르", { catalog: MOVIE_GENRES }),
+  f("culture.musicGenres", "codes", "음악 장르", { catalog: MUSIC_GENRES }),
+  f("culture.movie", "text", "인생 영화"),
+  f("culture.drama", "text", "드라마"),
+  f("culture.shows", "text", "TV·예능·유튜브"),
+  f("culture.song", "text", "노래"),
+  f("culture.book", "text", "책"),
+  f("life.hobbies", "list", "취미"),
+  f("life.seasons", "codes", "좋아하는 계절", { catalog: SEASONS }),
+  f("life.travel", "text", "가 보고 싶은 곳"),
+  f("pets.pet", "pet", "반려동물(이름·종류·품종)", { catalog: PET_KINDS }),
+  f("pets.treats", "pet", "반려동물이 좋아하는 간식·장난감", { catalog: PET_KINDS }),
+  f("pets.note", "pet", "반려동물 메모(나이·성격)", { catalog: PET_KINDS }),
+  f("dates.birthday", "date", "생일"),
+  f("dates.anniversary", "anniversary", "기념일"),
+  f("dates.plan", "anniversary", "챙길 날", { once: true }),
 ];
 
 export const CAPTURE_TARGETS = [...CAPTURE_FIELDS.map((x) => x.key), "memo"] as const;
@@ -361,10 +361,10 @@ function removeFrom(field: CaptureField, base: Record<string, unknown>, text: st
       const items = [...codes, ...text.split(/\s*,\s*/).filter(Boolean)];
       if (!items.length && value.codes?.length) return false; // 목록에 없는 코드로만 지워 달라면 지울 것이 없다
       const list = (getRaw(base, field.key) as string[]) ?? [];
-      // 코드는 그 이름(한국어·영어)으로도 가리킬 수 있다
+      // 코드는 그 이름으로도 가리킬 수 있다
       const names = (x: string) => {
         const label = field.catalog?.find((i) => i.code === x)?.label;
-        return label ? [x, label.ko, label.en] : [x];
+        return label ? [x, label.ko] : [x];
       };
       const drop = hitSet(list.map(names), items);
       const keep = list.filter((_, i) => !drop.has(i));
@@ -443,7 +443,7 @@ export function describeCapture(field: CaptureField, value: CaptureValue, locale
     case "anniversary": {
       const d = value.date;
       if (!d) return "";
-      const md = locale === "ko" ? `${d.calendar === "lunar" ? "음력 " : ""}${d.month}월 ${d.day}일` : `${d.calendar === "lunar" ? "Lunar " : ""}${d.month}/${d.day}`;
+      const md = `${d.calendar === "lunar" ? "음력 " : ""}${d.month}월 ${d.day}일`;
       if (field.kind !== "anniversary") return md;
       // 한 번만 있는 날은 날짜가 먼저: "12월 6일 집들이"
       return (field.once ? `${md} ${value.label ?? ""}` : `${value.label ?? ""} ${md}`).trim();
@@ -458,15 +458,15 @@ export function describeCapture(field: CaptureField, value: CaptureValue, locale
 const catalogCode = (field: CaptureField, piece: string): string | null => {
   const y = squash(piece);
   if (!y) return null;
-  return field.catalog?.find((x) => squash(x.code) === y || squash(x.label.ko) === y || squash(x.label.en) === y)?.code ?? null;
+  return field.catalog?.find((x) => squash(x.code) === y || squash(x.label.ko) === y)?.code ?? null;
 };
 
 const DATE_IN_TEXT = /(?:(\d{4})\s*(?:년|[./-])\s*)?(\d{1,2})\s*(?:월|\/|[.-])\s*(\d{1,2})\s*일?/;
 
-/** 글에서 날짜(3월 5일 · 3/5 · 2024.3.5, 앞뒤에 음력/Lunar)를 찾는다. 날짜를 뺀 나머지 글을 같이 돌려준다 */
+/** 글에서 날짜(3월 5일 · 3/5 · 2024.3.5, 앞뒤에 음력)를 찾는다. 날짜를 뺀 나머지 글을 같이 돌려준다 */
 function dateIn(input: string, current: DateSpec | null | undefined): { date: DateSpec; rest: string } | null {
-  const lunar = /음력|lunar/i.test(input);
-  const plain = input.replace(/음력|lunar/gi, " ");
+  const lunar = input.includes("음력");
+  const plain = input.replaceAll("음력", " ");
   const m = DATE_IN_TEXT.exec(plain);
   if (!m) return null;
   const base: DateSpec = { calendar: lunar ? "lunar" : "solar", month: Number(m[2]), day: Number(m[3]) };
@@ -513,7 +513,7 @@ export function parseCaptureEdit(field: CaptureField, input: string, locale: Loc
     case "number": {
       let n: number | null = null;
       if (field.key === "taste.spicy") {
-        const i = SPICY_LEVELS.findIndex((l) => squash(l.ko) === squash(raw) || squash(l.en) === squash(raw));
+        const i = SPICY_LEVELS.findIndex((l) => squash(l.ko) === squash(raw));
         if (i >= 0) n = i;
       }
       if (n === null) {

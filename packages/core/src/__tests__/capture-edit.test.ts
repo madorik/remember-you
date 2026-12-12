@@ -19,11 +19,11 @@ test("고친 글 읽기: 글·목록 칸은 쓴 글 그대로(띄어쓰기만 �
   assert.equal(edit("taste.drinks", "   "), null);
 });
 
-test("고친 글 읽기: 고르는 칸은 선택지 이름(한국어·영어·코드)으로, 목록에 없는 말은 못 읽는다", () => {
+test("고친 글 읽기: 고르는 칸은 선택지 이름(이름·코드)으로, 목록에 없는 말은 못 읽는다", () => {
   const colors = field("favorites.colors");
   const first = colors.catalog![0]!;
   const second = colors.catalog![1]!;
-  const out = edit("favorites.colors", `${first.label.ko}, ${second.label.en.toUpperCase()}`);
+  const out = edit("favorites.colors", `${first.label.ko}, ${second.code}`);
   assert.deepEqual(out?.codes, [first.code, second.code]);
   assert.equal(edit("favorites.colors", `${first.label.ko}, 없는색깔`), null);
   // 읽은 값을 다시 보이면 처음 쓴 말과 같다
@@ -45,7 +45,7 @@ test("고친 글 읽기: 수는 숫자만 뽑고 범위를 지키며, 매운맛�
   assert.deepEqual(edit("sizes.ring", "13호"), { number: 13 });
   const spicy = field("taste.spicy");
   assert.deepEqual(edit("taste.spicy", describeCapture(spicy, { number: 2 }, "ko")), { number: 2 });
-  assert.deepEqual(edit("taste.spicy", describeCapture(spicy, { number: 4 }, "en"), {}, "en"), { number: 4 });
+  assert.deepEqual(edit("taste.spicy", describeCapture(spicy, { number: 4 }, "ko")), { number: 4 });
   assert.deepEqual(edit("taste.spicy", "3"), { number: 3 });
   assert.equal(edit("taste.spicy", "9"), null);
 });
@@ -53,7 +53,7 @@ test("고친 글 읽기: 수는 숫자만 뽑고 범위를 지키며, 매운맛�
 test("고친 글 읽기: 생일은 월·일(음력 표시 포함)을 읽고, 없는 날짜는 못 읽으며, 적어 둔 연도는 남긴다", () => {
   assert.deepEqual(edit("dates.birthday", "3월 5일"), { date: { calendar: "solar", month: 3, day: 5 } });
   assert.deepEqual(edit("dates.birthday", "음력 3월 5일"), { date: { calendar: "lunar", month: 3, day: 5 } });
-  assert.deepEqual(edit("dates.birthday", "Lunar 12/30", {}, "en"), { date: { calendar: "lunar", month: 12, day: 30 } });
+  assert.deepEqual(edit("dates.birthday", "음력 12/30"), { date: { calendar: "lunar", month: 12, day: 30 } });
   assert.deepEqual(edit("dates.birthday", "3/6", { date: { calendar: "solar", month: 3, day: 5, year: 1990 } }), { date: { calendar: "solar", month: 3, day: 6, year: 1990 } });
   assert.deepEqual(edit("dates.birthday", "1991.3.6", { date: { calendar: "solar", month: 3, day: 5, year: 1990 } }), { date: { calendar: "solar", month: 3, day: 6, year: 1991 } });
   assert.equal(edit("dates.birthday", "4월 31일"), null);

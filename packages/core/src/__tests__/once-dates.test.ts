@@ -169,9 +169,8 @@ test("가져오기: 한 번만 있는 날 칸은 같은 이름·같은 날이 �
   assert.ok(mergeImport(plan, cur as never, { label: "결혼기념일", date: day(2026, 12, 6) }));
 });
 
-test("말하는 값: '12월 6일 집들이'(날짜가 먼저), 영어는 '12/6 …'", () => {
+test("말하는 값: '12월 6일 집들이'(날짜가 먼저)", () => {
   assert.equal(describeCapture(plan, { label: "집들이", date: day(2026, 12, 6) }, "ko"), "12월 6일 집들이");
-  assert.equal(describeCapture(plan, { label: "Housewarming", date: day(2026, 12, 6) }, "en"), "12/6 Housewarming");
   assert.equal(describeCapture(anniversary, { label: "결혼기념일", date: day(2015, 5, 3) }, "ko"), "결혼기념일 5월 3일", "예전 기념일 말은 그대로");
 });
 
@@ -237,7 +236,6 @@ test("알림 본문: 생일·기념일은 선물 힌트 안내, 한 번만 있�
   assert.equal(reminderBody("ko", yearlyEvent, 7), "기억해 둔 선물 힌트를 열어 보세요.");
   const [soon] = evs([{ label: "꽃시장 가기", spec: day(2026, 11, 29), once: true }]);
   assert.equal(reminderBody("ko", soon!, 1), "내일 · 엄마 꽃시장 가기");
-  assert.match(reminderBody("en", soon!, 1), /^Tomorrow · .*꽃시장 가기$/);
   const [far] = evs([{ label: "꽃시장 가기", spec: day(2026, 12, 6), once: true }]);
   assert.equal(reminderBody("ko", far!, 7), "12월 6일 일요일 · 엄마 꽃시장 가기");
   assert.equal(reminderBody("ko", far!, 0), "오늘 · 엄마 꽃시장 가기");

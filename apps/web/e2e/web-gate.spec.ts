@@ -83,22 +83,6 @@ test.describe("아이폰 브라우저", () => {
     await expect(page).toHaveURL(/\/\?next=%2Fapp$/);
   });
 
-  test.describe("영어", () => {
-    test.use({ locale: "en-US" });
-    test("영어로 나온다", async ({ page }) => {
-      // 영어 화면의 데모 단추 이름은 'Try the demo'라 직접 누른다
-      await page.goto("/?demo=empty");
-      await page.getByRole("button", { name: "Try the demo" }).click();
-      await page.waitForURL((u) => !u.searchParams.has("demo"));
-      await expect(page).toHaveURL(/\/app$/);
-      await expect(page.getByRole("heading", { name: "Remember You lives in the app" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Get it on the App Store" })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Sign out" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "How to delete your account" })).toBeVisible();
-      await shot(page, "ios-app-en");
-    });
-  });
-
   test("로그인 없이 열리는 곳은 그대로 열린다(선물 가이드·약관·삭제 안내·지원·받은 기록·통계)", async ({ page, request }) => {
     for (const [path, name] of [
       ["/gifts", /줄까요/],

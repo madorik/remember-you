@@ -1,5 +1,5 @@
 import "server-only";
-import { QUESTIONS, QUESTION_SECTION, applyAnswer, canAnswerOwn, hashToken, isLocale, isSection, questionSections, sanitizeAvatar, sanitizeQuestionIds, sanitizeSection, sanitizeSections, type AvatarConfig, type DailyQuestion, type PartialCard, type Section } from "@readme/core";
+import { QUESTIONS, QUESTION_SECTION, applyAnswer, canAnswerOwn, hashToken, isSection, questionSections, sanitizeAvatar, sanitizeQuestionIds, sanitizeSection, sanitizeSections, type AvatarConfig, type DailyQuestion, type PartialCard, type Section } from "@readme/core";
 import { cache } from "react";
 import { keepAnswered, keepAskerPlans, keepAskerWishes, prefillForRecipient } from "./ask-core";
 import { aad, open } from "./crypto";
@@ -169,10 +169,9 @@ export async function answerQuestion(
       const mine = await q.one<{ sections: Record<string, unknown> | null }>("select sections from contact_cards where contact_id = $1 and author_id = $2", [row.contact_id, row.inviter_id]);
       // 키가 다른 환경에서 못 푸는 값은 덮어쓰지 않는다(진짜 기록 보호)
       if (isLockedPayload(mine?.sections?.[section], (p) => open(p, aad.contact(row.inviter_id!, row.contact_id!, section)))) throw new Error("undecryptable");
-      const owner = await q.one<{ locale: string | null }>("select coalesce(locale, system_locale) as locale from profiles where id = $1", [row.inviter_id]);
       const existing = openContactSections(row.inviter_id!, row.contact_id!, { [section]: mine?.sections?.[section] });
       // 오늘의 질문과 같은 규칙으로 그 칸에만 넣는다
-      const next = applyAnswer(existing, id, text, isLocale(owner?.locale) ? owner.locale : "ko");
+      const next = applyAnswer(existing, id, text);
       const value = next[section];
       if (value == null) throw new Error("empty");
       await q("select submit_request_answer($1, $2, $3, $4)", [hash, JSON.stringify(sealContactSections(row.inviter_id!, row.contact_id!, { [section]: value } as PartialCard)), false, answererId]);

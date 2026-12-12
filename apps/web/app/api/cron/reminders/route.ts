@@ -1,4 +1,4 @@
-import { diffDays, dueHolidays, dueWithCatchUp, eventPath, eventTitle, holidayNoticeTitle, isLocale, reminderBody, sanitizeOffsets, sanitizeSection, todayIn, translate, type DatesData, type PersonDates } from "@readme/core";
+import { diffDays, dueHolidays, dueWithCatchUp, eventPath, eventTitle, holidayNoticeTitle, reminderBody, sanitizeOffsets, sanitizeSection, todayIn, translate, DEFAULT_LOCALE, type DatesData, type Locale, type PersonDates } from "@readme/core";
 import { NextResponse, type NextRequest } from "next/server";
 import { aad, open } from "@/lib/crypto";
 import { asSystem, systemQuery } from "@/lib/db";
@@ -32,8 +32,6 @@ type Source = {
 
 type Profile = {
   id: string;
-  locale: string | null;
-  system_locale: string;
   time_zone: string;
   reminder_offsets: number[];
   holiday_reminders: boolean;
@@ -46,7 +44,7 @@ type Counts = { created: number; pushed: number; failed: number };
 /** 사람 한 명의 알림: 오늘 알릴 것을 알림으로 남기고(겹치면 건너뜀) 이 사람의 브라우저들로 보낸다. 만든 수·보낸 수·실패 수는 counts에 더한다 */
 async function remindOne(profile: Profile, sources: Source[], counts: Counts): Promise<void> {
   const me = profile.id;
-  const locale = isLocale(profile.locale) ? profile.locale : isLocale(profile.system_locale) ? profile.system_locale : "ko";
+  const locale = DEFAULT_LOCALE;
   const today = todayIn(profile.time_zone || "Asia/Seoul");
   const offsets = sanitizeOffsets(profile.reminder_offsets);
   const tokens = await systemQuery<Token>("select token, platform from push_tokens where user_id = $1 and platform = 'web'", [me]);
@@ -65,7 +63,7 @@ async function deliver(me: string, tokens: Token[], notificationId: string, titl
   }
 }
 
-async function remindHolidays(me: string, tokens: Token[], locale: "ko" | "en", today: ReturnType<typeof todayIn>, offsets: ReturnType<typeof sanitizeOffsets>, counts: Counts): Promise<void> {
+async function remindHolidays(me: string, tokens: Token[], locale: Locale, today: ReturnType<typeof todayIn>, offsets: ReturnType<typeof sanitizeOffsets>, counts: Counts): Promise<void> {
   const due = dueHolidays(today, offsets);
   for (const { holiday, offset } of due) {
     // 알림 하나가 실패해도 나머지는 계속 보낸다(알림 행은 이미 남았으니 다음 번에 다시 만들지 않는다)
@@ -90,7 +88,7 @@ async function remindHolidays(me: string, tokens: Token[], locale: "ko" | "en", 
   }
 }
 
-async function remindPeople(profile: Profile, sources: Source[], tokens: Token[], locale: "ko" | "en", today: ReturnType<typeof todayIn>, offsets: ReturnType<typeof sanitizeOffsets>, counts: Counts): Promise<void> {
+async function remindPeople(profile: Profile, sources: Source[], tokens: Token[], locale: Locale, today: ReturnType<typeof todayIn>, offsets: ReturnType<typeof sanitizeOffsets>, counts: Counts): Promise<void> {
   const me = profile.id;
   const people: PersonDates[] = [];
   for (const s of sources) {
@@ -144,7 +142,7 @@ async function remindAll(counts: Counts): Promise<number> {
   for (;;) {
     // id 순서로 이어서 읽는다(OFFSET은 도는 사이 사람이 바뀌면 건너뛰거나 겹친다)
     const profiles = await systemQuery<Profile>(
-      `select p.id, p.locale, p.system_locale, p.time_zone, p.reminder_offsets, p.holiday_reminders
+      `select p.id, p.time_zone, p.reminder_offsets, p.holiday_reminders
          from profiles p
         where p.onboarded_at is not null and p.push_enabled and p.id > $2
           and exists (select 1 from push_tokens t where t.user_id = p.id and t.platform = 'web')

@@ -1,6 +1,6 @@
 "use client";
 
-import { translate, type Locale } from "@readme/core";
+import { DEFAULT_LOCALE, translate, type Locale } from "@readme/core";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "./marks";
 
@@ -27,11 +27,6 @@ export function useLatest<T>(value: T): { current: T } {
   return ref;
 }
 
-/** 화면 언어(문구가 서버 문구를 못 받는 곳용). 지울 때(클라이언트)만 읽는다 */
-function pageLocale(): Locale {
-  return document.documentElement.lang === "en" ? "en" : "ko";
-}
-
 export function useUndoToast(locale?: Locale): { show: (offer: UndoOffer) => void; toast: React.ReactNode } {
   const [shown, setShown] = useState<{ id: number; text: string; undo: string } | null>(null);
   const current = useRef<(UndoOffer & { id: number }) | null>(null);
@@ -51,7 +46,7 @@ export function useUndoToast(locale?: Locale): { show: (offer: UndoOffer) => voi
     (offer: UndoOffer) => {
       commit();
       const id = ++seq.current;
-      const l = locale ?? pageLocale();
+      const l = locale ?? DEFAULT_LOCALE;
       current.current = { ...offer, id };
       setShown({ id, text: offer.text ?? translate(l, "common.deleted"), undo: translate(l, "common.undo") });
       timer.current = window.setTimeout(commit, SHOW_MS);

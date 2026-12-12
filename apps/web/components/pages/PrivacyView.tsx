@@ -2,7 +2,6 @@ import { cancelInvite } from "@/app/actions/request";
 import { AppLockSetting, HolidaySetting, PendingButton, PushSetting, ReminderSetting, WebPushSetting } from "@/app/(app)/privacy/Settings";
 import { DeleteAccount } from "@/components/DeleteAccount";
 import { TornTape } from "@/components/TornTape";
-import { LanguageSetting } from "@/components/LanguageSetting";
 import { Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
 import { ShareAppRow } from "@/components/ShareAppRow";
@@ -11,7 +10,7 @@ import { qrShape } from "@/lib/qr";
 import { absoluteUrl } from "@/lib/site";
 import { makeT } from "@/lib/t";
 
-export function PrivacyView({ locale, isAnonymous, invites, localeChoice, appLock, pushEnabled, holidayReminders, reminderOffsets, webPushKey }: PrivacyData) {
+export function PrivacyView({ locale, isAnonymous, invites, appLock, pushEnabled, holidayReminders, reminderOffsets, webPushKey }: PrivacyData) {
   const t = makeT(locale);
   // 앱 공유하기: 보는 사람 기기에 맞는 스토어로 이어 주는 주소(/get). QR은 서버에서 모양만 만들어 넘긴다
   const shareUrl = absoluteUrl("/get?from=share");
@@ -60,7 +59,6 @@ export function PrivacyView({ locale, isAnonymous, invites, localeChoice, appLoc
           {t("privacy.appSettings")}
         </h2>
         <div className="mt-3 flex flex-col">
-          <LanguageSetting choice={localeChoice} back="/privacy" t={t} className="border-t border-dashed border-ink/30" />
           <AppLockSetting locale={locale} enabled={appLock} />
           <PushSetting locale={locale} enabled={pushEnabled} />
           {pushEnabled && webPushKey ? <WebPushSetting locale={locale} publicKey={webPushKey} /> : null}

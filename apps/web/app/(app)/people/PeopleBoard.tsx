@@ -94,13 +94,13 @@ function daysToDotted(md: string): number {
 }
 
 /** 즐겨찾기는 어느 정렬이든 맨 위. 같으면 추가한 순서. sort가 없으면 지금 순서(즐겨찾기 → 추가한 순서) 그대로 */
-function sortRows(rows: PersonRow[], sort: Sort | null, locale: Locale): PersonRow[] {
+function sortRows(rows: PersonRow[], sort: Sort | null): PersonRow[] {
   if (!sort) return rows;
   const order = new Map(rows.map((r, i) => [r.contactId, i]));
   const at = (r: PersonRow) => order.get(r.contactId)!;
   const fav = (a: PersonRow, b: PersonRow) => Number(b.favorite) - Number(a.favorite);
   if (sort === "name") {
-    const collator = new Intl.Collator(locale === "ko" ? "ko" : "en");
+    const collator = new Intl.Collator("ko");
     return [...rows].sort((a, b) => fav(a, b) || collator.compare(a.name, b.name) || at(a) - at(b));
   }
   if (sort === "soon") {
@@ -197,7 +197,7 @@ export function PeopleBoard({
   };
   // 목록 정렬: 처음엔 지금 순서(즐겨찾기 → 추가한 순서). 칩을 한 번 더 누르면 처음으로
   const [sort, setSort] = useState<Sort | null>(null);
-  const ordered = useMemo(() => sortRows(rows, sort, locale), [rows, sort, locale]);
+  const ordered = useMemo(() => sortRows(rows, sort), [rows, sort]);
   const q = new URLSearchParams();
   if (picked.length) q.set("with", picked.join(","));
   q.set("me", withMe ? "1" : "0");

@@ -71,7 +71,6 @@ test("날짜로 찾기: 이름과 쉬는 날 여부, 챙기는 날(쉬지 않는
   const sub = daysOn({ y: 2026, m: 8, d: 17 })[0]!;
   assert.equal(sub.kind, "substitute");
   assert.equal(sub.name.ko, "대체공휴일(광복절)");
-  assert.equal(sub.name.en, "Substitute holiday (Liberation Day)");
   // 그냥 평일
   assert.deepEqual(daysOn({ y: 2026, m: 11, d: 20 }), []);
 });

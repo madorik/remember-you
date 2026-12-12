@@ -1,8 +1,8 @@
 import "server-only";
 import {
+  DEFAULT_LOCALE,
   DEFAULT_OFFSETS,
   inviteStatus,
-  isLocale,
   isSection,
   liftGiftTastes,
   sanitizeAvatar,
@@ -29,17 +29,14 @@ import { isLockedPayload } from "./data-core";
 import { packNote, unpackNote, type NoteContent } from "./note-core";
 import { isUuid } from "./uuid";
 import { asUser, type Q, type Row } from "./db";
-import { detectLocale, type T } from "./i18n";
+import type { T } from "./i18n";
 import { isFolderColor, isFolderIcon, type FolderColor, type FolderIcon, type FolderView } from "./folders";
 
 export interface Profile {
   id: string;
   displayName: string;
-  /** 화면에 쓰는 언어(직접 고른 언어, 없으면 기기 언어) */
+  /** 화면에 쓰는 언어(한국어 하나) */
   locale: Locale;
-  /** 직접 고른 언어. null이면 시스템 언어를 따른다 */
-  localeChoice: Locale | null;
-  systemLocale: Locale;
   timeZone: string;
   avatar: AvatarConfig;
   reminderOffsets: ReminderOffset[];
@@ -60,14 +57,11 @@ function iso(v: unknown): string | null {
   return v instanceof Date ? v.toISOString() : String(v);
 }
 
-function toProfile(row: Row, detected: Locale): Profile {
-  const choice = isLocale(row.locale) ? row.locale : null;
+function toProfile(row: Row): Profile {
   return {
     id: String(row.id),
     displayName: String(row.display_name ?? ""),
-    locale: choice ?? detected,
-    localeChoice: choice,
-    systemLocale: isLocale(row.system_locale) ? row.system_locale : "ko",
+    locale: DEFAULT_LOCALE,
     timeZone: String(row.time_zone ?? "Asia/Seoul"),
     avatar: sanitizeAvatar(row.avatar),
     reminderOffsets: Array.isArray(row.reminder_offsets) ? sanitizeOffsets(row.reminder_offsets) : DEFAULT_OFFSETS,
@@ -96,10 +90,9 @@ export const getSession = cache(async (): Promise<Session | null> => {
   const uid = s.user.id;
   const row = await asUser(uid, (q) => q.one("select * from profiles where id = $1", [uid]));
   if (!row) return null;
-  const detected = await detectLocale();
   return {
     user: { id: uid, email: s.user.email, emailVerified: s.user.emailVerified === true, isAnonymous: (s.user as { isAnonymous?: boolean | null }).isAnonymous === true },
-    profile: toProfile(row, detected),
+    profile: toProfile(row),
     tx: (fn) => asUser(uid, fn),
   };
 });

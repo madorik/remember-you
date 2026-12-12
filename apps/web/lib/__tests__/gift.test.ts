@@ -143,7 +143,7 @@ test("기록만으로 고르기: 해주고 싶은 선물이 먼저, 취미·향�
     { keyword: "우디 향수", reason: "우디 향을 좋아하니 반길 만한 선물이에요", basis: ["우디 향"] },
   ]);
   assert.deepEqual(ruleIdeas({}, ctx, "ko"), [{ keyword: "아빠 생일 선물", reason: "생일에 마음을 전하기 좋은 선물이에요", basis: ["60대 아빠"] }]);
-  assert.deepEqual(ruleIdeas({}, { ...ctx, call: "아내", age: null, occasion: { kind: "anniversary", label: "결혼기념일" } }, "en"), [{ keyword: "아내 결혼기념일 선물", reason: "A warm way to mark your anniversary", basis: ["아내"] }]);
+  assert.deepEqual(ruleIdeas({}, { ...ctx, call: "아내", age: null, occasion: { kind: "anniversary", label: "결혼기념일" } }, "ko"), [{ keyword: "아내 결혼기념일 선물", reason: "결혼기념일에 마음을 전하기 좋은 선물이에요", basis: ["아내"] }]);
   assert.ok(!ruleIdeas({ gifts: { giftCard: null, wishlist: [{ title: "보온 텀블러", url: "" }], skip: ["텀블러"], brands: [] } }, ctx, "ko").some((i) => i.keyword.includes("텀블러")));
 });
 
@@ -330,15 +330,14 @@ test("고른 근거: 기록에 있는 말만 남기고(지어낸 골프는 버�
   assert.deepEqual(groundBasis("등산", corpus, w), []);
   // 해주고 싶은 선물 이름 그대로(상품 이름과 겹치는 꼬리표)는 '적어 둔 선물'로, 겹치면 하나만
   assert.deepEqual(groundBasis(["블루투스 스피커", "적어 둔 선물", "캠핑"], corpus, w), ["적어 둔 선물", "캠핑"]);
-  assert.deepEqual(groundBasis(["블루투스 스피커"], corpus, w, "en"), ["On your list"]);
   // 기록만으로: 해주고 싶은 선물 → 맞는 취향 → 나이대와 부르는 말
   const wishes = profile.wishes.map((w) => w.replace(/\s+/g, ""));
   const byId = new Map(GIFT_CATALOG.map((x) => [x.id, x]));
   const hiking = GIFT_CATALOG.find((x) => x.tags.includes("등산"))!;
-  assert.ok(catalogBasis(hiking, corpus, wishes, ctx, "ko").includes("등산"));
+  assert.ok(catalogBasis(hiking, corpus, wishes, ctx).includes("등산"));
   const plain = GIFT_CATALOG.find((x) => !x.tags.some((tag) => corpus.includes(tag)) && !wishes.some((w) => w.includes(headWord(x.q))))!;
-  assert.deepEqual(catalogBasis(plain, corpus, wishes, ctx, "ko"), ["60대 아빠"]);
-  assert.deepEqual(fallbackBasis({ ...ctx, age: null, call: "" }, "ko"), ["생일"]);
+  assert.deepEqual(catalogBasis(plain, corpus, wishes, ctx), ["60대 아빠"]);
+  assert.deepEqual(fallbackBasis({ ...ctx, age: null, call: "" }), ["생일"]);
   // 선물마다 근거가 있고(AI가 지어낸 근거만 댄 것은 기록으로 채운다), 위에는 취향 근거가 먼저
   const eligible = eligibleCatalog(GIFT_CATALOG, card, ctx, notes);
   const rules = ruleCatalogPicks(card, ctx, "ko", eligible, notes);
@@ -346,9 +345,9 @@ test("고른 근거: 기록에 있는 말만 남기고(지어낸 골프는 버�
   const aiPick = eligible.find((x) => x.band === "1")!;
   const ai = sanitizeCatalogPicks([{ id: aiPick.id, reason: "좋아요", basis: ["골프"] }], eligible, (raw) => groundBasis(raw, corpus, w));
   assert.deepEqual(ai[0]!.basis, []);
-  const bands = bandPicks(ai, rules, eligible, (x) => catalogBasis(x, corpus, wishes, ctx, "ko"));
+  const bands = bandPicks(ai, rules, eligible, (x) => catalogBasis(x, corpus, wishes, ctx));
   assert.ok(bands.every((b) => b.items.every((i) => i.basis.length >= 1)));
-  assert.deepEqual(bands[0]!.items[0]!.basis, catalogBasis(byId.get(aiPick.id)!, corpus, wishes, ctx, "ko"));
+  assert.deepEqual(bands[0]!.items[0]!.basis, catalogBasis(byId.get(aiPick.id)!, corpus, wishes, ctx));
   const seen = basisSummary([{ items: [{ basis: ["60대 아빠"] }, { basis: ["60대 아빠", "생일"] }, { basis: ["생일", "가족", "등산"] }] }], ctx);
   assert.deepEqual(seen, ["등산", "60대 아빠", "생일", "가족"]);
   assert.deepEqual(basisSummary([{ items: [{ basis: ["62세 아빠"] }, { basis: ["62세 아빠", "트로트"] }] }], ctx), ["트로트", "62세 아빠"]);
@@ -369,17 +368,16 @@ test("고른 근거: 기록에 있는 말만 남기고(지어낸 골프는 버�
 
 test("고른 생각: 한 줄로 짧게, 부르는 말 없이(AI 문장이 길거나 엄마·아빠가 들면 기록으로 만든 문장)", () => {
   const b = (...basis: string[][]) => [{ items: basis.map((x) => ({ basis: x })) }];
-  assert.equal(picksNote(b(["등산", "60대 아빠"], ["등산"], ["허리 통증"], ["적어 둔 선물"], ["가족"]), ["지갑", "술", "땅콩"], ctx, "ko"), "적어 둔 선물과 등산을 보고, 지갑과 술은 빼고 골랐어요");
-  assert.equal(picksNote(b(["트로트"], ["수국"], ["트로트"]), [], ctx, "ko"), "트로트와 수국을 보고 골랐어요");
-  assert.equal(picksNote(b(["60대 아빠"], ["생일"]), ["스카프"], ctx, "ko"), "60대에 무난한 것들로, 스카프는 빼고 골랐어요");
-  assert.equal(picksNote(b(["아빠"]), [], { ...ctx, age: null }, "ko"), "무난한 것들로 골랐어요");
-  assert.equal(picksNote(b(["hiking"], ["golf"]), ["Wallet"], { ...ctx, call: "Dad" }, "en"), "Picked with hiking and golf in mind, leaving out Wallet.");
-  for (const note of [picksNote(b(["등산"]), ["지갑"], ctx, "ko"), picksNote(b(["60대 아빠"]), [], ctx, "ko")]) assert.ok(!note.includes("아빠"), note);
+  assert.equal(picksNote(b(["등산", "60대 아빠"], ["등산"], ["허리 통증"], ["적어 둔 선물"], ["가족"]), ["지갑", "술", "땅콩"], ctx), "적어 둔 선물과 등산을 보고, 지갑과 술은 빼고 골랐어요");
+  assert.equal(picksNote(b(["트로트"], ["수국"], ["트로트"]), [], ctx), "트로트와 수국을 보고 골랐어요");
+  assert.equal(picksNote(b(["60대 아빠"], ["생일"]), ["스카프"], ctx), "60대에 무난한 것들로, 스카프는 빼고 골랐어요");
+  assert.equal(picksNote(b(["아빠"]), [], { ...ctx, age: null }), "무난한 것들로 골랐어요");
+  for (const note of [picksNote(b(["등산"]), ["지갑"], ctx), picksNote(b(["60대 아빠"]), [], ctx)]) assert.ok(!note.includes("아빠"), note);
   // AI 문장은 짧고 부르는 말이 없을 때만
-  assert.equal(acceptNote("걷기와 트로트를 보고, 작년에 드린 홍삼은 빼고 골랐어요", { ...ctx, call: "엄마" }, "ko"), "걷기와 트로트를 보고, 작년에 드린 홍삼은 빼고 골랐어요");
-  assert.equal(acceptNote("걷기를 즐기시는 엄마께 골랐어요", { ...ctx, call: "엄마" }, "ko"), "");
-  assert.equal(acceptNote("등산을 좋아하시는 아버님께 골랐어요", ctx, "ko"), "");
-  assert.equal(acceptNote("안마 쿠션을 적어 두셨고, 걷기와 트로트를 좋아하시니 편안한 휴식과 즐거움을 더할 선물을 먼저 골랐어요", ctx, "ko"), "");
+  assert.equal(acceptNote("걷기와 트로트를 보고, 작년에 드린 홍삼은 빼고 골랐어요", { ...ctx, call: "엄마" }), "걷기와 트로트를 보고, 작년에 드린 홍삼은 빼고 골랐어요");
+  assert.equal(acceptNote("걷기를 즐기시는 엄마께 골랐어요", { ...ctx, call: "엄마" }), "");
+  assert.equal(acceptNote("등산을 좋아하시는 아버님께 골랐어요", ctx), "");
+  assert.equal(acceptNote("안마 쿠션을 적어 두셨고, 걷기와 트로트를 좋아하시니 편안한 휴식과 즐거움을 더할 선물을 먼저 골랐어요", ctx), "");
 });
 
 test("반려동물: 키우는 아이와 좋아하는 간식이 힌트에 들고, 기록만으로 골라도 강아지 간식이 근거와 함께 나온다", () => {

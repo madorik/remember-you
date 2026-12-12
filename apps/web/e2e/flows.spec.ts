@@ -2,7 +2,7 @@ import { expect, test, type Browser, type BrowserContext } from "@playwright/tes
 import { IMAGE_LONG_SIDE, IMAGE_MAX_BYTES, checkJpegBytes, holidayKey, ko, lunarToSolar, nextHoliday, nextOccurrence, todayIn, yearEnd } from "@readme/core";
 import { ADMIN_KEY, CRON_SECRET, fakeOrganize, onboard, signIn } from "./helpers";
 
-// 흐름을 실제로 눌러 본다: 가입·온보딩 → 물어보기·앱 없이 답하기(답이 내 기록에) → 받은 답 고치기 → 다시 물어보기 → 로그인하고 답하기 → 영어
+// 흐름을 실제로 눌러 본다: 가입·온보딩 → 물어보기·앱 없이 답하기(답이 내 기록에) → 받은 답 고치기 → 다시 물어보기 → 로그인하고 답하기
 test.describe.configure({ mode: "serial" });
 
 let askDadUrl = "";
@@ -585,21 +585,16 @@ test("로그인하고 답하기: 내 리드미 값이 미리 채워지고, 내 �
   await expect(doyun.getByText("235")).toHaveCount(0);
 });
 
-test("영어로 보면 사이즈가 미국 사이즈로도 보인다", async ({ browser }) => {
+test("사이즈 항목에는 미국 사이즈 환산이 함께 보인다", async ({ browser }) => {
   const jisu = await as(browser, "jisu");
-  await jisu.goto("/privacy");
-  await jisu.getByRole("button", { name: "English" }).click();
   await jisu.goto("/people");
   await jisu.getByRole("link", { name: /도윤/ }).first().click();
   // 사람 화면의 사이즈 항목 제목 줄을 누르면 고치는 화면에서 그 항목이 펼쳐지고, 미국 사이즈 환산은 거기서 본다
-  await jisu.getByRole("tab", { name: "What you remember" }).click();
-  await jisu.getByRole("link", { name: /^Sizes/ }).click();
-  await expect(jisu.getByText("About US women's 6.5")).toBeVisible();
-  await expect(jisu.getByText("About US 6")).toBeVisible();
-  await shot(jisu, "11-person-en");
-  await jisu.goto("/privacy");
-  await jisu.getByRole("button", { name: "한국어" }).click();
-  await expect(jisu.getByRole("heading", { name: "설정", exact: true })).toBeVisible();
+  await jisu.getByRole("tab", { name: "기억해 둔 것" }).click();
+  await jisu.getByRole("link", { name: /^사이즈/ }).click();
+  await expect(jisu.getByText("미국 여성 6.5 정도")).toBeVisible();
+  await expect(jisu.getByText("미국 6 정도")).toBeVisible();
+  await shot(jisu, "11-person-sizes");
 });
 
 test("메모장: 사람 화면의 칸막이(메모장 · 기억해 둔 것)와 메모 쓰기 화면에서 적고 저장하면 그 사람 메모장에 남는다", async ({ browser }) => {
@@ -820,7 +815,7 @@ test("생일 알림 크론: 비밀값이 맞을 때만 돈다", async ({ request
   expect(body.users).toBeGreaterThan(0);
 });
 
-test("언어는 설정에서 바꾸고, 내 리드미에는 내 정보만", async ({ browser }) => {
+test("설정에는 언어 줄이 없고, 내 리드미에는 내 정보만", async ({ browser }) => {
   const jisu = await as(browser, "jisu");
   await jisu.goto("/me");
   await expect(jisu.getByText("언어", { exact: true })).toHaveCount(0);
@@ -828,18 +823,13 @@ test("언어는 설정에서 바꾸고, 내 리드미에는 내 정보만", asyn
   await jisu.getByRole("link", { name: "프로필 수정" }).click();
   await expect(jisu.getByRole("heading", { name: "내 프로필" })).toBeVisible();
   await expect(jisu.getByText("언어", { exact: true })).toHaveCount(0);
-  // 언어는 설정 탭에서
+  // 설정 탭에도 언어를 고르는 줄은 없다(앱은 한국어 하나)
   await jisu.goto("/me");
   await jisu.getByRole("link", { name: "설정" }).click();
   await expect(jisu.getByRole("heading", { name: "설정", exact: true })).toBeVisible();
-  await jisu.getByRole("button", { name: "English" }).click();
-  await expect(jisu).toHaveURL(/\/privacy$/);
-  await expect(jisu.getByText("Language", { exact: true })).toBeVisible();
-  await expect(jisu.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
-  await jisu.getByRole("button", { name: "한국어" }).click();
-  await expect(jisu.getByText("언어", { exact: true })).toBeVisible();
-  await expect(jisu.getByRole("button", { name: "한국어" })).toHaveAttribute("aria-pressed", "true");
-  await shot(jisu, "13-settings-language");
+  await expect(jisu.getByText("언어", { exact: true })).toHaveCount(0);
+  await expect(jisu.getByRole("button", { name: "English" })).toHaveCount(0);
+  await shot(jisu, "13-settings");
 });
 
 test("내 리드미: 고치기를 누르면 화면을 옮기지 않고 그 항목 아래에서 고치고, 고치면 바로 저장된다", async ({ browser }) => {
@@ -1091,14 +1081,6 @@ test("아래 탭 화면은 좌우로 밀어 옮긴다: 챙길 날 ↔ 사람들 
   await ctx.close();
 });
 
-test("영어로 바꾸면 영어 화면", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "English" }).click();
-  await expect(page.getByRole("heading", { name: /cheat sheet/ })).toBeVisible();
-  await page.getByRole("button", { name: "한국어" }).click();
-  await expect(page.getByRole("heading", { name: /사랑하는 사람들의/ })).toBeVisible();
-});
-
 test("데모로 둘러보기: 샘플 사람들이 들어 있고, 데모 계정이라고 알려 준다", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "데모로 둘러보기" }).click();
@@ -1295,18 +1277,6 @@ test("오늘의 질문: '이 사람에 대해 다시 묻지 않기'를 하면 �
   await expect(page.getByRole("button", { name: "오늘의 질문 다시 받기" })).toHaveCount(0);
   await page.reload();
   await expect(page.getByRole("button", { name: "오늘의 질문 다시 받기" })).toHaveCount(0);
-});
-
-test("기기 언어가 영어면 처음부터 영어로, 직접 고른 언어가 우선", async ({ browser }) => {
-  const ctx = await browser.newContext({ locale: "en-US" });
-  const page = await ctx.newPage();
-  await page.goto("/");
-  await expect(page.getByRole("heading", { name: /cheat sheet/ })).toBeVisible();
-  await page.getByRole("button", { name: "한국어" }).click();
-  await expect(page.getByRole("heading", { name: /사랑하는 사람들의/ })).toBeVisible();
-  await page.reload();
-  await expect(page.getByRole("heading", { name: /사랑하는 사람들의/ })).toBeVisible();
-  await ctx.close();
 });
 
 test("검색·AI 답변: 선물 가이드는 로그인 없이 열리고 구조화 데이터·robots·sitemap·llms.txt가 있으며, 개인 화면은 검색에서 닫는다", async ({ page, request }) => {

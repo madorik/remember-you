@@ -7,9 +7,8 @@ test("메모 앱 목록: 삼성 노트·Keep·네이버 메모·ColorNote·OneNo
     ANDROID_NOTES_APPS.map((a) => a.id),
     ["com.samsung.android.app.notes", "com.google.android.keep", "com.nhn.android.navermemo", "com.socialnmobile.dictapp.notepad.color.note", "com.microsoft.office.onenote", "com.evernote"],
   );
-  assert.equal(notesAppLabel(ANDROID_NOTES_APPS[0]!, "ko"), "삼성 노트");
-  assert.equal(notesAppLabel(ANDROID_NOTES_APPS[0]!, "en"), "Samsung Notes");
-  assert.equal(notesAppLabel(ANDROID_NOTES_APPS[1]!, "ko"), "Keep 메모");
+  assert.equal(notesAppLabel(ANDROID_NOTES_APPS[0]!), "삼성 노트");
+  assert.equal(notesAppLabel(ANDROID_NOTES_APPS[1]!), "Keep 메모");
 });
 
 test("설치된 메모 앱: 아는 것만, 목록 순서대로, 중복·이상한 값은 버린다", () => {

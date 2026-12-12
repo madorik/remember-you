@@ -15,7 +15,6 @@ export async function loadPrivacy(): Promise<PrivacyData> {
     locale: s.profile.locale,
     isAnonymous: s.user.isAnonymous,
     invites: invites.map((i) => ({ id: i.id, recipientName: i.recipientName })),
-    localeChoice: s.profile.localeChoice,
     appLock: s.profile.appLock,
     pushEnabled: s.profile.pushEnabled,
     holidayReminders: s.profile.holidayReminders,

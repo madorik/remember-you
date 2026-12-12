@@ -49,7 +49,6 @@ export interface PrivacyData {
   locale: Locale;
   isAnonymous: boolean;
   invites: { id: string; recipientName: string }[];
-  localeChoice: Locale | null;
   appLock: boolean;
   pushEnabled: boolean;
   /** 명절·챙기는 날 알림 */

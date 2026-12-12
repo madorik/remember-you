@@ -44,7 +44,7 @@ export function PersonView({ locale, back, today, person: p, name, notes, tab, f
   // 기억해 둔 것 작성률(오늘의 질문이 묻는 칸 중 채운 비율): 막대에 올리면 어느 항목 채우기가 남았는지(앞 셋 + 외 n개) 말풍선으로
   const rate = recordCompletion(p.card);
   const rateChips = rate.missing.map((section) => ({ section, label: t(`person.short.${section}` as "person.short.taste"), href: `/people/${p.contactId}/edit?open=${section}` }));
-  const rateNames = rateChips.slice(0, 3).map((c) => c.label).join(locale === "ko" ? "·" : ", ");
+  const rateNames = rateChips.slice(0, 3).map((c) => c.label).join("·");
   const rateMessage = !rateChips.length ? t("person.rate.done") : rateChips.length > 3 ? t("person.rate.leftMore", { names: rateNames, n: rateChips.length - 3 }) : t("person.rate.left", { names: rateNames });
   // 말풍선 끝의 '물어보기': 물어보기 화면에는 항목을 여럿 미리 고르는 주소가 없어 가장 중요한 남은 항목 하나(topic)로 연다
   const rateAsk = rateChips[0] ? { label: t("person.askMore"), href: `/request?to=${p.contactId}&topic=${rateChips[0].section}` } : null;

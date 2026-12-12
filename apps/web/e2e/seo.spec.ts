@@ -43,19 +43,6 @@ test("시작 화면: 자주 묻는 질문(접힌 답도 HTML에 있다)과 선�
   expect(String(app?.dateModified)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 });
 
-test("시작 화면: 영어 화면은 영어 질문만(선물 가이드는 한국어 글이라 링크를 두지 않는다)", async ({ browser }) => {
-  const ctx = await browser.newContext({ locale: "en-US" });
-  const page = await ctx.newPage();
-  await page.goto("/");
-  const faq = page.getByRole("region", { name: "FAQ" });
-  await expect(faq).toBeVisible();
-  await expect(faq.locator("summary").first()).toHaveText("What is Remember You?");
-  await expect(page.getByRole("navigation", { name: "선물 가이드" })).toHaveCount(0);
-  const faqLd = (await ldOf(page)).find((x) => x["@type"] === "FAQPage");
-  expect(faqLd?.inLanguage).toBe("en");
-  await ctx.close();
-});
-
 test("앱 안(UA에 ReadmeApp)에서는 로그인 화면 하나로 두고 질문·가이드 링크·그 구조화 데이터를 내지 않는다", async ({ browser }) => {
   const ctx = await browser.newContext({ userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 ReadmeApp (ios)" });
   const page = await ctx.newPage();

@@ -1,6 +1,6 @@
 import type { Locale } from "./locale";
 
-// 사이즈 환산. 브랜드마다 달라서 모두 "대략"으로 보여 준다(화면 문구에 About/약).
+// 사이즈 환산. 브랜드마다 달라서 모두 "대략"으로 보여 준다(화면 문구에 약).
 
 /** 신발: 한국 mm → 미국 사이즈 */
 export function shoeUs(mm: number, fit: "women" | "men" = "women"): string | null {
@@ -43,25 +43,22 @@ export interface SizeLine {
   hint: string | null;
 }
 
-/** 화면 한 칸에 보일 값·단위·환산(보는 사람 언어 기준) */
-export function describeShoe(mm: number | null, locale: Locale): SizeLine | null {
+/** 화면 한 칸에 보일 값·단위·환산 */
+export function describeShoe(mm: number | null, _locale: Locale): SizeLine | null {
   if (mm == null) return null;
   const us = shoeUs(mm);
-  return { value: String(mm), unit: "mm", hint: us ? (locale === "ko" ? `미국 여성 ${us} 정도` : `About US women's ${us}`) : null };
+  return { value: String(mm), unit: "mm", hint: us ? `미국 여성 ${us} 정도` : null };
 }
 
-export function describeRing(kr: number | null, locale: Locale): SizeLine | null {
+export function describeRing(kr: number | null, _locale: Locale): SizeLine | null {
   if (kr == null) return null;
   const us = ringUs(kr);
-  return locale === "ko"
-    ? { value: String(kr), unit: "호", hint: us ? `미국 ${us} 정도` : null }
-    : { value: String(kr), unit: "KR", hint: us ? `About US ${us}` : null };
+  return { value: String(kr), unit: "호", hint: us ? `미국 ${us} 정도` : null };
 }
 
-export function describeTop(kr: string | null, locale: Locale): SizeLine | null {
+export function describeTop(kr: string | null, _locale: Locale): SizeLine | null {
   if (!kr) return null;
   const intl = topIntl(kr);
   const isNumeric = /^\d+$/.test(kr.trim());
-  if (locale === "ko") return { value: kr, unit: isNumeric && intl ? intl : "", hint: null };
-  return { value: kr, unit: isNumeric ? "KR" : "", hint: isNumeric && intl ? `About US ${intl}` : null };
+  return { value: kr, unit: isNumeric && intl ? intl : "", hint: null };
 }

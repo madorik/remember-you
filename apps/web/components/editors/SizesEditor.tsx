@@ -30,7 +30,7 @@ export function SizesEditor({ value, onChange, locale }: { value: SizesData; onC
       <NumberCell label={t("size.top")} value={value.top} onChange={(v) => onChange({ ...value, top: v.slice(0, 20) })} placeholder={t("size.topPlaceholder")} unit={top?.unit ?? ""} hint={top?.hint ?? null} />
       <NumberCell label={t("size.bottom")} value={value.bottom} onChange={(v) => onChange({ ...value, bottom: v.slice(0, 20) })} placeholder={t("size.bottomPlaceholder")} unit={t("size.bottomUnit")} hint={null} />
       <NumberCell label={t("size.shoe")} value={value.shoe?.toString() ?? ""} onChange={(v) => onChange({ ...value, shoe: num(v) })} placeholder={t("size.shoePlaceholder")} unit="mm" hint={shoe?.hint ?? null} />
-      <NumberCell label={t("size.ring")} value={value.ring?.toString() ?? ""} onChange={(v) => onChange({ ...value, ring: num(v) })} placeholder={t("size.ringPlaceholder")} unit={locale === "ko" ? "호" : "KR"} hint={ring?.hint ?? null} />
+      <NumberCell label={t("size.ring")} value={value.ring?.toString() ?? ""} onChange={(v) => onChange({ ...value, ring: num(v) })} placeholder={t("size.ringPlaceholder")} unit="호" hint={ring?.hint ?? null} />
     </div>
   );
 }

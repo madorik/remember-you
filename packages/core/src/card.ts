@@ -238,7 +238,7 @@ function noneableList(v: unknown, allowed: Set<string>): string[] {
 
 /**
  * 알레르기·안 먹는 것: 목록의 코드 + 목록에 없는 음식 이름(사람마다 다르다, "국밥").
- * 목록에 있는 이름("오이", "Cucumber")은 코드로 바꾸고, 같은 것은 한 번만. '없음'은 noneableList와 같다
+ * 목록에 있는 이름("오이")은 코드로 바꾸고, 같은 것은 한 번만. '없음'은 noneableList와 같다
  */
 function noneableTags(v: unknown, list: CatalogItem[]): string[] {
   if (!Array.isArray(v)) return [];
@@ -248,8 +248,8 @@ function noneableTags(v: unknown, list: CatalogItem[]): string[] {
     let s = clip(raw.replace(/\s+/g, " ").trim(), 30).trim();
     if (!s) continue;
     const low = s.toLowerCase();
-    if (low === NONE || s === NONE_LABEL.ko || low === NONE_LABEL.en.toLowerCase()) s = NONE;
-    else s = list.find((i) => i.code === s || i.label.ko === s || i.label.en.toLowerCase() === low)?.code ?? s;
+    if (low === NONE || s === NONE_LABEL.ko) s = NONE;
+    else s = list.find((i) => i.code === s || i.label.ko === s)?.code ?? s;
     if (!out.some((x) => x.toLowerCase() === s.toLowerCase())) out.push(s);
     if (out.length >= LIST_MAX) break;
   }

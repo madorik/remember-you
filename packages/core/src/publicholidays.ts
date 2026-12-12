@@ -33,21 +33,21 @@ interface Base {
   sub: Sub;
 }
 
-const label = (ko: string, en: string): Label => ({ ko, en });
+const label = (ko: string): Label => ({ ko });
 
-const NEW_YEAR = { id: "newYear", name: label("신정", "New Year's Day"), short: label("신정", "New Year"), sub: "none" as Sub };
-const MAR1 = { id: "mar1", name: label("삼일절", "Independence Movement Day"), short: label("삼일절", "Mar 1st"), sub: "satSun" as Sub };
-const CHILDREN = { id: "childrensDay", name: label("어린이날", "Children's Day"), short: label("어린이날", "Children"), sub: "satSun" as Sub };
-const MEMORIAL = { id: "memorial", name: label("현충일", "Memorial Day"), short: label("현충일", "Memorial"), sub: "none" as Sub };
-const LIBERATION = { id: "liberation", name: label("광복절", "Liberation Day"), short: label("광복절", "Aug 15"), sub: "satSun" as Sub };
-const FOUNDATION = { id: "foundation", name: label("개천절", "National Foundation Day"), short: label("개천절", "Oct 3"), sub: "satSun" as Sub };
-const HANGUL = { id: "hangul", name: label("한글날", "Hangul Day"), short: label("한글날", "Hangul"), sub: "satSun" as Sub };
-const CHRISTMAS = { id: "christmas", name: label("크리스마스(성탄절)", "Christmas Day"), short: label("성탄절", "Xmas"), sub: "satSun" as Sub };
-const BUDDHA = { id: "buddha", name: label("부처님오신날", "Buddha's Birthday"), short: label("부처님", "Buddha"), sub: "satSun" as Sub };
-const SEOLLAL = { id: "seollal", name: label("설날", "Seollal (Lunar New Year)"), short: label("설날", "Seollal"), sub: "sun" as Sub };
-const SEOLLAL_AROUND = { id: "seollalAround", name: label("설날 연휴", "Seollal holiday"), short: label("설 연휴", "Seollal"), sub: "sun" as Sub };
-const CHUSEOK = { id: "chuseok", name: label("추석", "Chuseok"), short: label("추석", "Chuseok"), sub: "sun" as Sub };
-const CHUSEOK_AROUND = { id: "chuseokAround", name: label("추석 연휴", "Chuseok holiday"), short: label("추석 연휴", "Chuseok"), sub: "sun" as Sub };
+const NEW_YEAR = { id: "newYear", name: label("신정"), short: label("신정"), sub: "none" as Sub };
+const MAR1 = { id: "mar1", name: label("삼일절"), short: label("삼일절"), sub: "satSun" as Sub };
+const CHILDREN = { id: "childrensDay", name: label("어린이날"), short: label("어린이날"), sub: "satSun" as Sub };
+const MEMORIAL = { id: "memorial", name: label("현충일"), short: label("현충일"), sub: "none" as Sub };
+const LIBERATION = { id: "liberation", name: label("광복절"), short: label("광복절"), sub: "satSun" as Sub };
+const FOUNDATION = { id: "foundation", name: label("개천절"), short: label("개천절"), sub: "satSun" as Sub };
+const HANGUL = { id: "hangul", name: label("한글날"), short: label("한글날"), sub: "satSun" as Sub };
+const CHRISTMAS = { id: "christmas", name: label("크리스마스(성탄절)"), short: label("성탄절"), sub: "satSun" as Sub };
+const BUDDHA = { id: "buddha", name: label("부처님오신날"), short: label("부처님"), sub: "satSun" as Sub };
+const SEOLLAL = { id: "seollal", name: label("설날"), short: label("설날"), sub: "sun" as Sub };
+const SEOLLAL_AROUND = { id: "seollalAround", name: label("설날 연휴"), short: label("설 연휴"), sub: "sun" as Sub };
+const CHUSEOK = { id: "chuseok", name: label("추석"), short: label("추석"), sub: "sun" as Sub };
+const CHUSEOK_AROUND = { id: "chuseokAround", name: label("추석 연휴"), short: label("추석 연휴"), sub: "sun" as Sub };
 
 const FIXED: (Base & { m: number; d: number })[] = [
   { ...NEW_YEAR, m: 1, d: 1 },
@@ -62,21 +62,21 @@ const FIXED: (Base & { m: number; d: number })[] = [
 
 /** 날짜를 미리 계산할 수 없는 공휴일(임시공휴일·선거일). 대체공휴일은 없다 */
 const SPECIAL: { y: number; m: number; d: number; id: string; name: Label; short: Label }[] = [
-  { y: 2025, m: 1, d: 27, id: "temporary", name: label("임시공휴일", "Temporary holiday"), short: label("임시휴일", "Day off") },
-  { y: 2025, m: 6, d: 3, id: "election", name: label("대통령 선거일", "Presidential election day"), short: label("선거일", "Election") },
-  { y: 2026, m: 6, d: 3, id: "election", name: label("지방선거일", "Local election day"), short: label("선거일", "Election") },
-  { y: 2028, m: 4, d: 12, id: "election", name: label("국회의원 선거일", "National Assembly election day"), short: label("선거일", "Election") },
+  { y: 2025, m: 1, d: 27, id: "temporary", name: label("임시공휴일"), short: label("임시휴일") },
+  { y: 2025, m: 6, d: 3, id: "election", name: label("대통령 선거일"), short: label("선거일") },
+  { y: 2026, m: 6, d: 3, id: "election", name: label("지방선거일"), short: label("선거일") },
+  { y: 2028, m: 4, d: 12, id: "election", name: label("국회의원 선거일"), short: label("선거일") },
 ];
 
 /** 쉬는 날은 아니지만 챙기는 날. 홈의 명절·챙기는 날(holidays.ts)과 같은 날들 + 크리스마스 이브·근로자의 날 */
 const OBSERVANCES: (Omit<Base, "sub"> & { m: number; d: number })[] = [
-  { id: "valentine", name: label("발렌타인데이", "Valentine's Day"), short: label("발렌타인", "Valentine"), m: 2, d: 14 },
-  { id: "whiteDay", name: label("화이트데이", "White Day"), short: label("화이트", "White Day"), m: 3, d: 14 },
-  { id: "laborDay", name: label("근로자의 날", "Labor Day"), short: label("근로자", "Labor Day"), m: 5, d: 1 },
-  { id: "parentsDay", name: label("어버이날", "Parents' Day"), short: label("어버이날", "Parents"), m: 5, d: 8 },
-  { id: "teachersDay", name: label("스승의 날", "Teachers' Day"), short: label("스승의날", "Teachers"), m: 5, d: 15 },
-  { id: "pepero", name: label("빼빼로데이", "Pepero Day"), short: label("빼빼로", "Pepero"), m: 11, d: 11 },
-  { id: "christmasEve", name: label("크리스마스 이브", "Christmas Eve"), short: label("이브", "Xmas Eve"), m: 12, d: 24 },
+  { id: "valentine", name: label("발렌타인데이"), short: label("발렌타인"), m: 2, d: 14 },
+  { id: "whiteDay", name: label("화이트데이"), short: label("화이트"), m: 3, d: 14 },
+  { id: "laborDay", name: label("근로자의 날"), short: label("근로자"), m: 5, d: 1 },
+  { id: "parentsDay", name: label("어버이날"), short: label("어버이날"), m: 5, d: 8 },
+  { id: "teachersDay", name: label("스승의 날"), short: label("스승의날"), m: 5, d: 15 },
+  { id: "pepero", name: label("빼빼로데이"), short: label("빼빼로"), m: 11, d: 11 },
+  { id: "christmasEve", name: label("크리스마스 이브"), short: label("이브"), m: 12, d: 24 },
 ];
 
 interface Entry extends Base {
@@ -146,8 +146,8 @@ export function calendarDays(year: number): CalendarDay[] {
     out.push({
       date: d,
       id: "substitute",
-      name: label(`대체공휴일(${g.name.ko})`, `Substitute holiday (${g.name.en})`),
-      short: label("대체휴일", "Day off"),
+      name: label(`대체공휴일(${g.name.ko})`),
+      short: label("대체휴일"),
       kind: "substitute",
       off: true,
     });
@@ -203,7 +203,7 @@ export function holidayRuns(from: YMD, to: YMD): HolidayRun[] {
     if (days >= 3 && holidays.length && !cut && diffDays(end, from) <= 0 && diffDays(start, to) >= 0) {
       const main = holidays.find((h) => h.id === "seollal" || h.id === "chuseok") ?? holidays.find((h) => h.kind === "holiday") ?? holidays[0]!;
       const base = main.kind === "substitute" ? (holidays.find((h) => h.kind === "holiday") ?? main) : main;
-      runs.push({ start, end, days, title: label(`${base.name.ko.replace(/\(.*\)$/, "")} 연휴`, `${base.name.en.replace(/ \(.*\)$/, "")} holiday`) });
+      runs.push({ start, end, days, title: label(`${base.name.ko.replace(/\(.*\)$/, "")} 연휴`) });
     }
     i = j + 1;
   }

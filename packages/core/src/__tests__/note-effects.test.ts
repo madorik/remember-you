@@ -259,7 +259,7 @@ test("화면에 보일 줄: 칸 이름 · 값, 바뀐 값은 전 값 → 값", (
   assert.deepEqual(ko({ f: "sizes.shoe", t: "one", next: 245, prev: null }), { section: "sizes", label: "신발(mm)", value: "245" });
   assert.equal(ko({ f: "safety.allergens", t: "items", add: ["shrimp", "복숭아 껍질"] })?.value, "새우, 복숭아 껍질");
   assert.equal(ko({ f: "taste.spicy", t: "one", next: 3, prev: 1 })?.value, describeEffect({ f: "taste.spicy", t: "one", next: 3 }, "ko")?.value);
-  assert.equal(describeEffect({ f: "taste.likes", t: "items", add: ["Maratang"] }, "en")?.label, "Favorite foods");
+  assert.equal(describeEffect({ f: "taste.likes", t: "items", add: ["마라탕"] }, "ko")?.label, "좋아하는 음식");
   assert.equal(ko({ f: "nope.nope", t: "items", add: ["x"] }), null);
   assert.equal(ko({ f: "taste.likes", t: "items", add: [] }), null);
 });

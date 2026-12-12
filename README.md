@@ -1,7 +1,7 @@
 # 기억해유 (Remember You, 예전 이름 리드미)
 
 가까운 사람(배우자·애인·가족·친한 친구)의 취향, 못 먹는 음식, 사이즈, 생일을 **내 기록으로 적어 두고**, 모르는 건 **물어봐서** 채우는 앱. 내 것(내 리드미)도 적어 둔다.
-"아빠한테 물어봤는데 답해줘"처럼 쓴다. 답은 물어본 사람의 기록에 들어가고, 그 뒤로는 물어본 사람이 고친다. 한국어·영어, iOS·Android·웹.
+"아빠한테 물어봤는데 답해줘"처럼 쓴다. 답은 물어본 사람의 기록에 들어가고, 그 뒤로는 물어본 사람이 고친다. 한국어 전용, iOS·Android·웹.
 
 계획과 완료 기준은 [PLAN.md](./PLAN.md), 디자인 시안은 캔버스 v3 "하늘 그라데이션 + 선 캐릭터"(https://claude.ai/artifact/BPLLQSFsKmMPRxxBuzJUcE).
 
@@ -13,7 +13,7 @@ readme/
 ├─ apps/mobile/     Capacitor 8 iOS·Android 껍데기(배포된 웹을 띄운다)
 ├─ packages/core/   음력 변환·다음 생일·알림 시점, 항목 사전, 사이즈 환산, 한/영 문구, 초대 토큰(순수 TS)
 ├─ db/              PostgreSQL 마이그레이션(db/migrations)과 RLS 통합 테스트(db/tests)
-└─ scripts/         migrate.mjs(마이그레이션), write-local-env.mjs, fetch-fonts.mjs(앱 글꼴 포어스토리·눈누 기초고딕 직접 호스팅), fetch-wordmark-font.mjs(로고 글자만 담은 작은 글꼴)
+└─ scripts/         migrate.mjs(마이그레이션), write-local-env.mjs, fetch-fonts.mjs(앱 글꼴 프리텐다드 직접 호스팅), fetch-wordmark-font.mjs(로고 글자만 담은 작은 글꼴)
 ```
 
 ## 처음 실행
@@ -28,7 +28,7 @@ pnpm dev             # http://localhost:3200
 
 로그인은 Google·Apple(키를 넣은 것만 버튼이 보인다)과 **데모로 둘러보기**(익명 계정 + 샘플 사람 4명, 7일 뒤 자동 삭제)로 로그인한다. 데모는 **개발 서버에서만 열려 있고 운영에서는 닫혀 있다**(버튼도 안 보이고 서버도 거절, `lib/demo-core.ts`). 운영에서 잠깐 열어야 할 때(스토어 심사)는 환경 변수 `DEMO_ENABLED=1`. 이메일 로그인은 없다.
 가입하면 곧바로 **첫 메모** 화면(`/onboarding`)이 열린다: 하단 메뉴 없이 메모지 한 장에 "누구 이야기부터 적어 볼까요?"(캐릭터 말풍선), 이름 칸 또는 바로 고르는 이름(엄마·아빠·아내·남편)으로 새 사람을 정하고 글이나 말로 적어 '저장'하면 온보딩이 끝나고 그 사람 화면(`?welcome=1`: "○○ 메모장이 생겼어요")으로 간다(가려던 곳 `?next`가 있으면 그곳으로). 오른쪽 위 '건너뛰기'로 첫 메모 없이 마칠 수도 있다(둘 다 `profiles.onboarded_at`을 남기고, 시간대는 그 기기 것). 얼굴·음식·생일 단계와 직접 해 보는 체험(`?tour=`)은 없앴고 옛 `/onboarding/avatar·food·birthday` 주소는 `/onboarding`으로 옮겨 준다. 이용 기록은 `onboarding_done`(source `memo_voice`·`memo_text`)·`onboarding_skip`과 화면 열기(`page_view /onboarding`)이고, 어드민 > 가입 퍼널의 '온보딩(첫 메모)'에서 본다. 메모 쓰기 화면에서도 `+`로 이름 칸을 열어 없는 사람을 새로 더할 수 있다(`saveMemo`의 `newNames`). 선물 추천·같이 고르기는 사람이 있어야 의미가 있어 온보딩에 넣지 않았다.
-언어는 기기(시스템) 언어를 따르고, 공유 관리에서 시스템·한국어·English를 고를 수 있다.
+앱은 한국어 하나뿐이다(언어 고르기·기기 언어 따르기·영어 화면은 없다. `profiles.locale`·`system_locale` 열은 남아 있지만 읽지도 쓰지도 않는다).
 선물 추천을 고르는 동안(AI·쿠팡을 부르느라 몇 초)은 빈 자리 대신 **꼬마 소녀 마법사가 구슬을 들여다보는 3D 장면**(three.js, `lib/gift-scene.ts`)이 보이고, 소녀는 말풍선으로 진행을 알리고(고르고 있어요 → 떠올리는 중 → 찾는 중 → 거의 다 됐어요, `picks.loading.1~4`) 제목도 고르는 동안엔 "…찾는 중이에요", 다 고르면 "…골라 봤어요"로 바뀐다. 다 고르면 구슬이 번쩍이고 소녀가 "얍!"(`picks.shout`) 한 뒤 번쩍임 속에서 고른 선물이 드러난다. 장면 틀은 `components/PicksStage.tsx`(Suspense 바깥에서 고른 선물이 DOM에 들어오는 걸 지켜보며 순서를 이끈다. 고른 선물은 `PicksContent`로 감싸고 고르는 중 표시는 `PicksPending`), 단계별 보임·숨김은 `globals.css`의 `.picks-stage`. three는 `0.158.0`으로 고정(밝기 값이 이 버전 기준)하고 장면이 필요할 때만 동적 import(약 130KB gzip)하며, 끝나면 WebGL을 바로 놓는다. 선물이 0.7초 안에 오거나 움직임 줄이기면 장면 없이 바로 보이고, 한 화면에 장면은 하나만(여러 사람 화면은 나머지가 그림 자리만 보인다).
 
 ## 테스트
@@ -36,7 +36,7 @@ pnpm dev             # http://localhost:3200
 ```bash
 pnpm test            # core·암호화 단위 테스트(29개): 음력·윤달·30일 대체·다음 생일·알림·사이즈·한영 문구 짝·조사·AES-GCM
 pnpm test:db         # RLS 통합 테스트(17개): 로그인 표 못 읽음, 남의 리드미·기록 못 읽음, 물어본 항목만 내 기록에, 링크 재사용·조작 불가, 남과 이어 붙이기 불가 …
-pnpm e2e             # Playwright: 가입·온보딩 → 물어보기·웹 답 → 받은 답 고치기 → 다시 물어보기·취소 → 로그인하고 답하기 → 영어 사이즈 → 직접 적기 → 삭제 → 데모 → 기기 언어
+pnpm e2e             # Playwright: 가입·온보딩 → 물어보기·웹 답 → 받은 답 고치기 → 다시 물어보기·취소 → 로그인하고 답하기 → 직접 적기 → 삭제 → 데모
 pnpm typecheck && pnpm lint && pnpm build
 ```
 
@@ -73,7 +73,7 @@ pnpm open:ios / pnpm open:android                          # Xcode·Android Stud
 - DB: Supabase 프로젝트 `readme`(madorik's Org, Free, 서울 ap-northeast-2). Supabase의 Data API는 꺼 두었고(0006 마이그레이션으로 anon·authenticated 권한도 회수), 앱은 Postgres로만 붙는다. Vercel `DATABASE_URL` = 트랜잭션 풀러(`aws-0-ap-northeast-2.pooler.supabase.com:6543`, 사용자 `postgres.<ref>`), `DATABASE_URL_UNPOOLED` = 세션 풀러(같은 호스트 5432, 마이그레이션용). 비밀번호·ref는 `~/.readme/supabase.env`. 마이그레이션: `vercel env pull <파일> --environment production` 뒤 `node --env-file=<파일> scripts/migrate.mjs`. **0012 → 0013 사이에만** 공유받던 리드미를 기록으로 복사해야 한다: migrate가 0013에서 멈추면 `npx tsx --env-file=<파일> scripts/records-copy.mts`(암호화 키 필요) 뒤 migrate를 한 번 더. 무료 프로젝트는 1주일 동안 활동이 없으면 일시정지된다(매일 크론이 DB를 읽는다).
 - 비밀값(`BETTER_AUTH_SECRET`, `DATA_ENCRYPTION_KEY`, `CRON_SECRET`)은 Vercel과 저장소 밖 `~/.readme/prod-secrets.env`에 있다. **암호화 키를 잃으면 저장된 알레르기·사이즈·메모를 못 읽는다.**
 - `vercel.json`이 매일 오전 8시(KST)에 생일 알림 크론을 부르고, 그때 7일 지난 데모 계정을 지운다.
-- 약관류(로그인 없이 열림, `?lang=en`): `/privacy-policy`, `/terms`, `/delete-account`.
+- 약관류(로그인 없이 열림): `/privacy-policy`, `/terms`, `/delete-account`.
 
 ## 비용·한도
 

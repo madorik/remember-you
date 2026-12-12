@@ -1,4 +1,4 @@
-import { SECTIONS_BY_IMPORTANCE, mergeDiffers, translate } from "@readme/core";
+import { DEFAULT_LOCALE, SECTIONS_BY_IMPORTANCE, mergeDiffers, translate } from "@readme/core";
 import { headers } from "next/headers";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -8,7 +8,7 @@ import { TopBar, Wordmark } from "@/components/chrome";
 import { TornTape } from "@/components/TornTape";
 import { aiConfigured } from "@/lib/ai";
 import { getSession, listPeople } from "@/lib/data";
-import { makeT, requestLocale } from "@/lib/i18n";
+import { makeT } from "@/lib/i18n";
 import { ogMetadata } from "@/lib/og";
 import { displayName } from "@/lib/person";
 import { readRecordShare, shareTokenOf } from "@/lib/record-share";
@@ -16,9 +16,8 @@ import { shareParts } from "@/lib/share-record";
 import { webGateFor } from "@/lib/web-gate-core";
 
 // 링크 미리보기(카카오톡·문자): 누가·무슨 정보인지는 담지 않는다("정보가 도착했어요"만)
-export async function generateMetadata() {
-  const locale = await requestLocale((await getSession())?.profile.locale);
-  return ogMetadata(locale, translate(locale, "og.shareTitle"));
+export function generateMetadata() {
+  return ogMetadata(DEFAULT_LOCALE, translate(DEFAULT_LOCALE, "og.shareTitle"));
 }
 
 // 링크로 받은 기록(/s/<10글자>). 링크에는 정보가 없고, 로그인한 사람에게만 내용을 보여 준다.
@@ -26,7 +25,7 @@ export async function generateMetadata() {
 export default async function ReceiveSharePage({ params }: { params: Promise<{ token: string }> }) {
   const token = shareTokenOf((await params).token);
   const session = await getSession();
-  const locale = await requestLocale(session?.profile.locale);
+  const locale = DEFAULT_LOCALE;
   const t = makeT(locale);
   const view = await readRecordShare(token);
   const ua = (await headers()).get("user-agent") ?? "";

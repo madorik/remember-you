@@ -59,11 +59,9 @@ export async function GET() {
 
   const data = {
     exportedAt: new Date().toISOString(),
-    profile: { name: s.profile.displayName, email: s.user.email, locale: s.profile.locale, timeZone: s.profile.timeZone, avatar: s.profile.avatar, reminderOffsets: s.profile.reminderOffsets },
-    // 언어는 직접 고른 것(null이면 기기 언어를 따른다)과 기기 언어를 나눠서, 알림 받을 날·앱 잠금·알림 받기까지
+    profile: { name: s.profile.displayName, email: s.user.email, timeZone: s.profile.timeZone, avatar: s.profile.avatar, reminderOffsets: s.profile.reminderOffsets },
+    // 알림 받을 날·앱 잠금·알림 받기까지
     settings: {
-      localeChoice: s.profile.localeChoice,
-      systemLocale: s.profile.systemLocale,
       timeZone: s.profile.timeZone,
       reminderOffsets: s.profile.reminderOffsets,
       appLock: s.profile.appLock,

@@ -5,7 +5,6 @@ import { sectionShareLines, shareParts } from "../share-record";
 import { makeT } from "../t";
 
 const ko = makeT("ko");
-const en = makeT("en");
 
 const card: PartialCard = {
   safety: sanitizeSection("safety", { allergens: ["peanut", "shrimp"], dislikes: ["cucumber"], diets: [], allergyNote: "국물도 안 돼요" }),
@@ -21,7 +20,6 @@ test("항목 글: 화면과 같은 이름표로, 적어 둔 줄만", () => {
   assert.deepEqual(sectionShareLines("taste", card, "ko", ko), ["좋아해요: 떡볶이", "매운맛: 매운 거 좋아요", "좋아하는 디저트·간식: 마카롱", "요즘 마시는 것: 라떼"]);
   const fav = sectionShareLines("favorites", card, "ko", ko);
   assert.ok(fav.some((l) => l.endsWith(": 수국")) && fav.some((l) => l.endsWith(": 분홍")), fav.join("|"));
-  assert.deepEqual(sectionShareLines("safety", card, "en", en)[0], "Allergies: Peanut, Shrimp");
   // 비어 있는 항목은 줄이 없다
   assert.deepEqual(sectionShareLines("pets", card, "ko", ko), []);
   assert.deepEqual(sectionShareLines("culture", {}, "ko", ko), []);

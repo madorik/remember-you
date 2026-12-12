@@ -198,7 +198,7 @@ function WeekStrip({ today, locale }: { today: YMD; locale: Locale }) {
               <path d="M15 3.5c7 0 11.5 4.6 11 11.2-.5 6.4-5.6 11-12 10.6C7.6 24.9 3.4 20.6 4 14.2 4.6 8.4 9.5 4 16.5 4.2" fill="none" stroke="#F2A7B5" strokeWidth="2" strokeLinecap="round" />
             </svg>
           ) : null}
-          <span className="relative">{locale === "ko" ? names[d] : names[d]!.slice(0, 2)}</span>
+          <span className="relative">{names[d]}</span>
         </span>
       ))}
     </div>
@@ -710,7 +710,7 @@ export function MemoPad({
     paste.dismiss();
     setMicError(false);
     hear(NOTHING);
-    const lang = locale === "ko" ? "ko-KR" : "en-US";
+    const lang = "ko-KR";
     const plugin = nativeSpeech();
     if (plugin) {
       try {
@@ -1023,7 +1023,6 @@ export function MemoPad({
           {hasText ? (
             <div className="flex items-center gap-1">
               <ImportMenu
-                locale={locale}
                 labels={labels.menu}
                 disabled={busy || saving || reading}
                 autoOpen={importNow}
@@ -1038,7 +1037,6 @@ export function MemoPad({
             </div>
           ) : (
             <ImportMenu
-              locale={locale}
               labels={labels.menu}
               disabled={busy || saving || reading}
               autoOpen={importNow}

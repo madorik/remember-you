@@ -10,7 +10,6 @@ import {
   formatDotted,
   formatSpec,
   holidayRuns,
-  monthName,
   sameYmd,
   solarToLunar,
   upcomingEvents,
@@ -211,7 +210,7 @@ export function CalendarPager({ locale, today, cur: initial, people }: CalendarD
     return () => window.removeEventListener("keydown", onKey);
   }, [go]);
 
-  const title = locale === "ko" ? `${cur.y}년 ${cur.m}월` : `${monthName(cur.m, locale, true)} ${cur.y}`;
+  const title = `${cur.y}년 ${cur.m}월`;
   const pane = (m: Month) => <MonthPane y={m.y} m={m.m} locale={locale} today={today} people={people} t={t} />;
 
   return (
@@ -231,9 +230,9 @@ export function CalendarPager({ locale, today, cur: initial, people }: CalendarD
           </button>
           <h1 aria-live="polite" aria-label={title} className="hand scribble mx-1 whitespace-nowrap text-[27.5px] leading-none">
             <span aria-hidden="true" className="mr-[4.5px] text-[11.7px] tracking-normal text-muted" style={{ fontFamily: "var(--font-sans)", fontWeight: 400 }}>
-              {locale === "ko" ? `${cur.y}년` : cur.y}
+              {`${cur.y}년`}
             </span>
-            <span aria-hidden="true">{locale === "ko" ? `${cur.m}월` : monthName(cur.m, locale, true)}</span>
+            <span aria-hidden="true">{`${cur.m}월`}</span>
           </h1>
           <button type="button" onClick={() => go(1)} disabled={!inRange(shift(cur, 1))} aria-label={t("cal.next")} className="flex h-11 w-9 items-center justify-center disabled:opacity-40">
             <svg viewBox="0 0 24 24" width="16.2" height="16.2" fill="none" stroke="#5B5F78" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -297,7 +296,7 @@ const MonthPane = memo(function MonthPane({ y, m, locale, today, people, t }: { 
   const weeks = Math.ceil((weekday(first) + dim) / 7);
   const cells = Array.from({ length: weeks * 7 }, (_, i) => addDays(start, i));
   const names = weekdayNames(locale);
-  const title = locale === "ko" ? `${y}년 ${m}월` : `${monthName(m, locale, true)} ${y}`;
+  const title = `${y}년 ${m}월`;
 
   // 다가오는 날: 이 달(이번 달이면 오늘부터)과 다음 달. 지난 달을 보면 그 달과 다음 달 전부(지난 것은 흐리게)
   const nextMonthEnd: YMD = { y: m === 12 ? y + 1 : y, m: m === 12 ? 1 : m + 1, d: daysInMonth(m === 12 ? y + 1 : y, m === 12 ? 1 : m + 1) };
@@ -392,7 +391,7 @@ const MonthPane = memo(function MonthPane({ y, m, locale, today, people, t }: { 
                 ) : mark ? (
                   <span className={`max-w-full truncate whitespace-nowrap px-px text-[8.6px] leading-[1.2] ${mark.off ? "text-red" : "text-muted"}`}>{mark.short[locale]}</span>
                 ) : isToday && lunar ? (
-                  <span className="whitespace-nowrap text-[8.6px] leading-[1.2] text-muted">{locale === "ko" ? `음 ${lunar.leap ? "윤" : ""}${lunar.m}.${lunar.d}` : `L ${lunar.m}.${lunar.d}`}</span>
+                  <span className="whitespace-nowrap text-[8.6px] leading-[1.2] text-muted">{`음 ${lunar.leap ? "윤" : ""}${lunar.m}.${lunar.d}`}</span>
                 ) : null}
               </li>
             );

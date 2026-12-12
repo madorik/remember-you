@@ -94,7 +94,7 @@ export function DateSpecPicker({
   const list = value ? occurrences(value, today, 3) : [];
   const first = list[0];
   const left = first ? diffDays(today, first) : null;
-  const leftText = left == null ? "" : left === 0 ? (locale === "ko" ? "오늘이에요" : "today") : locale === "ko" ? `${left}일 남았어요` : `in ${left} days`;
+  const leftText = left == null ? "" : left === 0 ? "오늘이에요" : `${left}일 남았어요`;
   const selectClass = "num h-14 w-full appearance-none rounded-xl bg-transparent text-center text-[34.9px] outline-none";
 
   return (
@@ -148,7 +148,7 @@ export function DateSpecPicker({
               ))}
             </select>
           </span>
-          <span className="text-[12.6px]">{locale === "ko" ? "월" : "/"}</span>
+          <span className="text-[12.6px]">월</span>
         </label>
         <label className="flex items-baseline gap-1">
           <span className="w-[63px] rounded-xl border border-edge bg-white">
@@ -161,7 +161,7 @@ export function DateSpecPicker({
               ))}
             </select>
           </span>
-          {locale === "ko" ? <span className="text-[12.6px]">일</span> : null}
+          <span className="text-[12.6px]">일</span>
         </label>
         {spec.calendar === "lunar" ? (
           <label className="flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[11.7px]">
@@ -337,7 +337,7 @@ export function DatesEditor({ value, onChange, locale }: { value: DatesData; onC
                     className="hand flex h-10 shrink-0 items-center whitespace-nowrap text-[19.4px] leading-none"
                   >
                     {a.spec!.calendar === "lunar" ? `${t("dates.lunar")} ` : ""}
-                    {locale === "ko" ? `${a.spec!.month}월 ${a.spec!.day}일` : `${a.spec!.month}/${a.spec!.day}`}
+                    {`${a.spec!.month}월 ${a.spec!.day}일`}
                   </button>
                 ) : null}
                 <button type="button" aria-label={t("common.delete")} onClick={() => remove(i)} className="flex h-10 w-8 shrink-0 items-center justify-center text-muted">

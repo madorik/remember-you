@@ -1,30 +1,36 @@
 import Link from "next/link";
 import { BRAND, type Locale } from "@readme/core";
 import type { T } from "@/lib/i18n";
-import { u } from "@/lib/ui-scale";
-import { MemoIcon } from "./MemoIcon";
 import { Icon } from "./marks";
 
-/** 위쪽 줄: 뒤로(또는 닫기) · 가운데 글 · 오른쪽 자리 */
-export function TopBar({ back, close, label, center, right }: { back?: string; close?: string; label: string; center?: React.ReactNode; right?: React.ReactNode }) {
+/** 위쪽 줄의 아이콘 단추(44×44, 아이콘은 안에 가운데) */
+export const TOP_ICON_BTN = "grid h-11 w-11 shrink-0 place-items-center";
+
+/**
+ * 위쪽 줄: 뒤로(또는 닫기) 44px 단추 · 가운데 글(title은 16/700, 더 꾸밀 것은 center) · 오른쪽 자리(44px 아이콘 단추들).
+ * 오른쪽에 넣는 단추는 TOP_ICON_BTN 클래스(44×44)를 쓰면 같은 크기다
+ */
+export function TopBar({ back, close, label, title, center, right }: { back?: string; close?: string; label: string; title?: string; center?: React.ReactNode; right?: React.ReactNode }) {
   const href = back ?? close;
   return (
-    <div className="flex min-h-11 items-center justify-between px-3">
+    <div className="flex min-h-11 items-center pl-1.5 pr-2">
       {href ? (
-        <Link href={href} prefetch={false} aria-label={label} className="flex h-11 w-11 relative before:absolute before:-inset-[2.2px] items-center justify-center">
-          <Icon name={back ? "back" : "close"} size={back ? 24 : 22} />
+        <Link href={href} prefetch={false} aria-label={label} className={TOP_ICON_BTN}>
+          <Icon name={back ? "back" : "close"} size={back ? 24 : 22} strokeWidth={2} />
         </Link>
       ) : (
-        <span className="w-11" />
+        <span className="w-11 shrink-0" />
       )}
-      {center ?? null}
-      {right ?? <span className="w-11" />}
+      <div className="flex min-w-0 flex-1 items-center justify-center px-1">
+        {center ?? (title ? <span className="truncate text-center text-[16px] font-bold tracking-[-0.03em]">{title}</span> : null)}
+      </div>
+      {right ?? <span className="w-11 shrink-0" />}
     </div>
   );
 }
 
-/** 로고 글자: '기억해' / 'Remember' 뒤에 손그림 U(위에 점 둘). 읽어 줄 때는 이름 그대로(기억해유 / Remember You) */
-const WORD = { ko: "기억해", en: "Remember" } as const;
+/** 로고 글자: '기억해' 뒤에 손그림 U(위에 점 둘). 읽어 줄 때는 이름 그대로(기억해유) */
+const WORD = { ko: "기억해" } as const;
 
 export function Wordmark({ size = 26, locale = "ko" }: { size?: number; locale?: Locale }) {
   return (
@@ -43,38 +49,61 @@ export function Wordmark({ size = 26, locale = "ko" }: { size?: number; locale?:
   );
 }
 
-/** 탭 아이콘(시안 모양): 챙길 날(달력 + 하트) · 사람들 · 나(웃는 얼굴) · 설정은 marks의 톱니 */
-const TAB_ICONS = {
-  home: (
-    <>
-      <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
-      <path d="M3.5 10h17M8 3v4M16 3v4" />
-      <path d="M12 17.6s-3-1.8-3-3.7a1.6 1.6 0 0 1 3-.8 1.6 1.6 0 0 1 3 .8c0 1.9-3 3.7-3 3.7z" />
-    </>
-  ),
-  people: (
-    <>
-      <circle cx="9" cy="9" r="3.5" />
-      <path d="M2.5 19.5c.8-3.3 3.3-5 6.5-5s5.7 1.7 6.5 5" />
-      <circle cx="17" cy="8" r="2.8" />
-      <path d="M16.5 13.2c2.6.1 4.4 1.6 5 4.3" />
-    </>
-  ),
-  // 나: 웃는 얼굴(가운데 단추가 메모지라 겹치지 않게)
-  me: (
-    <>
-      <circle cx="12" cy="12" r="8.5" />
-      <circle cx="9.3" cy="11" r=".6" fill="currentColor" />
-      <circle cx="14.7" cy="11" r=".6" fill="currentColor" />
-      <path d="M9.5 14.5q2.5 2 5 0" />
-    </>
-  ),
-} as const;
+/**
+ * 아래 메뉴 아이콘(시안 A5-Home 그대로, 24px 격자). 지금 탭은 안쪽을 연보라(#EEEBFF)로 채우고 선을 조금 굵게(1.9) 그린다.
+ * 챙길 날은 켜졌을 때만 달력 안에 작은 하트가 있다
+ */
+function NavIcon({ name, on }: { name: "home" | "people" | "me" | "privacy"; on: boolean }) {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill={on ? "#EEEBFF" : "none"}
+      stroke="currentColor"
+      strokeWidth={on ? 1.9 : 1.7}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {name === "home" ? (
+        <>
+          <rect x="3.5" y="5" width="17" height="15.5" rx="4" />
+          <path d="M3.5 10h17M8 3v4M16 3v4" fill="none" />
+          {on ? <path d="M12 17.2l-2.2-2.1a1.3 1.3 0 0 1 2.2-1.3 1.3 1.3 0 0 1 2.2 1.3z" fill="currentColor" stroke="none" /> : null}
+        </>
+      ) : name === "people" ? (
+        <>
+          <circle cx="9" cy="8.5" r="3.5" />
+          <path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5M15.5 5.2a3.5 3.5 0 0 1 0 6.6M17.5 14.8c2 .7 3.4 2.4 4 5.2" fill="none" />
+        </>
+      ) : name === "me" ? (
+        <>
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M9 14.2c1.6 1.6 4.4 1.6 6 0" fill="none" />
+          <circle cx="9.3" cy="10" r=".9" fill="currentColor" />
+          <circle cx="14.7" cy="10" r=".9" fill="currentColor" />
+        </>
+      ) : (
+        <>
+          <path d="M4 7h9M18 7h2M4 17h3M12 17h8" fill="none" />
+          <circle cx="15.5" cy="7" r="2.3" />
+          <circle cx="9.5" cy="17" r="2.3" />
+        </>
+      )}
+    </svg>
+  );
+}
 
-/** 아래쪽 탭 막대: 종이색 막대에 가는 윗선, 지금 탭은 망고 알약. fab: 막대 바로 위 오른쪽에 떠 있는 버튼(사람들 화면의 직접 적기 등) */
-/** voice: 가운데 메모 단추(메모 쓰기, /voice). AI 키가 있을 때만 화면이 aiConfigured()로 켠다(이 파일은 클라이언트에서도 불려서 서버 전용 모듈을 못 들인다).
- *  voiceTo: 사람 화면이면 그 사람의 contactId — 메모 단추가 그 사람에게 적는 메모 쓰기(/voice?to=)로 간다 */
-export function TabBar({ active, t, fab, voice = false, voiceTo = null }: { active: "home" | "people" | "me" | "privacy" | null; t: T; fab?: React.ReactNode; voice?: boolean; voiceTo?: string | null }) {
+/**
+ * 아래 메뉴(시안 A5·M1): 흰 알약 판이 화면 바닥에서 안전 영역 + 14px 위, 좌우 12px 띄워 떠 있다(높이 70, 모서리 28, 칸 5개. 자리는 globals.css의 nav.app-tabbar).
+ * 지금 탭은 보라 글자 + 안쪽을 연보라로 채운 아이콘. 가운데 메모 단추는 보라 56px 동그라미가 판 위로 솟고 바탕색 5px 테두리가 있다(메모 쓰기 화면에서는 #25233A).
+ * 판 뒤에는 스크롤하는 내용을 바탕색으로 흐리는 띠(.app-tabbar-fade)가 깔린다.
+ * voice: 가운데 메모 단추(메모 쓰기, /voice). AI 키가 있을 때만 화면이 aiConfigured()로 켠다(이 파일은 클라이언트에서도 불려서 서버 전용 모듈을 못 들인다).
+ * voiceTo: 사람 화면이면 그 사람의 contactId — 메모 단추가 그 사람에게 적는 메모 쓰기(/voice?to=)로 간다.
+ * memoOn: 지금 메모 쓰기 화면이면 가운데 단추가 어두운(#25233A) 켜진 모양
+ */
+export function TabBar({ active, t, voice = false, voiceTo = null, memoOn = false }: { active: "home" | "people" | "me" | "privacy" | null; t: T; voice?: boolean; voiceTo?: string | null; memoOn?: boolean }) {
   const tabs = [
     { key: "home", href: "/home", label: t("nav.home") },
     { key: "people", href: "/people", label: t("nav.people") },
@@ -91,66 +120,64 @@ export function TabBar({ active, t, fab, voice = false, voiceTo = null }: { acti
         // 지금 보고 있는 탭은 받지 않는다: 이미 떠 있는 화면을 서버가 한 번 더 그리는 낭비다(미리 받기 하나가 함수 한 번, 2026-11-21 CPU 한도)
         prefetch={!on}
         aria-current={on ? "page" : undefined}
-        className={`flex flex-col items-center justify-center gap-[2.7px] whitespace-nowrap text-[10.8px] leading-[1.2] ${on ? "text-ink" : "text-muted"}`}
+        className={`flex flex-col items-center gap-[3px] whitespace-nowrap text-[11px] leading-[1.2] ${on ? "font-bold text-violet" : "font-semibold text-muted"}`}
       >
-        <span className={`flex h-8 w-[46.8px] items-center justify-center rounded-full ${on ? "bg-sky shadow-[inset_0_0_0_1px_var(--color-edge)]" : ""}`}>
-          {item.key === "privacy" ? (
-            <Icon name="settings" size={24} strokeWidth={1.8} />
-          ) : (
-            <svg aria-hidden="true" width="21.6" height="21.6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-              {TAB_ICONS[item.key]}
-            </svg>
-          )}
-        </span>
+        <NavIcon name={item.key} on={on} />
         {item.label}
       </Link>
     );
   };
+  const dark = "#25233A";
+  const violet = "#5B4BD6";
   return (
-    <nav
-      aria-label={t("nav.menu")}
-      data-tabbar=""
-      className="sticky bottom-0 z-30 mt-auto bg-paper px-3 pt-2 shadow-[inset_0_1px_0_rgb(31_35_64/0.12)]"
-      style={{ paddingBottom: "var(--pb-tab)" }}
-    >
-      {fab ? <div className="absolute bottom-full right-4">{fab}</div> : null}
-      <div className={`grid h-[63px] ${voice ? "grid-cols-5" : "grid-cols-4"}`}>
+    <>
+      <div aria-hidden="true" data-tabbar-fade="" className="app-tabbar-fade" />
+      <nav aria-label={t("nav.menu")} data-tabbar="" className={`app-tabbar grid items-center ${voice ? "grid-cols-5" : "grid-cols-4"}`}>
         {tabs.slice(0, 2).map(tab)}
         {voice ? (
-          <div className="flex items-center justify-center">
-            {/* 가운데 메모 단추(막대 한가운데): 누르면 메모 쓰기. 눌리는 느낌만 살짝 */}
-            <Link
-              href={voiceTo ? `/voice?to=${voiceTo}` : "/voice"}
-              prefetch={false}
-              aria-label={t("nav.memo")}
-              className="flex items-center justify-center rounded-full border border-edge bg-sky-soft transition-transform active:scale-95"
-              style={{ width: u(62), height: u(62) }}
+          // 가운데 메모 단추: 누르면 메모 쓰기. 눌리는 느낌만 살짝
+          <Link
+            href={voiceTo ? `/voice?to=${voiceTo}` : "/voice"}
+            prefetch={false}
+            aria-label={t("nav.memo")}
+            aria-current={memoOn ? "page" : undefined}
+            className="flex justify-center"
+          >
+            <span
+              className="grid h-14 w-14 place-items-center rounded-full transition-transform active:scale-95"
+              style={{
+                marginTop: -30,
+                background: memoOn ? dark : violet,
+                boxShadow: `0 8px 18px ${memoOn ? "rgba(37,35,58,0.30)" : "rgba(91,75,214,0.38)"}, 0 0 0 5px var(--color-bg)`,
+              }}
             >
-              <MemoIcon />
-            </Link>
-          </div>
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="4.5" y="4" width="12.5" height="16.5" rx="2.5" />
+                <path d="M7.5 2.5v3M11 2.5v3M14.5 2.5v3M7.5 10h6M7.5 13.5h4" />
+                <path d="M19.5 9.5l-5.8 5.8-.7 2.6 2.6-.7 5.8-5.8z" fill={memoOn ? dark : violet} />
+              </svg>
+            </span>
+          </Link>
         ) : null}
         {tabs.slice(2).map(tab)}
-      </div>
-    </nav>
+      </nav>
+    </>
   );
 }
 
 /** 시작·로그인 화면 아래 약관 · 개인정보 처리방침 */
-export function LegalLinks({ locale, t }: { locale: Locale; t: T }) {
+export function LegalLinks({ t }: { t: T }) {
   return (
     <p className="flex justify-center gap-x-3.5 pt-1 text-[12.6px] text-muted">
-      <a href={`/terms?lang=${locale}`} className="flex min-h-11 items-center underline underline-offset-2">
+      <a href="/terms" className="flex min-h-11 items-center underline underline-offset-2">
         {t("legal.terms")}
       </a>
-      <a href={`/privacy-policy?lang=${locale}`} className="flex min-h-11 items-center underline underline-offset-2">
+      <a href="/privacy-policy" className="flex min-h-11 items-center underline underline-offset-2">
         {t("legal.privacy")}
       </a>
-      {locale === "ko" ? (
-        <Link href="/gifts" className="flex min-h-11 items-center underline underline-offset-2">
-          선물 가이드
-        </Link>
-      ) : null}
+      <Link href="/gifts" className="flex min-h-11 items-center underline underline-offset-2">
+        선물 가이드
+      </Link>
     </p>
   );
 }

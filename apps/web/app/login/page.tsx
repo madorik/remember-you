@@ -6,7 +6,8 @@ import { HeroHeadline, LoginHero, StartLegal } from "@/components/LoginHero";
 import { Icon } from "@/components/marks";
 import { PROVIDERS } from "@/lib/auth";
 import { getSession } from "@/lib/data";
-import { makeT, requestLocale } from "@/lib/i18n";
+import { DEFAULT_LOCALE } from "@readme/core";
+import { makeT } from "@/lib/i18n";
 import { safeNext } from "@/lib/site";
 
 // 초대 받기·답한 뒤 가져오기처럼 다른 화면에서 로그인하러 올 때
@@ -16,7 +17,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   // 데모 계정은 여기서 구글·애플로 로그인해 진짜 계정으로 넘어간다
   const session = await getSession();
   if (session && !session.user.isAnonymous) redirect(next);
-  const locale = await requestLocale();
+  const locale = DEFAULT_LOCALE;
   const t = makeT(locale);
   return (
     <main className="screen">
@@ -42,7 +43,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           </p>
         ) : null}
         <AuthButtons locale={locale} next={next} google={PROVIDERS.google} apple={PROVIDERS.apple} demo={!session && demoEnabled()} />
-        <StartLegal locale={locale} />
+        <StartLegal />
       </div>
     </main>
   );

@@ -31,12 +31,10 @@ test("한 날에 둘이 겹쳐도(어버이날 5/8, 스승의 날 5/15 일주일
   assert.deepEqual(due(2026, 5, 8), ["parentsDay 0 2026-05-08", "teachersDay 7 2026-05-15"]);
 });
 
-test("알림 제목: 당일은 '오늘은 …이에요', 아니면 '…까지 n일 남았어요'(한·영, 받침에 맞는 조사)", () => {
+test("알림 제목: 당일은 '오늘은 …이에요', 아니면 '…까지 n일 남았어요'(받침에 맞는 조사)", () => {
   assert.equal(holidayNoticeTitle("ko", "seollal", 0), "오늘은 설날이에요");
   assert.equal(holidayNoticeTitle("ko", "christmas", 0), "오늘은 크리스마스예요");
   assert.equal(holidayNoticeTitle("ko", "chuseok", 7), "추석까지 7일 남았어요");
-  assert.equal(holidayNoticeTitle("en", "christmas", 0), "Christmas is today");
-  assert.equal(holidayNoticeTitle("en", "valentine", 3), "3 days until Valentine's Day");
 });
 
 test("기기에 예약할 알림: 앞으로의 날마다 알림 시점별로, 알릴 날은 그 날의 n일 전", () => {

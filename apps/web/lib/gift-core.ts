@@ -1,9 +1,9 @@
 // 선물 추천 중 서버 키와 상관없는 것: 기록 전체 + 메모 → 힌트 줄, AI 요청 몸·응답 풀기, 기록만으로 고르기(AI가 없거나 실패할 때), 쿠팡 파트너스 서명·응답 풀기,
 // 쿠팡 API 키가 없을 때 쓰는 찾을 말 목록(gift-catalog)에서 고르기(가격대마다 다섯).
-// 서버 전용 표시가 없어 시험에서 바로 불러 쓴다. 쿠팡은 한국 쇼핑몰이라 찾을 말·힌트는 늘 한국어로, 이유(reason)만 화면 언어로.
+// 서버 전용 표시가 없어 시험에서 바로 불러 쓴다. 쿠팡은 한국 쇼핑몰이라 찾을 말·힌트·이유(reason)는 모두 한국어로.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
-import { ALCOHOL_KINDS, ALLERGENS, COLORS, DIETS, DISLIKES, METALS, MOVIE_GENRES, MUSIC_GENRES, PATTERNS, PET_KINDS, SEASONS, STYLES, VIBES, josa, isLocale, labelOf, realCodes, type Locale, type PartialCard, type YMD } from "@readme/core";
+import { ALCOHOL_KINDS, ALLERGENS, COLORS, DIETS, DISLIKES, METALS, MOVIE_GENRES, MUSIC_GENRES, PATTERNS, PET_KINDS, SEASONS, STYLES, VIBES, DEFAULT_LOCALE, josa, labelOf, realCodes, type Locale, type PartialCard, type YMD } from "@readme/core";
 import { PRICE_BANDS, type CatalogGift, type PriceBand, type SeasonId } from "./gift-catalog";
 
 export interface GiftIdea {
@@ -140,20 +140,19 @@ export function giftBasis(profile: GiftProfile, ctx: GiftContext, locale: Locale
 
 // ── 고른 근거: 이 사람 기록의 어느 부분을 보고 골랐는지(선물마다 한두 개, 위에 모아서도) ──
 
-/** 나이대 말(62 → 60대, 60s) */
-export function ageWord(ctx: GiftContext, locale: Locale = "ko"): string {
+/** 나이대 말(62 → 60대) */
+export function ageWord(ctx: GiftContext): string {
   if (ctx.age == null || ctx.age < 10) return "";
-  const d = Math.floor(ctx.age / 10) * 10;
-  return locale === "ko" ? `${d}대` : `${d}s`;
+  return `${Math.floor(ctx.age / 10) * 10}대`;
 }
 
-const WISH_BASIS = /적어\s?둔|on your list/i;
-const BASIS_STOP = new Set(["선물", "좋아함", "좋아하는", "좋아해요", "취향", "관심", "스타일", "사랑", "gift", "likes", "love"]);
+const WISH_BASIS = /적어\s?둔/;
+const BASIS_STOP = new Set(["선물", "좋아함", "좋아하는", "좋아해요", "취향", "관심", "스타일", "사랑"]);
 
 /** 근거가 기록에 있는지 견줄 글(띄어쓰기 없이, 소문자): 기록 값·해주고 싶은 선물·메모·부르는 말·폴더·챙길 날·나이대 */
 export function basisCorpus(profile: GiftProfile, ctx: GiftContext): string {
   const values = profile.hints.map((h) => h.slice(h.indexOf(": ") + 2));
-  return [...values, ...profile.wishes, ...profile.notes, ctx.call, ...ctx.folders, ctx.occasion ? occasionText(ctx) : "", ctx.season ? "크리스마스 연말 christmas" : "", ageWord(ctx, "ko"), ageWord(ctx, "en")]
+  return [...values, ...profile.wishes, ...profile.notes, ctx.call, ...ctx.folders, ctx.occasion ? occasionText(ctx) : "", ctx.season ? "크리스마스 연말 christmas" : "", ageWord(ctx)]
     .join(" ")
     .toLowerCase()
     .replace(/\s+/g, "");
@@ -163,7 +162,7 @@ export function basisCorpus(profile: GiftProfile, ctx: GiftContext): string {
  * AI가 댄 근거 중 기록에 실제로 나오는 것만(낱말 하나라도, 조사 한 글자는 떼고 견준다), 두 개까지. 지어낸 근거(기록에 없는 골프 등)는 버린다.
  * 해주고 싶은 선물 이름 그대로면(상품 이름과 겹친다) '적어 둔 선물'로
  */
-export function groundBasis(raw: unknown, corpus: string, wishes: string[], locale: Locale = "ko"): string[] {
+export function groundBasis(raw: unknown, corpus: string, wishes: string[]): string[] {
   const wishKeys = wishes.map((w) => w.toLowerCase().replace(/\s+/g, "")).filter((w) => w.length >= 2);
   const out: string[] = [];
   const add = (w: string) => {
@@ -173,7 +172,7 @@ export function groundBasis(raw: unknown, corpus: string, wishes: string[], loca
     const label = clean(r, 40);
     if (!label || label.length > 14) continue;
     const key = label.toLowerCase().replace(/\s+/g, "");
-    if (wishKeys.length && (WISH_BASIS.test(label) || (key.length >= 2 && wishKeys.some((w) => w.includes(key) || key.includes(w))))) add(wishBasis(locale));
+    if (wishKeys.length && (WISH_BASIS.test(label) || (key.length >= 2 && wishKeys.some((w) => w.includes(key) || key.includes(w))))) add(WISH);
     else {
       const words = label.toLowerCase().split(" ").filter((w) => w.length >= 2 && !BASIS_STOP.has(w));
       if (words.some((w) => corpus.includes(w) || (w.length >= 3 && corpus.includes(w.slice(0, -1))))) add(label);
@@ -184,19 +183,19 @@ export function groundBasis(raw: unknown, corpus: string, wishes: string[], loca
 }
 
 /** 맞는 취향이 없을 때의 근거: 나이대와 부르는 말(60대 아빠), 그것도 없으면 챙길 날 */
-export function fallbackBasis(ctx: GiftContext, locale: Locale): string[] {
-  const who = [ageWord(ctx, locale), clean(ctx.call, 8)].filter(Boolean).join(" ");
+export function fallbackBasis(ctx: GiftContext): string[] {
+  const who = [ageWord(ctx), clean(ctx.call, 8)].filter(Boolean).join(" ");
   if (who) return [who];
-  if (!ctx.occasion) return ctx.season ? [locale === "ko" ? SEASON_KO : "Christmas"] : [];
-  return [locale === "ko" ? occasionText(ctx) : ctx.occasion.kind === "birthday" ? "Birthday" : "Anniversary"];
+  if (!ctx.occasion) return ctx.season ? [SEASON_KO] : [];
+  return [occasionText(ctx)];
 }
 
-const wishBasis = (locale: Locale) => (locale === "ko" ? "적어 둔 선물" : "On your list");
+const WISH = "적어 둔 선물";
 
 /** 취향이 아닌 일반 근거인지: 낱말이 모두 나이(70세, 60대)·부르는 말·폴더·챙길 날 */
 export function isGenericBasis(w: string, ctx: GiftContext): boolean {
-  const plain = new Set([clean(ctx.call, 40), ...ctx.folders, ...(ctx.occasion ? [occasionText(ctx), "birthday", "anniversary"] : []), ...(ctx.season ? [SEASON_KO, "크리스마스", "연말", "christmas"] : [])].filter(Boolean).map((x) => x.toLowerCase()));
-  return w.toLowerCase().split(" ").every((x) => plain.has(x) || /^\d+(세|살|대|s)$/.test(x));
+  const plain = new Set([clean(ctx.call, 40), ...ctx.folders, ...(ctx.occasion ? [occasionText(ctx)] : []), ...(ctx.season ? [SEASON_KO, "크리스마스", "연말", "christmas"] : [])].filter(Boolean).map((x) => x.toLowerCase()));
+  return w.toLowerCase().split(" ").every((x) => plain.has(x) || /^\d+(세|살|대)$/.test(x));
 }
 
 /** 고른 것들의 근거를 많이 나온 것부터, 일반 근거(나이대·부르는 말·폴더·챙길 날)는 뒤로 */
@@ -210,29 +209,24 @@ export function basisSummary(bands: { items: { basis: string[] }[] }[], ctx: Gif
 }
 
 /** 고른 생각 한 문장(AI가 못 쓰거나 너무 길 때): 눈여겨본 것 둘까지와 빼 둔 것 둘까지. 부르는 말은 넣지 않는다 */
-export function picksNote(bands: { items: { basis: string[] }[] }[], left: string[], ctx: GiftContext, locale: Locale): string {
-  const ko = locale === "ko";
+export function picksNote(bands: { items: { basis: string[] }[] }[], left: string[], ctx: GiftContext): string {
   const seen = basisSummary(bands, ctx, 8);
-  const wish = seen.includes(wishBasis(locale));
-  const facts = [...(wish ? [wishBasis(locale)] : []), ...seen.filter((w) => w !== wishBasis(locale) && !isGenericBasis(w, ctx))].slice(0, 2);
+  const wish = seen.includes(WISH);
+  const facts = [...(wish ? [WISH] : []), ...seen.filter((w) => w !== WISH && !isGenericBasis(w, ctx))].slice(0, 2);
   const out = left.slice(0, 2);
-  const age = ageWord(ctx, locale);
-  const season = ctx.season ? (ko ? `${SEASON_KO}를 맞아` : `for ${SEASON_EN}`) : "";
-  if (!ko) {
-    const went = facts.length ? `Picked ${season ? `${season}, ` : ""}with ${facts.join(" and ")} in mind` : `${season ? `Picked ${season}` : "Safe picks"}${age ? ` for their ${age}` : ""}`;
-    return `${went}${out.length ? `, leaving out ${out.join(" and ")}` : ""}.`;
-  }
+  const age = ageWord(ctx);
+  const season = ctx.season ? `${SEASON_KO}를 맞아` : "";
   const pair = (xs: string[], form: string) => (xs.length > 1 ? `${josa(xs[0]!, "과")} ${josa(xs[1]!, form)}` : josa(xs[0] ?? "", form));
   const parts = [...(season ? [season] : []), facts.length ? `${pair(facts, "을")} 보고` : `${age ? `${age}에 ` : ""}무난한 것들로`];
   if (out.length) parts.push(`${pair(out, "은")} 빼고`);
   return `${parts.join(", ")} 골랐어요`;
 }
 
-/** AI가 쓴 고른 생각을 쓸지: 한 줄, 짧게(한국어 50자·영어 110자), 부르는 말·관계 말이 없을 때만. 아니면 빈칸(기록으로 만든 문장을 쓴다) */
-export function acceptNote(v: unknown, ctx: GiftContext, locale: Locale): string {
+/** AI가 쓴 고른 생각을 쓸지: 한 줄, 짧게(50자), 부르는 말·관계 말이 없을 때만. 아니면 빈칸(기록으로 만든 문장을 쓴다) */
+export function acceptNote(v: unknown, ctx: GiftContext): string {
   const note = clean(v, 200);
   const call = clean(ctx.call, 40);
-  if (!note || note.length > (locale === "ko" ? 50 : 110)) return "";
+  if (!note || note.length > 50) return "";
   if ((call && note.includes(call)) || CLOSE.test(note) || ELDERS.test(note) || /남편|부모님|어머님|아버님/.test(note)) return "";
   return note;
 }
@@ -247,7 +241,7 @@ const PITCH = `reason: a short, warm pitch in LANGUAGE that makes the user want 
 - their body from the 사이즈 line in HINTS (a big frame or tall → roomy, sturdy; petite → light, compact) and their age (older → comfortable, supportive, easy to use; younger → stylish, trendy)
 - the price band when there is one (1만원대 → a light, thoughtful touch; 10만원 이상 → a well-made piece that lasts)
 The link opens a search page, so it helps to say which kind to pick (e.g. 등받이가 높은, 가볍게 접히는, 넉넉한 사이즈의, 은은한).
-One sentence; Korean 25 to 45 characters with a polite ending (…예요, …해요, …드려요, …골라 보세요); English up to 90 characters. Never name or address the person: no CALL words (엄마, 아빠, 아내, 남편 …) and no names. Never write sizes or numbers about their body. No quotes or emoji.
+One sentence; Korean 25 to 45 characters with a polite ending (…예요, …해요, …드려요, …골라 보세요). Never name or address the person: no CALL words (엄마, 아빠, 아내, 남편 …) and no names. Never write sizes or numbers about their body. No quotes or emoji.
 Good: "키가 커도 등까지 편히 기대는 넉넉한 캠핑 의자로 골라 보세요", "주말마다 산에 오르시니, 가벼운 스틱이면 무릎 부담을 덜어 드려요", "우디 향을 좋아하니, 은은하게 오래가는 향이 잘 어울려요", "요즘 허리가 아프다니, 등을 감싸는 안마 쿠션이면 소파에서도 편히 쉬어요", "트로트를 즐겨 들으시니, 버튼 하나로 켜지는 큰 글씨 라디오가 딱이에요".
 Bad (just repeats a hint): "캠핑 좋아해서", "우디 향 좋아해서", "취미라서", "생일 선물로".
 Every reason is different. Never mention allergies or things to avoid.`;
@@ -365,15 +359,8 @@ export function parseIdeas(body: unknown, avoid: string[] = [], ground?: (raw: u
 }
 
 /** AI 없이 고를 때의 이유 문장(포장한 틀): 해주고 싶던 선물 · 좋아하는 것 · 제철 · 챙길 날(없으면 그냥 마음) */
-export function pitch(kind: "wish" | "likes" | "occasion" | "season", ctx: GiftContext, locale: Locale, value = ""): string {
+export function pitch(kind: "wish" | "likes" | "occasion" | "season", ctx: GiftContext, _locale: Locale, value = ""): string {
   const occasion = ctx.occasion?.kind === "anniversary" ? ctx.occasion.label || "기념일" : "생일";
-  if (locale !== "ko") {
-    if (kind === "wish") return "The very gift you noted you wanted to give";
-    if (kind === "likes") return `A gift that fits their love of ${value}`;
-    if (kind === "season") return "A cozy gift for Christmas and the year-end";
-    if (!ctx.occasion) return "A thoughtful way to show you care";
-    return ctx.occasion.kind === "anniversary" ? "A warm way to mark your anniversary" : "A warm way to say happy birthday";
-  }
   // 부르는 말(엄마·아빠)은 넣지 않는다
   if (kind === "wish") return "해 주고 싶다고 적어 둔 바로 그 선물이에요";
   if (kind === "likes") return `${josa(value, "을")} 좋아하니 반길 만한 선물이에요`;
@@ -392,10 +379,10 @@ export function ruleIdeas(card: PartialCard, ctx: GiftContext, locale: Locale): 
   };
   const likes = (keyword: string, v: string, shown = v) => add(keyword, pitch("likes", ctx, locale, shown), [v]);
   const wish = g?.wishlist?.[0]?.title;
-  if (wish) add(wish, pitch("wish", ctx, locale), [wishBasis(locale)]);
+  if (wish) add(wish, pitch("wish", ctx, locale), [WISH]);
   for (const h of l?.hobbies ?? []) likes(`${first(h)} 용품`, first(h));
   const scent = first(f?.scent).replace(/\s*향$/, "");
-  if (scent) likes(`${scent} 향수`, `${scent} 향`, locale === "ko" ? `${scent} 향` : `${scent} scents`);
+  if (scent) likes(`${scent} 향수`, `${scent} 향`);
   const flower = first(f?.flowers);
   if (flower) likes(`${flower} 꽃다발`, flower);
   for (const b of g?.brands ?? []) likes(first(b), first(b));
@@ -406,11 +393,11 @@ export function ruleIdeas(card: PartialCard, ctx: GiftContext, locale: Locale): 
   if (book) likes(book, book);
   // 챙길 날이 가깝지 않은 크리스마스·연말에는 철에 맞는 찾을 말을 앞세운다(취향보다 뒤, 맨 끝의 기본 한두 개 앞)
   if (ctx.season && !ctx.occasion) {
-    add("크리스마스 선물세트", pitch("season", ctx, locale), fallbackBasis(ctx, locale));
-    add("연말 선물", pitch("season", ctx, locale), fallbackBasis(ctx, locale));
+    add("크리스마스 선물세트", pitch("season", ctx, locale), fallbackBasis(ctx));
+    add("연말 선물", pitch("season", ctx, locale), fallbackBasis(ctx));
   }
   const occasion = ctx.occasion ? (ctx.occasion.kind === "anniversary" ? ctx.occasion.label || "기념일" : "생일") : ctx.season ? "크리스마스" : "";
-  add([clean(ctx.call, 12), `${occasion} 선물`.trim()].filter(Boolean).join(" "), ctx.occasion ? pitch("occasion", ctx, locale) : ctx.season ? pitch("season", ctx, locale) : pitch("occasion", ctx, locale), fallbackBasis(ctx, locale));
+  add([clean(ctx.call, 12), `${occasion} 선물`.trim()].filter(Boolean).join(" "), ctx.occasion ? pitch("occasion", ctx, locale) : ctx.season ? pitch("season", ctx, locale) : pitch("occasion", ctx, locale), fallbackBasis(ctx));
   return sanitizeIdeas(out, giftProfile(card).avoid);
 }
 
@@ -493,7 +480,7 @@ export function defaultBand(ctx: GiftContext): PriceBand {
 
 const BAND_WORDS: Record<PriceBand, string> = { "1": "₩10,000s", "3": "₩30,000s", "5": "₩50,000s", "10": "₩100,000 and up" };
 
-const NOTE = `note: one short sentence in LANGUAGE telling the user what you went by (when SEASON is christmas, say briefly that you picked for Christmas and the year-end too, e.g. "크리스마스를 맞아 …"): the 1 or 2 key facts from WISHES, HINTS or NOTES that shaped the picks, and, if any, one thing left out because NOTES say it was already given or it is in AVOID. Korean 18 to 40 characters ending with 골랐어요; English up to 80 characters. Never name or address the person: no CALL words (엄마, 아빠, 아내 …), no names, no honorific subject. Only facts in the input. No lists of three or more, quotes or emoji.
+const NOTE = `note: one short sentence in LANGUAGE telling the user what you went by (when SEASON is christmas, say briefly that you picked for Christmas and the year-end too, e.g. "크리스마스를 맞아 …"): the 1 or 2 key facts from WISHES, HINTS or NOTES that shaped the picks, and, if any, one thing left out because NOTES say it was already given or it is in AVOID. Korean 18 to 40 characters ending with 골랐어요. Never name or address the person: no CALL words (엄마, 아빠, 아내 …), no names, no honorific subject. Only facts in the input. No lists of three or more, quotes or emoji.
 Good: "걷기와 트로트를 보고, 작년에 드린 홍삼은 빼고 골랐어요", "적어 둔 안마 쿠션과 수국 취향을 보고 골랐어요", "우디 향과 미니멀한 취향을 보고 골랐어요".`;
 
 /**
@@ -616,11 +603,11 @@ export function mergeBandAnswers(answers: BandAnswer[], eligible: CatalogGift[])
 const CONTEXT_TAGS = new Set(["부모님", "회사", "출근", "실용", "장마", "손주", "정장", "집", "겨울", "건강", "휴식", "취미"]);
 
 /** 기록만으로 댄 근거: 해주고 싶은 선물 → 기록·메모·폴더에 나온 맞춤 말(취향 먼저) → 나이대와 부르는 말 → 챙길 날 */
-export function catalogBasis(x: CatalogGift, corpus: string, wishes: string[], ctx: GiftContext, locale: Locale): string[] {
-  if (wishes.some((w) => w.includes(headWord(x.q)))) return [wishBasis(locale)];
+export function catalogBasis(x: CatalogGift, corpus: string, wishes: string[], ctx: GiftContext): string[] {
+  if (wishes.some((w) => w.includes(headWord(x.q)))) return [WISH];
   const hits = x.tags.filter((tag) => corpus.includes(tag.toLowerCase()));
   const ordered = [...hits.filter((tag) => !CONTEXT_TAGS.has(tag)), ...hits.filter((tag) => CONTEXT_TAGS.has(tag))];
-  return ordered.length ? ordered.slice(0, 2) : fallbackBasis(ctx, locale);
+  return ordered.length ? ordered.slice(0, 2) : fallbackBasis(ctx);
 }
 
 /** 빼고 고른 것: 메모에 이미 준 선물(목록의 중심 낱말), 사양하는 것, 안 마시면 술, 알레르기 */
@@ -630,7 +617,7 @@ export function leftOut(catalog: CatalogGift[], card: PartialCard, notes: string
   const out = [
     ...gave,
     ...(card.gifts?.skip ?? []).map((x) => clean(x, 14)),
-    ...(card.taste?.alcohol?.level === "none" ? [locale === "ko" ? "술" : "Alcohol"] : []),
+    ...(card.taste?.alcohol?.level === "none" ? ["술"] : []),
     ...realCodes(card.safety?.allergens).map((c) => labelOf(ALLERGENS, c, locale)),
   ];
   return [...new Set(out.filter(Boolean))].slice(0, max);
@@ -671,7 +658,7 @@ export function ruleCatalogPicks(card: PartialCard, ctx: GiftContext, locale: Lo
     const seasonal = !!ctx.season && x.seasons.includes(ctx.season);
     const score = (wish ? 10 : 0) + hits.length * 3 + (inAge ? 1 : 0) + (seasonal ? (x.seasonOnly ? SEASON_ONLY_SCORE : SEASON_SCORE) : 0);
     const reason = wish ? pitch("wish", ctx, locale) : taste ? pitch("likes", ctx, locale, taste) : seasonal ? pitch("season", ctx, locale) : pitch("occasion", ctx, locale);
-    return { x, i, score, seasonal, reason, basis: catalogBasis(x, shown, wishes, ctx, locale) };
+    return { x, i, score, seasonal, reason, basis: catalogBasis(x, shown, wishes, ctx) };
   });
   const out: CatalogPick[] = [];
   for (const band of PRICE_BANDS) {
@@ -817,7 +804,7 @@ export function openCard(key: Buffer, token: string): GiftCard | null {
   try {
     const raw = JSON.parse(inflateRawSync(Buffer.from(body, "base64url"), { maxOutputLength: 8192 }).toString("utf8")) as Record<string, unknown>;
     const ids = typeof raw.i === "string" ? raw.i.split(" ").filter((x) => /^[a-z0-9-]{1,40}$/.test(x)) : [];
-    return { locale: isLocale(raw.l) ? raw.l : "ko", name: clean(raw.n, 40), event: clean(raw.e, 60), ids };
+    return { locale: DEFAULT_LOCALE, name: clean(raw.n, 40), event: clean(raw.e, 60), ids };
   } catch {
     return null;
   }

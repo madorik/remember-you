@@ -1,6 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import type { Locale, YMD } from "@readme/core";
+import { DEFAULT_LOCALE, type Locale, type YMD } from "@readme/core";
 import { aiConfigured } from "./ai";
 import { refundAi, reserveAi } from "./ai-quota";
 import { open, seal } from "./crypto";
@@ -178,7 +178,7 @@ export async function giftIdeas(s: Session, p: Person, ctx: GiftContext, locale:
   const profile = giftProfile(p.card, notes);
   const basis = giftBasis(profile, ctx, locale);
   const corpus = basisCorpus(profile, ctx);
-  const ground = (raw: unknown) => groundBasis(raw, corpus, profile.wishes, locale);
+  const ground = (raw: unknown) => groundBasis(raw, corpus, profile.wishes);
   const kept = sanitizeIdeas(await readKept(s, p.contactId, basis), profile.avoid, IDEA_COUNT, ground);
   if (kept.length) return kept;
   const rules = () => ruleIdeas(p.card, ctx, locale);
@@ -231,7 +231,7 @@ export async function giftLinkPicks(s: Session, p: Person, ctx: GiftContext, not
   const basis = `links:${skip.join(",")}:${giftBasis(profile, ctx, locale)}`;
   const rules = ruleCatalogPicks(p.card, ctx, locale, eligible, profile.notes);
   const corpus = basisCorpus(profile, ctx);
-  const ground = (raw: unknown) => groundBasis(raw, corpus, profile.wishes, locale);
+  const ground = (raw: unknown) => groundBasis(raw, corpus, profile.wishes);
   const want = defaultBand(ctx);
   // 둔 것: { picks, note }(예전 것은 고른 것 배열만)
   const kept = (await readKept(s, p.contactId, basis)) as { picks?: unknown; note?: unknown } | unknown[] | null;
@@ -247,12 +247,12 @@ export async function giftLinkPicks(s: Session, p: Person, ctx: GiftContext, not
     if (ai.length && complete) await keep(s, p.contactId, basis, { picks: ai, note: aiNote });
   }
   const wishes = profile.wishes.map((w) => w.replace(/\s+/g, ""));
-  const bands = bandPicks(ai, rules, eligible, (x) => catalogBasis(x, corpus, wishes, ctx, locale), ctx.season);
+  const bands = bandPicks(ai, rules, eligible, (x) => catalogBasis(x, corpus, wishes, ctx), ctx.season);
   return {
     bands,
     initial: bands.some((b) => b.band === want) ? want : (bands[0]?.band ?? want),
     // AI가 고른 게 없으면(기록만으로 고른 것) 그 생각도 기록으로
-    note: (ai.length && acceptNote(aiNote, ctx, locale)) || picksNote(bands, leftOut(GIFT_CATALOG, p.card, profile.notes, locale), ctx, locale),
+    note: (ai.length && acceptNote(aiNote, ctx)) || picksNote(bands, leftOut(GIFT_CATALOG, p.card, profile.notes, locale), ctx),
   };
 }
 
@@ -342,7 +342,7 @@ export async function readGiftCard(raw: string): Promise<GiftCard | null> {
     if (!row) return null;
     const p = row.payload;
     const ids = Array.isArray(p.i) ? p.i.filter((x): x is string => typeof x === "string" && /^[a-z0-9-]{1,40}$/.test(x)).slice(0, 40) : [];
-    return { locale: p.l === "en" ? "en" : "ko", name: typeof p.n === "string" ? p.n.slice(0, 40) : "", event: typeof p.e === "string" ? p.e.slice(0, 60) : "", ids };
+    return { locale: DEFAULT_LOCALE, name: typeof p.n === "string" ? p.n.slice(0, 40) : "", event: typeof p.e === "string" ? p.e.slice(0, 60) : "", ids };
   } catch {
     return null;
   }

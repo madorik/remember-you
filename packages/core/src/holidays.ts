@@ -36,7 +36,7 @@ export interface UpcomingHoliday {
   daysUntil: number;
 }
 
-/** 이름 문구 키: holiday.christmas 등(ko·en 모두 있다) */
+/** 이름 문구 키: holiday.christmas 등 */
 export function holidayKey(id: HolidayId): MessageKey {
   return `holiday.${id}`;
 }

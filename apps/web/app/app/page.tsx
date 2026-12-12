@@ -9,7 +9,8 @@ import { Mascot } from "@/components/Mascot";
 import { TornTape } from "@/components/TornTape";
 import { isAdminAccount } from "@/lib/admin";
 import { getSession } from "@/lib/data";
-import { makeT, requestLocale } from "@/lib/i18n";
+import { DEFAULT_LOCALE } from "@readme/core";
+import { makeT } from "@/lib/i18n";
 import { qrShape } from "@/lib/qr";
 import { absoluteUrl } from "@/lib/site";
 import { APP_STORE_URL, playPublic, playUrl } from "@/lib/store";
@@ -20,9 +21,8 @@ import { webGateFor } from "@/lib/web-gate";
 // 앱 받기 화면: 웹은 로그인·가입만이라(lib/web-gate-core.ts) 웹 브라우저로 로그인한 사람은 앱 화면 대신 여기로 온다.
 // 아이폰은 App Store 단추, PC는 폰 카메라로 찍는 QR(/get?from=web_gate이 폰 기기에 맞는 스토어로) + 스토어 링크, 안드로이드는 Play가 공개된 뒤에만 여기로 온다(Play 단추).
 // 앱 안이거나 막지 않는 환경이면 홈으로, 로그인 전이면 시작 화면으로. 설명 글은 두지 않는다
-export async function generateMetadata(): Promise<Metadata> {
-  const locale = await requestLocale();
-  return { title: makeT(locale)("webGate.title"), robots: { index: false, follow: false } };
+export function generateMetadata(): Metadata {
+  return { title: makeT(DEFAULT_LOCALE)("webGate.title"), robots: { index: false, follow: false } };
 }
 
 export default async function GetTheApp() {
@@ -33,7 +33,7 @@ export default async function GetTheApp() {
   const kind = webGateFor(ua);
   if (!kind) redirect("/home");
 
-  const locale = await requestLocale(session.profile.locale);
+  const locale = DEFAULT_LOCALE;
   const t = makeT(locale);
   track("web_gate", { userId: session.user.id, source: kind, platform: "web", ...uaInfo(ua) });
 

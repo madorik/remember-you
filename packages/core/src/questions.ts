@@ -38,91 +38,91 @@ function fromCatalog(list: CatalogItem[]): QuestionOption[] {
 }
 
 /** 글 칸 질문의 보기: 값은 한국어 글 그대로 저장한다 */
-function texts(list: [string, string][]): QuestionOption[] {
-  return [NONE_OPTION, ...list.map(([ko, en]) => ({ value: ko, label: { ko, en } }))];
+function texts(list: string[]): QuestionOption[] {
+  return [NONE_OPTION, ...list.map((ko) => ({ value: ko, label: { ko } }))];
 }
 
 // 보기는 많아도 된다: 홈 카드에서는 한 줄로 두고 옆으로 민다
 export const QUESTIONS: DailyQuestion[] = [
   {
     id: "drinks",
-    prompt: { ko: "요즘 제일 자주 마시는 건?", en: "What do you drink most these days?" },
+    prompt: { ko: "요즘 제일 자주 마시는 건?" },
     options: texts([
-      ["아메리카노", "Americano"],
-      ["라떼", "Latte"],
-      ["믹스커피", "Instant coffee mix"],
-      ["녹차", "Green tea"],
-      ["보리차", "Barley tea"],
-      ["유자차", "Citron tea"],
-      ["허브티", "Herbal tea"],
-      ["탄산수", "Sparkling water"],
-      ["콜라·사이다", "Soda"],
-      ["과일 주스", "Fruit juice"],
-      ["우유", "Milk"],
-      ["두유", "Soy milk"],
+      "아메리카노",
+      "라떼",
+      "믹스커피",
+      "녹차",
+      "보리차",
+      "유자차",
+      "허브티",
+      "탄산수",
+      "콜라·사이다",
+      "과일 주스",
+      "우유",
+      "두유",
     ]),
   },
   {
     id: "flowers",
-    prompt: { ko: "꽃을 받는다면?", en: "If someone gave you flowers?" },
+    prompt: { ko: "꽃을 받는다면?" },
     options: texts([
-      ["장미", "Roses"],
-      ["튤립", "Tulips"],
-      ["수국", "Hydrangeas"],
-      ["프리지아", "Freesias"],
-      ["안개꽃", "Baby's breath"],
-      ["해바라기", "Sunflowers"],
-      ["카네이션", "Carnations"],
-      ["작약", "Peonies"],
-      ["백합", "Lilies"],
-      ["라넌큘러스", "Ranunculus"],
-      ["리시안셔스", "Lisianthus"],
-      ["꽃보다 화분", "A potted plant"],
+      "장미",
+      "튤립",
+      "수국",
+      "프리지아",
+      "안개꽃",
+      "해바라기",
+      "카네이션",
+      "작약",
+      "백합",
+      "라넌큘러스",
+      "리시안셔스",
+      "꽃보다 화분",
     ]),
   },
   {
     id: "scent",
-    prompt: { ko: "좋아하는 향은?", en: "Which scent do you like?" },
+    prompt: { ko: "좋아하는 향은?" },
     options: texts([
-      ["우디", "Woody"],
-      ["플로럴", "Floral"],
-      ["시트러스", "Citrus"],
-      ["머스크", "Musk"],
-      ["비누 향", "Clean soap"],
-      ["바닐라", "Vanilla"],
-      ["허브", "Herbal"],
-      ["바다 향", "Aquatic"],
-      ["파우더리", "Powdery"],
-      ["과일 향", "Fruity"],
-      ["향 없는 게 좋아요", "Unscented"],
+      "우디",
+      "플로럴",
+      "시트러스",
+      "머스크",
+      "비누 향",
+      "바닐라",
+      "허브",
+      "바다 향",
+      "파우더리",
+      "과일 향",
+      "향 없는 게 좋아요",
     ]),
   },
   {
     id: "giftCard",
-    prompt: { ko: "선물로 상품권은 어때요?", en: "How do you feel about gift cards?" },
+    prompt: { ko: "선물로 상품권은 어때요?" },
     options: [
-      { value: "yes", label: { ko: "좋아요", en: "Love them" } },
-      { value: "no", label: { ko: "별로예요", en: "Rather not" } },
+      { value: "yes", label: { ko: "좋아요" } },
+      { value: "no", label: { ko: "별로예요" } },
     ],
   },
   {
     id: "spicy",
-    prompt: { ko: "매운 음식은 어디까지?", en: "How spicy can you go?" },
+    prompt: { ko: "매운 음식은 어디까지?" },
     // 매운맛 0~4 다섯 단계 전부(가운데는 신라면 정도)
     options: [
-      { value: "0", label: { ko: "못 먹어요", en: "None" } },
-      { value: "1", label: { ko: "살짝만", en: "A little" } },
-      { value: "2", label: { ko: "신라면 정도", en: "Medium" } },
-      { value: "3", label: { ko: "매운 거 좋아요", en: "Hot" } },
-      { value: "4", label: { ko: "아주 매워도", en: "Very hot" } },
+      { value: "0", label: { ko: "못 먹어요" } },
+      { value: "1", label: { ko: "살짝만" } },
+      { value: "2", label: { ko: "신라면 정도" } },
+      { value: "3", label: { ko: "매운 거 좋아요" } },
+      { value: "4", label: { ko: "아주 매워도" } },
     ],
   },
-  { id: "season", prompt: { ko: "제일 좋아하는 계절은?", en: "Your favorite season?" }, options: fromCatalog(SEASONS) },
-  { id: "musicGenre", prompt: { ko: "요즘 즐겨 듣는 음악은?", en: "What music are you into?" }, options: fromCatalog(MUSIC_GENRES) },
-  { id: "movieGenre", prompt: { ko: "영화를 고른다면?", en: "Pick a movie genre" }, options: fromCatalog(MOVIE_GENRES) },
-  { id: "pattern", prompt: { ko: "옷이나 소품, 어떤 무늬가 좋아요?", en: "Which pattern do you like?" }, options: fromCatalog(PATTERNS) },
-  { id: "metal", prompt: { ko: "액세서리는 어떤 색?", en: "Jewelry: which metal?" }, options: fromCatalog(METALS) },
-  { id: "style", prompt: { ko: "평소 옷 스타일은?", en: "Your everyday style?" }, options: fromCatalog(STYLES) },
+  { id: "season", prompt: { ko: "제일 좋아하는 계절은?" }, options: fromCatalog(SEASONS) },
+  { id: "musicGenre", prompt: { ko: "요즘 즐겨 듣는 음악은?" }, options: fromCatalog(MUSIC_GENRES) },
+  { id: "movieGenre", prompt: { ko: "영화를 고른다면?" }, options: fromCatalog(MOVIE_GENRES) },
+  { id: "pattern", prompt: { ko: "옷이나 소품, 어떤 무늬가 좋아요?" }, options: fromCatalog(PATTERNS) },
+  { id: "metal", prompt: { ko: "액세서리는 어떤 색?" }, options: fromCatalog(METALS) },
+  { id: "style", prompt: { ko: "평소 옷 스타일은?" }, options: fromCatalog(STYLES) },
 ];
 
 /** 보기에 없는 답을 직접 적을 수 있는 질문과 그 답이 들어갈 글 칸(음악은 즐겨 듣는 노래, 영화는 인생 영화) */
@@ -258,23 +258,23 @@ export function questionForPeople(today: YMD, people: { contactId: string; card:
   return open[(day + Math.max(0, Math.floor(skip) || 0)) % open.length] ?? null;
 }
 
-/** 그 사람에 대해 묻는 말(질문마다 사람 이름을 넣는다). 한국어는 이름에 받침이 있으면 '은/이' */
-const ABOUT: Record<DailyQuestion["id"], { ko: (n: string) => string; en: (n: string) => string }> = {
-  drinks: { ko: (n) => `${josa(n, "은")} 요즘 제일 자주 마시는 게 뭐예요?`, en: (n) => `What does ${n} drink most these days?` },
-  flowers: { ko: (n) => `${n}에게 꽃을 준다면 어떤 꽃이 좋을까요?`, en: (n) => `Which flowers would ${n} like?` },
-  scent: { ko: (n) => `${josa(n, "은")} 어떤 향을 좋아해요?`, en: (n) => `Which scent does ${n} like?` },
-  giftCard: { ko: (n) => `${n}에게 상품권을 선물하면 좋아할까요?`, en: (n) => `Would ${n} like a gift card?` },
-  spicy: { ko: (n) => `${josa(n, "은")} 매운 음식을 어디까지 먹어요?`, en: (n) => `How spicy can ${n} go?` },
-  season: { ko: (n) => `${josa(n, "은")} 어떤 계절을 제일 좋아해요?`, en: (n) => `What's ${n}'s favorite season?` },
-  musicGenre: { ko: (n) => `${josa(n, "은")} 요즘 어떤 음악을 즐겨 들어요?`, en: (n) => `What music is ${n} into?` },
-  movieGenre: { ko: (n) => `${josa(n, "은")} 어떤 영화를 좋아해요?`, en: (n) => `Which movie genre does ${n} like?` },
-  pattern: { ko: (n) => `${josa(n, "은")} 어떤 무늬를 좋아해요?`, en: (n) => `Which pattern does ${n} like?` },
-  metal: { ko: (n) => `${josa(n, "은")} 액세서리는 어떤 색을 좋아해요?`, en: (n) => `Which metal does ${n} like in jewelry?` },
-  style: { ko: (n) => `${n}의 평소 옷 스타일은 어때요?`, en: (n) => `What's ${n}'s everyday style?` },
+/** 그 사람에 대해 묻는 말(질문마다 사람 이름을 넣는다). 이름에 받침이 있으면 '은/이' */
+const ABOUT: Record<DailyQuestion["id"], { ko: (n: string) => string }> = {
+  drinks: { ko: (n) => `${josa(n, "은")} 요즘 제일 자주 마시는 게 뭐예요?` },
+  flowers: { ko: (n) => `${n}에게 꽃을 준다면 어떤 꽃이 좋을까요?` },
+  scent: { ko: (n) => `${josa(n, "은")} 어떤 향을 좋아해요?` },
+  giftCard: { ko: (n) => `${n}에게 상품권을 선물하면 좋아할까요?` },
+  spicy: { ko: (n) => `${josa(n, "은")} 매운 음식을 어디까지 먹어요?` },
+  season: { ko: (n) => `${josa(n, "은")} 어떤 계절을 제일 좋아해요?` },
+  musicGenre: { ko: (n) => `${josa(n, "은")} 요즘 어떤 음악을 즐겨 들어요?` },
+  movieGenre: { ko: (n) => `${josa(n, "은")} 어떤 영화를 좋아해요?` },
+  pattern: { ko: (n) => `${josa(n, "은")} 어떤 무늬를 좋아해요?` },
+  metal: { ko: (n) => `${josa(n, "은")} 액세서리는 어떤 색을 좋아해요?` },
+  style: { ko: (n) => `${n}의 평소 옷 스타일은 어때요?` },
 };
 
 export function aboutPrompt(id: DailyQuestion["id"], name: string, locale: Locale): string {
-  return ABOUT[id][locale](clip(name.trim(), 20).trim() || (locale === "ko" ? "이 사람" : "this person"));
+  return ABOUT[id][locale](clip(name.trim(), 20).trim() || "이 사람");
 }
 
 /** 답을 카드 칸에 넣은 결과(바뀐 항목만) */

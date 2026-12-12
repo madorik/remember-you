@@ -7,20 +7,19 @@ export interface NotesApp {
   /** 안드로이드 패키지 이름 (iOS는 "apple-notes") */
   id: string;
   ko: string;
-  en: string;
 }
 
 export const ANDROID_NOTES_APPS: readonly NotesApp[] = [
-  { id: "com.samsung.android.app.notes", ko: "삼성 노트", en: "Samsung Notes" },
-  { id: "com.google.android.keep", ko: "Keep 메모", en: "Google Keep" },
-  { id: "com.nhn.android.navermemo", ko: "네이버 메모", en: "Naver Memo" },
-  { id: "com.socialnmobile.dictapp.notepad.color.note", ko: "ColorNote", en: "ColorNote" },
-  { id: "com.microsoft.office.onenote", ko: "OneNote", en: "OneNote" },
-  { id: "com.evernote", ko: "Evernote", en: "Evernote" },
+  { id: "com.samsung.android.app.notes", ko: "삼성 노트" },
+  { id: "com.google.android.keep", ko: "Keep 메모" },
+  { id: "com.nhn.android.navermemo", ko: "네이버 메모" },
+  { id: "com.socialnmobile.dictapp.notepad.color.note", ko: "ColorNote" },
+  { id: "com.microsoft.office.onenote", ko: "OneNote" },
+  { id: "com.evernote", ko: "Evernote" },
 ];
 
 /** iOS 기본 메모 앱 */
-export const APPLE_NOTES: NotesApp = { id: "apple-notes", ko: "메모", en: "Notes" };
+export const APPLE_NOTES: NotesApp = { id: "apple-notes", ko: "메모" };
 export const APPLE_NOTES_URL = "mobilenotes://";
 
 /** 앱이 알려 준 설치된 앱 아이디들 중 아는 것만, 목록 순서대로(중복·모르는 값은 버린다) */
@@ -36,4 +35,4 @@ export function notesChoice(count: number): NotesChoice {
   return count <= 0 ? "none" : count === 1 ? "open" : "pick";
 }
 
-export const notesAppLabel = (a: NotesApp, locale: "ko" | "en"): string => (locale === "ko" ? a.ko : a.en);
+export const notesAppLabel = (a: NotesApp): string => a.ko;

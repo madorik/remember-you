@@ -5,7 +5,7 @@ import type { T } from "@/lib/t";
 
 /** 그 날의 음력 점 표기: 음력 10.21 / Lunar 10.21(윤달은 윤10.21). 모르면(2050년 밖) 빈 글 */
 export function lunarDots(l: { m: number; d: number; leap?: boolean }, locale: Locale, t: T) {
-  return `${t("dates.lunar")} ${l.leap ? (locale === "ko" ? "윤" : "L") : ""}${String(l.m).padStart(2, "0")}.${String(l.d).padStart(2, "0")}`;
+  return `${t("dates.lunar")} ${l.leap ? "윤" : ""}${String(l.m).padStart(2, "0")}.${String(l.d).padStart(2, "0")}`;
 }
 
 /** 생일 줄에 보일 글: 올해(다음) 양력 날짜 · 음력(음력 생일이면 적은 그대로, 양력 생일이면 그 날의 음력) */

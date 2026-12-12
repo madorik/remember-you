@@ -25,7 +25,6 @@ export function ImportView({ locale, scope, people, back }: ImportData) {
       </div>
       <ImportMemo
         key={scope.kind === "person" ? scope.id : scope.kind}
-        locale={locale}
         scope={scope}
         people={people}
         max={IMPORT_MAX}

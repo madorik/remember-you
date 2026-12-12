@@ -1,4 +1,4 @@
-import { type AvatarConfig, type Locale, sanitizeAvatar } from "@readme/core";
+import { type AvatarConfig, sanitizeAvatar } from "@readme/core";
 import Link from "next/link";
 import type { T } from "@/lib/i18n";
 import { Avatar } from "./Avatar";
@@ -63,29 +63,25 @@ export function LoginHero({ t }: { t: T }) {
 }
 
 /** 시작·로그인 화면 아래 약관 · 개인정보 처리방침 · 선물 가이드(시안: 작고 흐린 글, 가운데 점으로 이음) */
-export function StartLegal({ locale }: { locale: Locale }) {
+export function StartLegal() {
   const link = "inline-flex min-h-11 items-center";
   return (
     <p className="flex flex-wrap items-center justify-center pt-1 text-[10.8px] text-muted">
-      <a href={`/terms?lang=${locale}`} className={link}>
-        {locale === "ko" ? "이용약관" : "Terms"}
+      <a href="/terms" className={link}>
+        이용약관
       </a>
       <span aria-hidden="true" className="px-1.5">
         ·
       </span>
-      <a href={`/privacy-policy?lang=${locale}`} className={link}>
-        {locale === "ko" ? "개인정보 처리방침" : "Privacy Policy"}
+      <a href="/privacy-policy" className={link}>
+        개인정보 처리방침
       </a>
-      {locale === "ko" ? (
-        <>
-          <span aria-hidden="true" className="px-1.5">
-            ·
-          </span>
-          <Link href="/gifts" className={link}>
-            선물 가이드
-          </Link>
-        </>
-      ) : null}
+      <span aria-hidden="true" className="px-1.5">
+        ·
+      </span>
+      <Link href="/gifts" className={link}>
+        선물 가이드
+      </Link>
     </p>
   );
 }

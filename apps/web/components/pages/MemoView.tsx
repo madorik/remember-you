@@ -61,7 +61,7 @@ export function memoLabels(t: T, locale: Locale, today: YMD): MemoLabels {
       many: t("import.img.many"),
     },
     photoSkipped: t("import.skipped", { n: "{n}" }),
-    month: locale === "ko" ? `${today.m}월` : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][today.m - 1]!,
+    month: `${today.m}월`,
   };
 }
 

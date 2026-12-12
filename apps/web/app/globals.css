@@ -1,73 +1,84 @@
 @import "tailwindcss";
 
-/* 다이어리 v2 + 플래너 시안: 종이색(#fffdf8) 단색 바탕 위에 흰 카드 + 은은한 남색 1px 선(모서리 16), 남색 글자. 망고 노랑(#FFC23D, 위 글자는 남색)은 주 버튼(눌리는 3D)·고른 칩·오늘에,
-   테이프(망고·분홍·민트)·별·하트·물결선은 장식(components/diary.tsx). 고른 것은 망고 바탕 + 남색 테두리, 강조 글자는 진한 망고 갈색.
-   빨강은 진짜 경고(알레르기·지우기·오류)와 일요일에만. 색 이름(sky…)은 쓰는 곳이 많아 그대로 둔다 */
+/* 새 디자인(2026-12-12): 라벤더 바탕(#F5F3FE) 위에 그림자만 있는 흰 카드, 보라(#5B4BD6) 주색, 앱 글꼴은 Pretendard 하나(로고만 손글씨).
+   보라 바탕 위 글자는 흰색, 연보라 바탕(#EEEBFF) 위 글자는 진한 보라(#4A3BC2). 빨강은 진짜 경고(지우기·알레르기·오류)에만.
+   예전 색 이름(sky·sky-soft·accent·edge·fill·mango-*…)은 쓰는 곳이 많아 그대로 두고 새 색으로 이어 놓았다: sky = 보라(그 위 글자는 흰색, 아래 .bg-sky 규칙) */
 @theme {
-  /* 종이색: 화면 바탕과 같은 색(아래 막대·시트·위에 고정되는 줄이 바탕 위에서 이음새 없이 보이게) */
-  --color-paper: #fffdf8;
-  /* 화면 바탕(단색, html에) */
-  --color-bg: #fffdf8;
-  /* 카드 바탕(흰색 + 남색 선, .card) */
+  /* 바탕: 화면 바탕과 같은 색(아래 막대·시트·위에 고정되는 줄이 바탕 위에서 이음새 없이 보이게) */
+  --color-paper: #f5f3fe;
+  --color-bg: #f5f3fe;
+  /* 카드·노트 */
   --color-card: #ffffff;
-  --color-ink: #1f2340;
-  --color-ink-2: #3a3f5c;
-  /* 작은 글씨 보조색: 종이 6.2, 크림 5.8, 눌러 앉힌 칸(fill) 5.5 */
-  --color-muted: #5b5f78;
-  /* 화면 전체 90%(시안 D+A): 간격 한 칸(Tailwind 숫자 유틸리티)을 4px → 3.6px로. 글 크기·px로 적은 값은 각 곳에서 0.9배(글꼴 보정 포함)로 맞춰 두었다 */
-  --spacing: 0.225rem;
-  --radius-xs: 0.1125rem;
-  --radius-sm: 0.225rem;
-  --radius-md: 0.3375rem;
-  --radius-lg: 0.45rem;
-  --radius-xl: 0.675rem;
-  --radius-2xl: 0.9rem;
-  --radius-3xl: 1.35rem;
-  --radius-4xl: 1.8rem;
-  /* 구분선(가는 선): 종이·크림 어디서나 */
-  --color-rule: rgb(31 35 64 / 0.14);
-  /* 카드 안 점선 칸막이(선물 힌트·메뉴처럼 줄이 또렷해야 하는 곳) */
-  --color-rule-strong: rgb(31 35 64 / 0.3);
-  /* 카드·칩·버튼의 은은한 남색 테두리(1px, 시안 D+A) */
-  --color-edge: rgb(31 35 64 / 0.28);
-  /* 켜짐·꺼짐을 테두리·바탕으로만 알리는 것(스위치 꺼짐 바탕·체크 칸): 비글자 3:1 */
-  --color-edge-strong: #7d8197;
+  --color-ink: #25233a;
+  --color-ink-2: #4a4663;
+  /* 보조 글자(바탕 4.7:1, 흰 카드 5.2:1) → 더 옅은 보조(큰 글·아이콘 용, 3.5:1) → 가장 옅은(장식·빈 자리) */
+  --color-muted: #6e6a86;
+  --color-subtle: #8a86a3;
+  --color-faint: #a5a1ba;
+  /* 보라(주색)와 연보라 바탕들 */
+  --color-violet: #5b4bd6;
+  --color-violet-deep: #4636b8;
+  --color-violet-ink: #4a3bc2;
+  --color-violet-soft: #eeebff;
+  --color-violet-pale: #f3f1ff;
+  --color-violet-wash: #f6f4ff;
+  /* 줄(1px 구분선), 점선(1.5px dashed), 노트 여백선 */
+  --color-line: #ece8fb;
+  --color-dash: #ddd7f7;
+  --color-note-margin: #f4ccd9;
+  /* 예전 이름(그대로 쓰는 곳이 많다) */
+  --color-rule: #ece8fb;
+  --color-rule-strong: #ddd7f7;
+  --color-edge: #ddd7f7;
+  /* 켜짐·꺼짐을 테두리로만 알리는 칸(체크 칸): 흰 바탕에서 3:1 */
+  --color-edge-strong: #8f8aab;
   /* 살짝 눌러 앉힌 칸(입력 바탕·빈 자리) */
-  --color-fill: #f6f0df;
-  /* 강조 글자(진한 망고 갈색, 종이 5.7:1)·고른 칸 글자 */
-  --color-accent: #8f5a00;
-  --color-sky: #ffc23d;
-  --color-sky-soft: #fff4d6;
-  /* 진한 망고(버튼 그림자·손그림 동그라미·도장) */
-  --color-mango-deep: #e09a12;
-  /* 점선·빈 자리 표시의 연한 망고 테두리 */
-  --color-mango-edge: #f0d27a;
-  /* 장식 색: 분홍·민트·하늘(테이프·하트·별), 포스트잇 분홍, 줄노트 여백선과 줄 */
-  --color-pink: #f59bae;
-  --color-mint: #7fd6b8;
-  --color-blue: #8fd2ec;
-  --color-postit: #ffe3e8;
-  --color-margin: #f2a7b5;
-  /* 경고(4.5:1)와 그 바탕 */
-  --color-red: #c8283a;
-  --color-red-soft: #fde9ea;
+  --color-fill: #f3f1ff;
+  /* 강조 글자·고른 칸 글자(진한 보라) */
+  --color-accent: #4a3bc2;
+  /* 예전 망고 자리: 보라(위 글자는 흰색) */
+  --color-sky: #5b4bd6;
+  --color-sky-soft: #eeebff;
+  --color-mango-deep: #5b4bd6;
+  --color-mango-edge: #ddd7f7;
+  /* 사람 색 연한 칩과 장식 색 */
+  --color-pink: #ffccd8;
+  --color-mint: #c9f0d6;
+  --color-blue: #c6ddff;
+  --color-postit: #ffe6ee;
+  --color-sticky: #ffe6ee;
+  --color-margin: #f4ccd9;
+  --color-chip-pink: #ffe6ee;
+  --color-chip-green: #e3f6ea;
+  --color-chip-blue: #e3eeff;
+  --color-chip-yellow: #fff3cf;
+  /* 경고·지우기: 글자·테두리는 흰/바탕/분홍 위 4.5:1(#c42d52), 칠하는 데는 #d2385c */
+  --color-red: #c42d52;
+  --color-red-soft: #ffe6ee;
+  --color-danger: #d2385c;
   /* 즐겨찾기 하트 */
-  --color-marker: #ff7a8a;
-  --color-sat: #2f5fc4;
-  --color-hl: #ffe9a8;
-  --color-sticky: #ffe3e8;
-  --color-ok: #1e7d55;
+  --color-marker: #e8627c;
+  --color-heart: #e8627c;
+  --color-sat: #2f5bb5;
+  /* 형광펜 */
+  --color-hl: #e2dcff;
+  --color-ok: #23784f;
 
-  /* 앱 글꼴 두 벌(app/fonts.css, scripts/fetch-fonts.mjs). 글꼴에 없는 드문 글자는 시스템 한글 글꼴로(아이폰 웹뷰는 system-ui에서 한글로 못 넘어가 물음표 네모가 된다)
-     · 앱 글(--font-sans): 눈누 기초고딕 Regular(굵기 하나). 라벨·질문 문장·요일·칩·탭 이름·입력칸 안내. 자간 0
-     · 손글씨(--font-hand): 포어스토리 400(굵기 하나, 굵게 만들지 않는다). 제목(h1~h3·.headline·.section-title)·큰 단추·날짜 숫자·D-day(.hand)와
-       사람이 적은 글(이름·기억해 둔 값·답·메모·해시태그, .hand-written). 자간 -0.01em
-     · 크기: 포어스토리는 같은 px에서 예전 손글씨(개구 + 좁은 자간)보다 가로로 약 11%(숫자 5%) 넓고, 눈누 기초고딕은 고운돋움과 거의 같다.
-       그래서 예전 크기에 손글씨는 0.81(숫자 0.85), 앱 글은 0.9를 곱해 글자가 예전의 90%로 읽히게 했다 */
-  --font-sans: "Noonnu Basic Gothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
-  --font-hand: "Poor Story", "Noonnu Basic Gothic", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
-  /* 숫자(날짜·D-day)도 손글씨 */
-  --font-num: var(--font-hand);
+  /* 그림자: 카드 · 보라 카드 · 작은 것 · 아래 메뉴 */
+  --shadow-card: 0 14px 34px rgba(76, 62, 180, 0.1);
+  --shadow-violet: 0 14px 30px rgba(91, 75, 214, 0.3);
+  --shadow-soft: 0 2px 8px rgba(76, 62, 180, 0.08);
+  --shadow-nav: 0 10px 30px rgba(37, 35, 58, 0.14);
+
+  /* 예전의 90% 축소는 접었다: 간격 한 칸 4px, 모서리는 Tailwind 기본(xs 2px … 4xl 32px) */
+  --spacing: 0.25rem;
+
+  /* 앱 글꼴은 Pretendard 하나(app/fonts.css, scripts/fetch-fonts.mjs). 글꼴에 없는 드문 글자는 시스템 한글 글꼴로(아이폰 웹뷰는 system-ui에서 한글로 못 넘어가 물음표 네모가 된다).
+     로고 글자(.wordmark)만 따로 손글씨체(Wordmark Hand, app/wordmark.css) */
+  --font-sans: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Noto Sans CJK KR", system-ui, sans-serif;
+  /* 손글씨·숫자 자리도 같은 글꼴(옛 이름을 그대로 쓰는 곳이 많다) */
+  --font-hand: var(--font-sans);
+  --font-num: var(--font-sans);
 }
 
 @layer base {
@@ -75,23 +86,23 @@
   :root {
     --sat: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top, 0px));
     --sab: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px));
-    /* 아래 고정 버튼 줄의 아래 여백: 아래 막대 가림 띠(.bar-mask-bottom) 위로 조금 더 띄워 버튼 모서리·3D 그림자가 잘리지 않게 */
+    /* 아래 고정 버튼 줄의 아래 여백: 아래 막대 가림 띠(.bar-mask-bottom) 위로 조금 더 띄워 버튼 모서리가 잘리지 않게 */
     --pb: max(calc(var(--sab) + 11px), 14px);
-    --pb-tab: max(calc(var(--sab) + 11px), 20px);
-    /* 아래 탭 막대(TabBar) 높이(아래 여백 --pb-tab 제외): 탭 막대 위에 얹는 것들이 이만큼 띄운다 */
+    /* 떠 있는 아래 메뉴(AppTabBar): 높이 70, 바닥에서 안전 영역 + 14px 띄움 */
     --tab-h: 70px;
-    /* 아래 단추 줄·저장 상태 줄이 바닥에서 띄울 높이: 하단 메뉴 바로 위. 키보드가 떠 있으면(data-kb) 메뉴가 접히니 키보드 바로 위 */
-    --above-tab: calc(var(--tab-h) + var(--pb-tab));
-    /* 망고: 큰 덩어리(크림 → 망고 그라데이션)와 버튼(단색 + 아래 진한 망고 그림자로 눌리는 3D) */
-    --grad-hero: linear-gradient(140deg, #fff6dd 0%, #ffe7a6 55%, #ffd36b 100%);
-    --grad-btn: #ffc23d;
-    /* 시안의 단추는 그림자 없이 납작한 망고 + 은은한 남색 1px 선 */
-    --shadow-btn: inset 0 0 0 1px var(--color-edge);
-    --shadow-float: 0 7px 22px rgba(31, 35, 64, 0.08);
+    --pb-tab: calc(var(--sab) + 14px);
+    /* 아래 메뉴 윗면이 바닥에서 얼마나 올라와 있나 */
+    --nav-top: calc(var(--tab-h) + var(--pb-tab));
+    /* 아래 단추 줄·저장 상태 줄이 바닥에서 띄울 높이: 하단 메뉴 윗면 + 20px(가운데 메모 단추가 메뉴 위로 솟는 만큼). 키보드가 떠 있으면(data-kb) 메뉴가 접히니 키보드 바로 위 */
+    --above-tab: calc(var(--nav-top) + 20px);
+    --grad-hero: #5b4bd6;
+    --grad-btn: #5b4bd6;
+    --shadow-btn: none;
+    --shadow-float: 0 10px 30px rgba(37, 35, 58, 0.14);
     /* 밝은 화면 하나만: 안드로이드 자동 다크·삼성 인터넷 다크가 뒤집지 않게 */
     color-scheme: light;
   }
-  /* 크림 단색 바탕. 바탕은 html에만 깔고 body는 비워 둔다 */
+  /* 라벤더 단색 바탕. 바탕은 html에만 깔고 body는 비워 둔다 */
   html {
     -webkit-text-size-adjust: 100%;
     background-color: var(--color-bg);
@@ -100,7 +111,7 @@
     color: var(--color-ink);
     background: transparent;
     font-family: var(--font-sans);
-    letter-spacing: 0;
+    letter-spacing: -0.02em;
     -webkit-font-smoothing: antialiased;
     -webkit-tap-highlight-color: transparent;
     /* 한글은 띄어쓰기에서만 줄을 바꾼다(좁은 화면에서 '토요\n일'처럼 끊기지 않게). 아주 긴 낱말만 어디서든 끊는다 */
@@ -115,18 +126,18 @@
     color: inherit;
     letter-spacing: inherit;
   }
-  /* 제목은 손글씨 400(포어스토리는 굵기가 하나뿐이라 굵게 만들지 않는다) */
+  /* 제목은 굵게(Pretendard 800), 크기는 각 화면이 정한다(화면 제목 28, 구역 제목 16~17) */
   h1,
   h2,
   h3 {
-    font-family: var(--font-hand);
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    font-weight: 800;
+    letter-spacing: -0.04em;
   }
   :focus-visible {
-    outline: 2px solid rgb(31 35 64 / 0.5);
+    outline: 2px solid var(--color-violet);
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: 12px;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -141,26 +152,26 @@
 }
 
 @layer components {
-  /* 손글씨 글씨체(포어스토리 400): 제목·큰 단추·숫자·D-day는 .hand, 사람이 적은 글(이름·기억해 둔 값·답·메모·해시태그)은 .hand-written. 둘 다 굵기·자간이 같다 */
+  /* 예전 손글씨 이름들(.hand·.hand-written·.num·.headline)은 쓰는 곳이 많아 그대로 두고 모두 Pretendard로:
+     .hand = 제목·큰 단추·날짜 숫자·D-day(굵게), .hand-written = 사람이 적은 글(이름·기억해 둔 값·답·메모·해시태그), .num = 숫자 */
   .hand {
-    font-family: var(--font-hand);
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    font-weight: 700;
+    letter-spacing: -0.03em;
   }
   .hand-written {
-    font-family: var(--font-hand);
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: -0.025em;
   }
-  /* 숫자(날짜·D-day): 손글씨 */
   .num {
-    font-family: var(--font-num);
-    font-weight: 400;
+    font-family: var(--font-sans);
+    font-weight: 800;
     line-height: 1;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.04em;
     font-variant-numeric: tabular-nums;
   }
-  /* 로고 글자(기억해U / Remember U)는 손글씨체(Poor Story, app/wordmark.css). 굵기는 한 벌뿐이라 400 */
+  /* 로고 글자(기억해U / Remember U)만 손글씨체(Poor Story, app/wordmark.css). 굵기는 한 벌뿐이라 400 */
   .wordmark {
     font-family: "Wordmark Hand", var(--font-num);
     font-weight: 400;
@@ -169,84 +180,79 @@
     -webkit-text-stroke: 0.6px currentColor;
   }
   .headline {
-    font-family: var(--font-hand);
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.2;
+    font-family: var(--font-sans);
+    font-weight: 800;
+    letter-spacing: -0.045em;
+    line-height: 1.25;
   }
-  /* 제목 밑 손그림 두 줄(시안): 글자 너비만큼 칠한다. 색은 --scribble(기본 망고, 질문 같은 곳은 민트 #5dbb9a). inline-block인 제목에 붙인다(display:block이면 줄 전체 너비) */
+  /* 제목 밑 손그림 두 줄은 없앴다(새 디자인은 밑줄 없이 글자만). 클래스 이름은 남겨 둔다 */
   .scribble {
     position: relative;
     display: inline-block;
   }
-  .scribble::after {
-    content: "";
-    position: absolute;
-    left: -3px;
-    right: -3px;
-    bottom: -8px;
-    height: 8px;
-    background-color: var(--scribble, var(--color-sky));
-    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 9' preserveAspectRatio='none' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M2 3 Q25 1 50 3 T98 2.5'/%3E%3Cpath d='M8 7 Q30 5.5 55 7 T93 6.5'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 9' preserveAspectRatio='none' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M2 3 Q25 1 50 3 T98 2.5'/%3E%3Cpath d='M8 7 Q30 5.5 55 7 T93 6.5'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
-    pointer-events: none;
-  }
-  /* 형광펜 밑줄(이름·강조): 줄이 바뀌어도 줄마다 칠한다 */
+  /* 형광펜 밑줄(이름·강조): 연보라 띠. 줄이 바뀌어도 줄마다 칠한다 */
   .hl {
-    background-image: linear-gradient(transparent 55%, #ffd978 55%, #ffd978 92%, transparent 92%);
+    background-image: linear-gradient(transparent 55%, var(--color-hl) 55%, var(--color-hl) 92%, transparent 92%);
     padding: 0 2px;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
-  /* 주 버튼(꽉 찬 큰 단추): 망고 + 은은한 남색 1px 선 + 남색 손글씨 400(밝은 노랑 위 흰 글자는 대비가 모자라다). 누르면 살짝 내려간다.
-     작은 알약 단추는 앱 글이라 .chip·.pill·.btn-soft */
+  /* 주 버튼: 보라 알약 + 흰 글자(Pretendard 700). 눌리면 살짝 작아진다. 가로를 꽉 채우는 단추라 작은 알약이 필요한 곳은 .btn-sm을 더한다 */
   .btn-primary {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 5.4px;
-    /* 글자를 키워도 잘리지 않게 최소 높이만(줄이 늘면 같이 커진다) */
-    min-height: 46.8px;
-    padding-block: 7.2px;
-    border-radius: 12.6px;
-    background: var(--grad-btn);
-    color: var(--color-ink);
-    box-shadow: var(--shadow-btn);
-    font-family: var(--font-hand);
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    font-size: 19.4px;
-    line-height: 1.1;
-    transition: transform 0.08s ease-out;
+    gap: 6px;
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: 999px;
+    background: var(--color-violet);
+    color: #fff;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-size: 16px;
+    line-height: 1.15;
+    transition: transform 0.08s ease-out, background-color 0.12s ease-out;
   }
   .btn-primary:active {
-    transform: translateY(1px) scale(0.99);
+    transform: scale(0.98);
   }
-  /* 꺼진 단추: 망고 없이 눌러 앉힌 바탕, 글자는 5:1 */
+  /* 꺼진 단추: 연보라 회색 바탕 + 옅은 글자 */
   .btn-primary:disabled {
-    background: #e8e1cf;
-    color: #5a5f78;
-    box-shadow: inset 0 0 0 1px rgb(31 35 64 / 0.22);
+    background: #dcd8ee;
+    color: #77729a;
   }
+  /* 보조 단추: 연보라 알약 + 진한 보라 글자 */
   .btn-outline {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 5.4px;
-    min-height: 46.8px;
-    padding-block: 7.2px;
-    border-radius: 12.6px;
-    box-shadow: inset 0 0 0 1px var(--color-edge);
-    background: #fff;
-    font-family: var(--font-hand);
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    font-size: 18.6px;
-    line-height: 1.1;
+    gap: 6px;
+    min-height: 48px;
+    padding: 0 22px;
+    border-radius: 999px;
+    background: var(--color-violet-soft);
+    color: var(--color-violet-ink);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-size: 16px;
+    line-height: 1.15;
+    transition: transform 0.08s ease-out;
   }
-  /* 아래 버튼 줄에서 주 버튼 옆에 놓는 흰 단추(시안은 그림자 없이 .btn-outline과 같다) */
+  .btn-outline:active {
+    transform: scale(0.98);
+  }
+  /* 아래 버튼 줄에서 주 버튼 옆에 놓는 단추(.btn-outline과 같다) */
   .btn-outline-lift {
-    box-shadow: inset 0 0 0 1px var(--color-edge);
+    box-shadow: none;
+  }
+  /* 작은 알약 단추(높이 40): 가로를 채우지 않고 글자만큼, 주 단추·보조 단추 어디에나 */
+  .btn-sm {
+    display: inline-flex;
+    width: auto;
+    min-height: 40px;
+    padding: 0 16px;
+    font-size: 14px;
   }
   /* 높이를 !h-…로 못 박아 쓰는 작은 단추는 그 높이 그대로 */
   .btn-primary:where([class*="!h-"]),
@@ -254,111 +260,139 @@
     min-height: 0;
     padding-block: 0;
   }
-  /* 망고 덩어리(작은 것): D-day 배지, 오늘, 고른 그룹 칩, 떠 있는 버튼 */
+  /* 보라 덩어리(작은 것): D-day 배지, 오늘, 고른 그룹 칩, 떠 있는 버튼 */
   .grad {
-    background: var(--grad-btn);
-    color: var(--color-ink);
+    background: var(--color-violet);
+    color: #fff;
   }
   .grad-hero {
-    background: var(--grad-hero);
-    color: var(--color-ink);
+    background: var(--color-violet);
+    color: #fff;
   }
-  /* 카드(시안 D+A): 흰 바탕 + 은은한 남색 1px 선 + 모서리 16, 그림자 없음. 장식(테이프 등)은 이 안에 넣는다. 점선 카드는 border-dashed를 더한다 */
+  /* 카드: 흰 바탕 + 보라빛 그림자, 모서리 24. 선은 없다(점선 카드는 border-dashed를 더하면 1.5px 점선이 생긴다) */
   .card {
     background: var(--color-card);
-    border: 1px solid var(--color-edge);
-    border-radius: 16.2px;
+    border-radius: 24px;
+    box-shadow: var(--shadow-card);
   }
-  /* 줄노트 바탕(오늘의 질문 등): 파란 줄 + 왼쪽 분홍 여백선은 components/diary.tsx의 MarginLine */
+  .card.border-dashed {
+    border-width: 1.5px;
+    border-color: var(--color-dash);
+    box-shadow: none;
+  }
+  /* 줄노트 바탕: 연보라 가로줄 + 왼쪽 분홍 여백선은 components/diary.tsx의 MarginLine */
   .ruled {
-    background-image: repeating-linear-gradient(to bottom, transparent 0 27px, rgb(47 95 196 / 0.13) 27px 28px);
+    background-image: repeating-linear-gradient(to bottom, transparent 0 39px, var(--color-line) 39px 40px);
     background-position: 0 12px;
   }
-  /* 고르는 칩: 꺼짐은 흰 바탕 + 은은한 테두리, 켜짐은 망고 바탕 + 같은 테두리 */
+  /* 고르는 칩: 꺼짐은 연보라(#EEEBFF) + 진한 보라 글자, 켜짐은 보라 + 흰 글자. 눌리는 자리는 위아래로 5px 더 넓다 */
   .chip {
+    position: relative;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4.5px;
-    min-height: 44px;
-    padding: 0 14.4px;
+    gap: 4px;
+    min-height: 34px;
+    padding: 0 13px;
     border-radius: 999px;
-    background: #fff;
-    box-shadow: inset 0 0 0 1px var(--color-edge);
-    font-weight: 400;
-    font-size: 13.5px;
+    background: var(--color-violet-soft);
+    color: var(--color-violet-ink);
+    font-weight: 700;
+    font-size: 13px;
     transition: background-color 0.12s ease-out;
+  }
+  .chip::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
   }
   .chip[aria-pressed="true"],
   .chip-on {
-    background: var(--color-sky);
-    box-shadow: inset 0 0 0 1px var(--color-edge);
-    color: var(--color-ink);
-    font-weight: 400;
+    background: var(--color-violet);
+    color: #fff;
+    font-weight: 700;
   }
   .chip.chip-warn[aria-pressed="true"] {
     background: var(--color-red-soft);
-    box-shadow: inset 0 0 0 1px var(--color-red);
+    box-shadow: inset 0 0 0 1.5px #f2c3cf;
     color: var(--color-red);
   }
   .btn-soft {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 41.4px;
-    border-radius: 12.6px;
-    box-shadow: inset 0 0 0 1px var(--color-edge);
-    background: #fff;
-    font-weight: 400;
-    font-size: 13.5px;
+    height: 44px;
+    border-radius: 999px;
+    background: var(--color-violet-pale);
+    color: var(--color-violet-ink);
+    font-weight: 700;
+    font-size: 14px;
   }
+  /* 알약(작은 보조 단추·정보 칩): 높이 40, 연보라 바탕 + 진한 보라 글자. 주 알약은 보라 바탕 흰 글자(.pill-primary) */
   .pill {
     display: inline-flex;
     align-items: center;
-    gap: 6.3px;
-    height: 44px;
-    padding: 0 14.4px;
+    gap: 6px;
+    height: 40px;
+    padding: 0 16px;
     border-radius: 999px;
-    box-shadow: inset 0 0 0 1px var(--color-edge);
-    background: #fff;
-    font-weight: 400;
-    font-size: 14.4px;
+    background: var(--color-violet-soft);
+    color: var(--color-violet-ink);
+    font-weight: 700;
+    font-size: 14px;
   }
-  /* 입력칸: 흰 바탕 + 은은한 남색 1px 테두리. 글자는 16px 밑으로 줄이지 않는다(아이폰이 16px 밑이면 눌렀을 때 화면을 확대한다) */
+  .pill-primary {
+    background: var(--color-violet);
+    color: #fff;
+  }
+  /* 입력칸: 흰 바탕 + 연보라 1.5px 테두리, 모서리 16. 글자는 16px 밑으로 줄이지 않는다(아이폰이 16px 밑이면 눌렀을 때 화면을 확대한다) */
   .field {
     width: 100%;
-    min-height: 46.8px;
-    padding: 9px 12.6px;
-    border: 1px solid var(--color-edge);
-    border-radius: 12.6px;
+    min-height: 52px;
+    padding: 10px 16px;
+    border: 1.5px solid var(--color-dash);
+    border-radius: 16px;
     background: #fff;
     font-size: 16px;
+    font-weight: 500;
+  }
+  .field::placeholder {
+    color: var(--color-subtle);
   }
   .field:focus {
-    outline: 2px solid var(--color-mango-deep);
+    outline: 2px solid var(--color-violet);
     outline-offset: 2px;
   }
   .label {
-    font-size: 11.7px;
+    font-size: 12.5px;
+    font-weight: 600;
     color: var(--color-muted);
   }
-  /* 섹션 제목: 손글씨 400 */
+  /* 구역 제목 */
   .section-title {
-    font-family: var(--font-hand);
-    font-size: 19.4px;
-    font-weight: 400;
-    letter-spacing: -0.01em;
-    line-height: 1.1;
+    font-family: var(--font-sans);
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
   }
+  /* 목록 줄: 1px 연보라 줄로 나눈다 */
   .row {
     display: flex;
-    gap: 9px;
-    padding: 9.9px 0 10.8px;
-    border-top: 1px dashed var(--color-rule-strong);
+    gap: 10px;
+    padding: 11px 0 12px;
+    border-top: 1px solid var(--color-line);
   }
   .row:first-child {
     border-top-width: 0;
   }
+}
+
+/* 보라 바탕(bg-sky = 예전 망고 자리) 위 글자는 흰색: 예전엔 망고 위 남색 글자(text-ink)를 클래스로 직접 단 곳이 많아 !important로 한꺼번에 바꾼다.
+   보라를 직접 칠하는 bg-violet·bg-sky도 같다. 안쪽에서 따로 색을 단 글자(text-…)는 그대로 둔다(상속만 바뀐다) */
+.bg-sky,
+.bg-violet {
+  color: #fff !important;
 }
 
 /* 앱 화면 폭: 휴대폰 한 손 폭. 큰 화면에서는 가운데 */
@@ -373,29 +407,56 @@
 :root[data-kb] .bottom-bar {
   padding-bottom: 11px;
 }
-/* 앱 화면((app) 레이아웃, <main data-tabs>)은 하단 메뉴가 늘 떠 있다: 아래 버튼 줄은 그 바로 위에(키보드가 뜨면 키보드 위로), 화면 끝 여백은 줄인다.
-   버튼 줄이 main의 바로 아래 자식이면 남는 빈자리는 그 줄이 먹어서(mt-auto) 하단 메뉴 바로 위에 붙는다 */
+/* 앱 화면((app) 레이아웃, <main data-tabs>)은 떠 있는 하단 메뉴(AppTabBar, position: fixed)가 늘 있다: 아래 버튼 줄은 그 위에(키보드가 뜨면 키보드 위로),
+   화면 끝 내용(.page-end)은 메뉴 윗면 위로 28px 비워 메뉴에 가리지 않는다. 버튼 줄이 main의 바로 아래 자식이면 남는 빈자리는 그 줄이 먹어서(mt-auto) 메뉴 위에 붙는다 */
 :root[data-kb] {
   --above-tab: var(--kb, 0px);
 }
 .screen[data-tabs] .bottom-bar {
   bottom: var(--above-tab);
-  padding-bottom: 11px;
+  padding-bottom: 12px;
 }
 .screen[data-tabs] .page-end {
+  padding-bottom: calc(var(--nav-top) + 28px);
+}
+:root[data-kb] .screen[data-tabs] .page-end {
   padding-bottom: 18px;
 }
-.screen[data-tabs]:has(> .bottom-bar) > nav[data-tabbar] {
-  margin-top: 0;
-}
-/* 하단 메뉴를 접는 때: 사람들 화면에서 사람을 고르면 그 자리에 동작 막대가 들어서고(PeopleBoard), 키보드가 떠 있으면 적는 칸을 가리지 않게 접는다 */
-:root[data-bar-swap] .screen[data-tabs] > nav[data-tabbar],
-:root[data-kb] .screen[data-tabs] > nav[data-tabbar] {
+/* 하단 메뉴(와 그 뒤에서 스크롤 내용을 흐리는 띠)를 접는 때: 사람들 화면에서 사람을 고르면 그 자리에 동작 막대가 들어서고(PeopleBoard), 키보드가 떠 있으면 적는 칸을 가리지 않게 접는다 */
+:root[data-bar-swap] nav.app-tabbar,
+:root[data-kb] nav.app-tabbar,
+:root[data-bar-swap] .app-tabbar-fade,
+:root[data-kb] .app-tabbar-fade {
   display: none;
+}
+/* 하단 메뉴(components/chrome.tsx TabBar): 흰 알약 판이 화면 바닥에서 안전 영역 + 14px 위에 좌우 12px 띄워 떠 있다(큰 화면에서는 휴대폰 폭 가운데).
+   가운데 메모 단추(보라 동그라미)는 판 위로 솟는다 */
+nav.app-tabbar {
+  position: fixed;
+  left: max(12px, calc(50% - 204px));
+  right: max(12px, calc(50% - 204px));
+  bottom: var(--pb-tab);
+  z-index: 30;
+  height: var(--tab-h);
+  padding: 0 6px;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow: var(--shadow-nav);
+}
+/* 스크롤하는 내용이 메뉴 뒤에서 바탕색으로 흐려지는 띠(시안의 120px 그라데이션) */
+.app-tabbar-fade {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 29;
+  height: calc(120px + var(--sab));
+  background: linear-gradient(rgba(245, 243, 254, 0), var(--color-bg) 58%);
+  pointer-events: none;
 }
 /* 시트(components/Sheet.tsx) 아래 버튼 줄: 아래 막대 가림 띠 위로, 키보드가 떠 있으면 조금만 */
 .sheet-foot {
-  padding-bottom: max(var(--pb), 14px);
+  padding-bottom: max(var(--pb), 18px);
 }
 :root[data-kb] .sheet-foot {
   padding-bottom: 14px;
@@ -507,7 +568,7 @@
   padding: 9px 12px 10px;
   border-radius: 14px;
   background: var(--color-paper);
-  box-shadow: 0 8px 20px -6px rgba(31, 35, 64, 0.16), 0 0 0 1px rgba(31, 35, 64, 0.05);
+  box-shadow: 0 8px 20px -6px rgba(37, 35, 58, 0.16), 0 0 0 1px rgba(37, 35, 58, 0.05);
   transform: rotate(var(--tilt, 0deg));
   animation: login-note-in 0.55s cubic-bezier(0.25, 1, 0.35, 1.15) both;
 }
@@ -551,17 +612,16 @@
   padding-bottom: var(--pb);
 }
 
-/* 약관·처리방침·고객지원·계정 삭제 본문(components/LegalPage.tsx): 손글씨체는 같은 크기에서 작아 보여 한 단계 키우고, 굵기는 한 벌뿐이라 400.
-   강조(<b>)는 굵게 대신 형광펜 밑줄 */
+/* 약관·처리방침·고객지원·계정 삭제 본문(components/LegalPage.tsx). 강조(<b>)는 굵게 + 형광펜 밑줄 */
 .legal {
-  font-size: 15.3px;
+  font-size: 15.5px;
   line-height: 1.7;
   color: var(--color-ink-2);
 }
 .legal h2 {
-  margin-top: 27px;
-  font-size: 17.8px;
-  font-weight: 400;
+  margin-top: 28px;
+  font-size: 17.5px;
+  font-weight: 800;
   line-height: 1.35;
   color: var(--color-ink);
 }
@@ -582,9 +642,9 @@
   margin-top: 6px;
 }
 .legal b {
-  font-weight: 400;
+  font-weight: 700;
   color: var(--color-ink);
-  background-image: linear-gradient(transparent 62%, rgb(255 194 61 / 0.55) 62%, rgb(255 194 61 / 0.55) 92%, transparent 92%);
+  background-image: linear-gradient(transparent 62%, var(--color-hl) 62%, var(--color-hl) 92%, transparent 92%);
 }
 .legal a {
   text-decoration: underline;
@@ -598,13 +658,13 @@
 }
 .legal th,
 .legal td {
-  border-top: 1px dashed var(--color-rule-strong);
+  border-top: 1px solid var(--color-line);
   padding: 9px 8px 9px 0;
   text-align: left;
   vertical-align: top;
 }
 .legal th {
-  font-weight: 400;
+  font-weight: 700;
   color: var(--color-ink);
 }
 
@@ -643,8 +703,8 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  /* 네이티브 실행 화면(크림 #FBF6EA, 앱 빌드에 구워져 있다)과 이어지는 색: 화면 바탕(--color-bg)이 바뀌어도 여기는 실행 화면 색을 따른다 */
-  background-color: #fbf6ea;
+  /* 새 디자인의 화면 바탕과 같은 라벤더(네이티브 실행 화면 정지판은 앱 빌드에 구워져 있어 다음 앱 빌드 때 같이 바꾼다) */
+  background-color: #f5f3fe;
   color: var(--color-ink);
   touch-action: none;
   transition: opacity 0.4s ease;
@@ -958,16 +1018,16 @@ html.ry-seen .ry-boot {
   }
 }
 
-/* 메모 쓰기 화면(app/(app)/voice/MemoPad.tsx): 오른쪽 아래 마이크는 하단 메뉴 위로 54px 띄운다(사람 화면 메모장의 연필 단추도 같은 자리, PersonBook.tsx)(키보드가 떠 있으면 키보드 바로 위, --above-tab이 알아서 바뀐다) */
+/* 메모 쓰기 화면(app/(app)/voice/MemoPad.tsx): 오른쪽 아래 마이크는 하단 메뉴 윗면 위로 28px 띄운다(사람 화면 메모장의 연필 단추도 같은 자리, PersonBook.tsx)(키보드가 떠 있으면 키보드 바로 위) */
 .memo-mic {
-  bottom: calc(var(--above-tab) + 54px);
+  bottom: calc(var(--nav-top) + 28px);
 }
-/* 온보딩(/onboarding)은 하단 메뉴가 없다: 바인더 아래 여백(46.8px, 아래 막대가 크면 그 위로) 위 46.8px에 띄운다 */
+/* 온보딩(/onboarding)은 하단 메뉴가 없다: 노트 아래 여백(52px, 아래 막대가 크면 그 위로) 위 52px에 띄운다 */
 .memo-mic[data-onboarding] {
-  bottom: calc(max(calc(var(--sab) + 12px), 46.8px) + 46.8px);
+  bottom: calc(max(calc(var(--sab) + 12px), 52px) + 52px);
 }
 :root[data-kb] .memo-mic {
-  bottom: calc(var(--above-tab) + 10.8px);
+  bottom: calc(var(--above-tab) + 12px);
 }
 /* 듣는 동안 마이크 뒤 분홍 물결 두 겹이 숨 쉬듯 커졌다 작아진다 */
 @keyframes memo-breathe {
@@ -1029,7 +1089,7 @@ html.ry-seen .ry-boot {
   padding: 10px 14px 0;
   border-radius: 9px;
   background: var(--color-paper);
-  box-shadow: inset 0 0 0 1px var(--color-edge), 0 6px 12px -8px rgb(31 35 64 / 0.4);
+  box-shadow: inset 0 0 0 1px var(--color-edge), 0 6px 12px -8px rgb(37 35 58 / 0.4);
   rotate: var(--rot, 0deg);
   transition: rotate 0.6s cubic-bezier(0.3, 1.2, 0.4, 1);
 }
