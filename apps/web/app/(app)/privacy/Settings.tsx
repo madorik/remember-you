@@ -8,7 +8,7 @@ import { saveOffsets } from "@/app/actions/card";
 import { useT } from "@/components/editors/shared";
 import { isNativeApp } from "@/components/native";
 import { Switch } from "@/components/ui";
-import { disableWebPush, enableWebPush, readWebPushState } from "@/lib/web-push-client";
+import { disableWebPush, enableWebPush, readWebPushState, webPushSupported } from "@/lib/web-push-client";
 
 /** 서버 액션이 도는 동안 흐리게 하고 누르지 못하게 하는 단추(폼 안에서). 움직임 줄이기를 켜면 깜빡이지 않는다 */
 export function PendingButton({ className = "", children }: { className?: string; children: React.ReactNode }) {
@@ -18,11 +18,6 @@ export function PendingButton({ className = "", children }: { className?: string
       {children}
     </button>
   );
-}
-
-/** 이 브라우저가 웹 푸시를 줄 수 있나(서비스 워커·푸시·알림). 눌리는 그 자리에서 바로 알 수 있어야 해서 비동기로 확인하지 않는다 */
-function webPushSupported(): boolean {
-  return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 }
 
 function Check() {

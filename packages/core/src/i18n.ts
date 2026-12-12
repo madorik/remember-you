@@ -781,6 +781,11 @@ export const ko = {
   "memo.card.view": "{name} 보기",
   "memo.card.continue": "계속 쓰기",
   "person.welcome": "{name} 메모장이 생겼어요",
+  // 첫 메모를 저장하고 사람 화면에 왔을 때 한 번 뜨는 알림 안내(날을 짚을 수 있으면 dated, 아니면 generic)
+  "remindAsk.dated": "{event} {n}일 전에 알려 드릴까요?",
+  "remindAsk.generic": "챙길 날 다가오면 알려 드릴까요?",
+  "remindAsk.yes": "알림 받기",
+  "remindAsk.later": "나중에",
   "import.open": "메모 가져오기",
   "import.title": "메모 가져오기",
   "import.modeWrite": "쓰기",

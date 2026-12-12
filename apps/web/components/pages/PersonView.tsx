@@ -17,6 +17,7 @@ import { lunarDots } from "@/components/BirthdayLine";
 import { TopBar } from "@/components/chrome";
 import { Icon } from "@/components/marks";
 import { filledSections, RememberedList } from "@/components/RememberedList";
+import { RemindAsk } from "@/components/RemindAsk";
 import { ReviewMoment } from "@/components/ReviewAsk";
 import { SeeAnswers } from "@/components/SeeAnswers";
 import { Pill } from "@/components/ui";
@@ -30,7 +31,7 @@ function dayLeft(daysUntil: number, t: T) {
   return daysUntil === 0 ? t("start.today") : `D-${daysUntil}`;
 }
 
-export function PersonView({ locale, back, today, person: p, name, notes, tab, folders, answered, waiting, ai }: PersonData) {
+export function PersonView({ locale, back, today, person: p, name, notes, tab, folders, answered, waiting, ai, remind }: PersonData) {
   const t = makeT(locale);
   // 적어 둔 항목만(중요한 순서). 생일·기념일도 이 목록의 첫 칸
   const filled = filledSections({ card: p.card, today, locale, t });
@@ -100,6 +101,8 @@ export function PersonView({ locale, back, today, person: p, name, notes, tab, f
       <EffectToast contactId={p.contactId} locale={locale} notes={notes.map((n) => ({ id: n.id, createdAt: n.createdAt, adds: n.adds }))} />
       {/* 온보딩에서 첫 메모를 저장하고 막 왔을 때(?welcome=1) 한 번 뜨는 알림 */}
       <WelcomeToast text={t("person.welcome", { name: displayName })} />
+      {/* 첫 메모를 저장하고 막 왔으면 알림 받기를 한 번 묻는다(아래 시트, 환영 알림이 지나간 뒤) */}
+      <RemindAsk locale={locale} contactId={p.contactId} line={remind.line} pushEnabled={remind.pushEnabled} webPushKey={remind.webPushKey} />
 
       {/* 프로필(시안 V1): 동그란 얼굴(흰 테두리 3px, 누르면 얼굴·부르는 말 꾸미기) · 이름 28/800 · 생일 줄(케이크 · 양력 · 음력 · D-day 알약) · 작성률 막대.
           폴더는 칩으로 두지 않고 ··· 메뉴의 '폴더'에서 */}

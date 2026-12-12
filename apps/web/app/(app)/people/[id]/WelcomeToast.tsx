@@ -4,7 +4,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Mascot } from "@/components/Mascot";
 
-const SHOW_MS = 4200;
+/** 알림이 떠 있는 시간(같은 자리에 뜨는 첫 메모 뒤 '알림 받기' 안내가 이 시간이 지나길 기다린다) */
+export const WELCOME_MS = 4200;
 
 /**
  * 온보딩에서 첫 메모를 저장하고 이 화면으로 왔을 때(?welcome=1) 한 번만 뜨는 알림: 캐릭터와 "○○ 메모장이 생겼어요".
@@ -28,7 +29,7 @@ export function WelcomeToast({ text }: { text: string }) {
   useEffect(() => {
     if (!open) return;
     const frame = requestAnimationFrame(() => setOn(true));
-    const timer = window.setTimeout(() => setOpen(false), SHOW_MS);
+    const timer = window.setTimeout(() => setOpen(false), WELCOME_MS);
     return () => {
       cancelAnimationFrame(frame);
       window.clearTimeout(timer);

@@ -1,5 +1,6 @@
 import type { AvatarConfig, EffectLine, Locale, PartialCard, Section, YMD } from "@readme/core";
 import type { FolderView } from "@/lib/folders";
+import type { RemindLine } from "@/lib/remind-ask";
 
 // 사람 화면 데이터(lib/pages/person.ts가 만들고 components/pages/PersonView가 그린다). 타입만 둔다
 
@@ -33,4 +34,6 @@ export interface PersonData {
   /** 물어보고 답을 기다리는 중인 링크 */
   waiting: { inviteId: string; /** 보낸 날이 1일째 */ days: number } | null;
   ai: boolean;
+  /** 첫 메모 뒤 '알림 받기' 안내(components/RemindAsk): 알림 설정 상태와, 이 사람에게서 짚을 다가오는 날(없으면 null) */
+  remind: { pushEnabled: boolean; webPushKey: string | null; line: RemindLine | null };
 }

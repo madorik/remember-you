@@ -42,8 +42,6 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
-	<key>NSFaceIDUsageDescription</key>
-	<string>기억해유 앱 잠금을 풀 때 Face ID를 써요. / Remember You uses Face ID to unlock the app.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>말로 적기에서 말을 들을 때 마이크를 써요. / Remember You uses the microphone when you use Say it.</string>
 	<key>NSCameraUsageDescription</key>

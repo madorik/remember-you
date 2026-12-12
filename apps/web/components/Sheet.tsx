@@ -95,6 +95,7 @@ export function Sheet({
   footer,
   badge,
   titleClassName = "text-[17px]",
+  wrapTitle = false,
   handle = true,
 }: {
   id: string;
@@ -104,6 +105,8 @@ export function Sheet({
   badge?: React.ReactNode;
   /** 제목 글 크기 같은 클래스(기본 17px) */
   titleClassName?: string;
+  /** 제목이 길면 줄을 바꿔 다 보인다(기본은 한 줄로 줄임표). 제목 자체가 물음인 작은 시트용 */
+  wrapTitle?: boolean;
   /** 위에 작은 손잡이 막대(기본 켬) */
   handle?: boolean;
   closeLabel: string;
@@ -131,7 +134,7 @@ export function Sheet({
         {handle ? <span aria-hidden="true" className="mx-auto mt-2.5 block h-1 w-10 shrink-0 rounded-full bg-[#DCD8EE]" /> : null}
         <div className={`flex shrink-0 items-center gap-2.5 pb-1 pl-6 pr-2 ${handle ? "pt-1.5" : "pt-3"}`}>
           {icon}
-          <h2 id={id} className={`min-w-0 truncate ${titleClassName} ${badge ? "" : "flex-1"}`}>
+          <h2 id={id} className={`min-w-0 ${wrapTitle ? "break-keep" : "truncate"} ${titleClassName} ${badge ? "" : "flex-1"}`}>
             {title}
           </h2>
           {badge ? <span className="flex-1 text-[13px] font-semibold text-muted">{badge}</span> : null}

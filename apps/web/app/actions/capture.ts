@@ -335,6 +335,8 @@ export interface MemoResult {
   created: { id: string; name: string }[];
   /** 사람마다 남긴 메모 id(ids와 같은 순서): 화면이 이어서 organizeSaved로 정리를 시킨다 */
   notes: { contactId: string; noteId: string }[];
+  /** 이 계정의 첫 메모다(이전에 쓴 메모가 하나도 없었다): 화면이 첫 메모 뒤 '알림 받기' 안내를 띄울 차례를 정한다 */
+  first: boolean;
 }
 
 /**
@@ -343,7 +345,7 @@ export interface MemoResult {
  * extra는 같은 트랜잭션 안에서 메모가 하나라도 들어갔을 때만 한 번 더 부르는 일(온보딩 마침)
  */
 async function commitMemo(s: Session, rawText: string, rawIds: string[], via: "voice" | "text", rawNames: string[], extra?: (q: Q) => Promise<void>): Promise<MemoResult> {
-  const none: MemoResult = { ok: false, error: "nothing", ids: [], created: [], notes: [] };
+  const none: MemoResult = { ok: false, error: "nothing", ids: [], created: [], notes: [], first: false };
   const text = clip(String(rawText ?? "").trim(), 1000).trim();
   const wanted = [...new Set((Array.isArray(rawIds) ? rawIds : []).filter((id): id is string => typeof id === "string" && isUuid(id)))];
   // 새 사람 이름: 다듬고(길이 한도), 같은 이름은 한 명으로, 한 번에 NEW_PEOPLE_MAX명까지
@@ -362,9 +364,12 @@ async function commitMemo(s: Session, rawText: string, rawIds: string[], via: "v
   let saved: string[] = [];
   const noteIds = new Map<string, string>(); // 사람 contactId → 그 사람에게 남긴 메모 id(AI 정리가 어느 메모의 일인지 알도록)
   const created: { id: string; name: string }[] = [];
+  let first = false;
   try {
     saved = await s.tx(async (q) => {
       const done: string[] = [];
+      // 첫 메모인지: 메모를 넣기 전에 이 계정의 메모가 하나라도 있었나
+      first = !(await q.one("select 1 as x from notes where author_id = $1 limit 1", [s.user.id]));
       // 내 사람만(RLS가 남의 줄은 안 보여 준다). 고른 순서를 지킨다
       const mine = wanted.length ? new Set((await q<{ id: string }>("select id from contacts where user_id = $1 and id = any($2::uuid[])", [s.user.id, wanted])).map((r) => r.id)) : new Set<string>();
       for (const id of wanted.filter((x) => mine.has(x))) {
@@ -394,14 +399,14 @@ async function commitMemo(s: Session, rawText: string, rawIds: string[], via: "v
       return done;
     });
   } catch {
-    return { ok: false, error: "failed", ids: [], created: [], notes: [] };
+    return { ok: false, error: "failed", ids: [], created: [], notes: [], first: false };
   }
-  if (!saved.length) return { ok: false, error: "failed", ids: [], created: [], notes: [] };
+  if (!saved.length) return { ok: false, error: "failed", ids: [], created: [], notes: [], first: false };
   track("note_add", { userId: s.user.id, source: via });
   for (let i = 0; i < created.length; i++) track("person_add", { userId: s.user.id, source: "memo" });
   revalidatePath("/people", "layout");
   if (created.length) revalidatePath("/home");
-  return { ok: true, error: null, ids: saved, created, notes: saved.map((contactId) => ({ contactId, noteId: noteIds.get(contactId)! })) };
+  return { ok: true, error: null, ids: saved, created, notes: saved.map((contactId) => ({ contactId, noteId: noteIds.get(contactId)! })), first };
 }
 
 /**

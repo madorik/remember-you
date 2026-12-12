@@ -593,7 +593,7 @@ test("사이즈 항목에는 미국 사이즈 환산이 함께 보인다", async
   // 사람 화면의 사이즈 항목 제목 줄을 누르면 고치는 화면에서 그 항목이 펼쳐지고, 미국 사이즈 환산은 거기서 본다
   await jisu.getByRole("tab", { name: "기억해 둔 것" }).click();
   await jisu.getByRole("link", { name: /^사이즈/ }).click();
-  await expect(jisu.getByText("미국 여성 6.5 정도")).toBeVisible();
+  await expect(jisu.getByText("미국 남성 5.5 · 여성 6.5 정도")).toBeVisible();
   await expect(jisu.getByText("미국 6 정도")).toBeVisible();
   await shot(jisu, "11-person-sizes");
 });

@@ -106,7 +106,8 @@ test("관계별 기본 공개 항목", () => {
 test("사이즈 환산", () => {
   assert.equal(shoeUs(235), "6.5");
   assert.equal(shoeUs(240), "7");
-  assert.deepEqual(describeShoe(235, "ko"), { value: "235", unit: "mm", hint: "미국 여성 6.5 정도" });
+  assert.deepEqual(describeShoe(235, "ko"), { value: "235", unit: "mm", hint: "미국 남성 5.5 · 여성 6.5 정도" });
+  assert.equal(describeShoe(265, "ko")?.hint, "미국 남성 8.5 · 여성 9.5 정도");
   assert.deepEqual(describeRing(11, "ko"), { value: "11", unit: "호", hint: "미국 6 정도" });
   assert.deepEqual(describeTop("55", "ko"), { value: "55", unit: "S", hint: null });
 });

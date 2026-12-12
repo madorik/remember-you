@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { classifyClipboard, type ClipboardProbe, type ClipboardRead } from "@/lib/clipboard-paste";
 import { APPLE_NOTES, APPLE_NOTES_URL, installedNotesApps, type NotesApp } from "@/lib/notes-apps";
+import { remindAskPending } from "@/lib/remind-ask";
 import { signal } from "./beacon";
 import { Icon } from "./marks";
 
@@ -289,6 +290,47 @@ export async function askReplyAlerts(): Promise<"granted" | "denied" | "unsuppor
   }
 }
 
+/** 알림 허락을 받았다고 NativeBridge에 알리는 이벤트(기기 로컬 알림을 바로 다시 예약하게) */
+const ALERTS_ON_EVENT = "rm-alerts-on";
+
+/**
+ * 첫 메모 뒤 '알림 받기' 안내를 이 기기에서 띄울 수 있나(앱 안에서만): OS 알림 허락을 아직 안 물어봤을 때(이미 허락·거절한 기기는 아니다).
+ * 푸시를 못 쓰는 판(푸시를 넣기 전 빌드·서버 키 없음)도 기기 로컬 알림은 되니, 로컬 알림 허락을 기준으로 보고 푸시가 이미 정해졌으면 뺀다
+ */
+export async function remindAlertsAskable(): Promise<boolean> {
+  if (!isNativeApp()) return false;
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    const display = (await LocalNotifications.checkPermissions()).display;
+    if (display !== "prompt" && display !== "prompt-with-rationale") return false;
+    const push = await replyAlertsState();
+    return push !== "granted" && push !== "denied";
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * 첫 메모 뒤 안내의 '알림 받기'(앱): 푸시 허락과 등록(askReplyAlerts: 푸시를 못 쓰는 판은 묻지 않고 지나간다) 뒤에 기기 로컬 알림 허락(NativeBridge가 생일 알림에 쓰는 것)을 묻는다.
+ * OS 알림 허락은 둘이 같은 것이라 창은 한 번만 뜬다. 허락했으면 true: 기기 로컬 알림을 곧바로 예약하게 NativeBridge에 알린다
+ */
+export async function askRemindAlerts(): Promise<boolean> {
+  let granted = (await askReplyAlerts()) === "granted";
+  try {
+    const { LocalNotifications } = await import("@capacitor/local-notifications");
+    let perm = await LocalNotifications.checkPermissions();
+    if (perm.display === "prompt" || perm.display === "prompt-with-rationale") {
+      perm = await LocalNotifications.requestPermissions();
+      signal("push_perm", permSource(perm.display));
+    }
+    granted ||= perm.display === "granted";
+  } catch {
+    /* 로컬 알림을 못 쓰는 앱이면 푸시 결과만 */
+  }
+  if (granted) window.dispatchEvent(new Event(ALERTS_ON_EVENT));
+  return granted;
+}
+
 /**
  * 답장 알림을 켜는 작은 단추: 앱 안이고 푸시를 쓸 수 있고 아직 허락을 안 물어봤을 때만 보인다(웹·이미 허락·거절한 뒤에는 없다).
  * 누르면 OS 허락 창이 뜬다. 답장을 기다리는 화면에 놓는다
@@ -336,6 +378,13 @@ export function NativeBridge({
   useEffect(() => {
     routerRef.current = router;
   });
+  // 첫 메모 뒤 안내에서 알림을 허락하면 올라간다(예약할 알림 목록은 그대로여도 기기 로컬 알림을 다시 예약한다)
+  const [alertsOn, setAlertsOn] = useState(0);
+  useEffect(() => {
+    const on = () => setAlertsOn((n) => n + 1);
+    window.addEventListener(ALERTS_ON_EVENT, on);
+    return () => window.removeEventListener(ALERTS_ON_EVENT, on);
+  }, []);
   // 링크(유니버설 링크·앱 링크)로 열리면 그 화면으로
   useEffect(() => {
     if (!isNativeApp()) return;
@@ -500,6 +549,8 @@ export function NativeBridge({
         if (!list.length || gone) return;
         let perm = await LocalNotifications.checkPermissions();
         if (perm.display === "prompt" || perm.display === "prompt-with-rationale") {
+          // 첫 메모를 막 저장했으면 곧 사람 화면에서 '알림 받기' 안내가 묻는다: 맥락 없는 OS 창이 먼저 뜨지 않게 기다린다
+          if (remindAskPending()) return;
           perm = await LocalNotifications.requestPermissions();
           signal("push_perm", permSource(perm.display));
         }
@@ -512,7 +563,7 @@ export function NativeBridge({
     return () => {
       gone = true;
     };
-  }, [remindersKey]);
+  }, [remindersKey, alertsOn]);
 
   // 알림을 눌러 열기: 한 번만 달고(예약을 다시 해도 겹쳐 달지 않는다) 화면을 나가면 뗀다
   useEffect(() => {

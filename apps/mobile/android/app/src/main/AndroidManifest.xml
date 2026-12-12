@@ -71,7 +71,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 말로 적기: 기기 음성 인식(@capacitor-community/speech-recognition) -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />

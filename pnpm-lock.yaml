@@ -59,9 +59,6 @@ importers:
       '@capacitor/splash-screen':
         specifier: 8.0.2
         version: 8.0.2(@capacitor/core@8.5.3)
-      '@capgo/capacitor-native-biometric':
-        specifier: 8.9.3
-        version: 8.9.3(@capacitor/core@8.5.3)
     devDependencies:
       '@capacitor/cli':
         specifier: 8.5.3
@@ -96,9 +93,6 @@ importers:
       '@capacitor/share':
         specifier: 8.0.3
         version: 8.0.3(@capacitor/core@8.5.3)
-      '@capgo/capacitor-native-biometric':
-        specifier: 8.9.3
-        version: 8.9.3(@capacitor/core@8.5.3)
       '@readme/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -390,11 +384,6 @@ packages:
 
   '@capacitor/splash-screen@8.0.2':
     resolution: {integrity: sha512-0C6rYScr13WfAE9nPl4ScOQynmjFv9NT3Th+RZkD4ezYHmER6mcl1/lDYsv7jg3Rj3FOvLrlTlmNkUrr83kZzQ==}
-    peerDependencies:
-      '@capacitor/core': '>=8.0.0'
-
-  '@capgo/capacitor-native-biometric@8.9.3':
-    resolution: {integrity: sha512-bH3ZupGr3ocetX546rBvYSuccWy2P45kWu+RXVPXBVpXidQVF/iX8mB0pzPzDCJhEa7XZBi8qKyoaowpmb3sbw==}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
@@ -3267,10 +3256,6 @@ snapshots:
       '@capacitor/core': 8.5.3
 
   '@capacitor/splash-screen@8.0.2(@capacitor/core@8.5.3)':
-    dependencies:
-      '@capacitor/core': 8.5.3
-
-  '@capgo/capacitor-native-biometric@8.9.3(@capacitor/core@8.5.3)':
     dependencies:
       '@capacitor/core': 8.5.3
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 앱 크림 바탕(웹 color-bg #fbf6ea와 같다): 실행 화면·웹이 그려지기 전 창 바탕 -->
-    <color name="launch_cream">#FBF6EA</color>
+    <!-- 앱 바탕(웹 color-bg #f5f3fe와 같다. 이름은 옛 크림 때 그대로): 실행 화면·웹이 그려지기 전 창 바탕 -->
+    <color name="launch_cream">#F5F3FE</color>
 </resources>

@@ -50,13 +50,15 @@ test("통계 기간: 빠른 범위·직접 고른 날·이전 같은 길이 기�
 });
 
 test("가입 앞 흐름 기록: 화면에서 보내는 이름에 들어 있고, 통계 화면에서 source별로 읽힌다", () => {
-  for (const n of ["login_tap", "login_fail", "inapp_escape", "store_tap", "push_perm"]) {
+  for (const n of ["login_tap", "login_fail", "inapp_escape", "store_tap", "push_perm", "remind_ask"]) {
     assert.ok((CLIENT_EVENTS as readonly string[]).includes(n), n);
     assert.ok((SOURCE_SPLIT_EVENTS as readonly string[]).includes(n), n);
   }
   assert.equal(featureLabel("login_tap:google"), "로그인 단추 누름 · google");
   assert.equal(featureLabel("inapp_escape:kakaotalk"), "앱 안 브라우저 탈출(구글 로그인 막힘) · kakaotalk");
   assert.equal(featureLabel("push_perm:default"), "알림 허락 창 결과 · default");
+  assert.equal(featureLabel("remind_ask:shown"), "첫 메모 뒤 알림 안내 · shown");
+  assert.equal(featureLabel("remind_ask:later"), "첫 메모 뒤 알림 안내 · later");
   // source가 없는 기록·다른 기능은 이름만
   assert.equal(featureLabel("store_tap"), "앱 받기 누름(아이폰 밖)");
   assert.equal(featureLabel("capture"), "말로·글로 적기");

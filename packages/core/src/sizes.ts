@@ -43,11 +43,13 @@ export interface SizeLine {
   hint: string | null;
 }
 
-/** 화면 한 칸에 보일 값·단위·환산 */
+/** 화면 한 칸에 보일 값·단위·환산. 기록에 성별이 없어서(아빠에게 '미국 여성'이 붙던 때가 있었다) 미국 남성·여성을 같이 보여 준다 */
 export function describeShoe(mm: number | null, _locale: Locale): SizeLine | null {
   if (mm == null) return null;
-  const us = shoeUs(mm);
-  return { value: String(mm), unit: "mm", hint: us ? `미국 여성 ${us} 정도` : null };
+  const men = shoeUs(mm, "men");
+  const women = shoeUs(mm, "women");
+  const hint = men && women ? `미국 남성 ${men} · 여성 ${women} 정도` : men ? `미국 남성 ${men} 정도` : women ? `미국 여성 ${women} 정도` : null;
+  return { value: String(mm), unit: "mm", hint };
 }
 
 export function describeRing(kr: number | null, _locale: Locale): SizeLine | null {

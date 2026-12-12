@@ -4,7 +4,9 @@ import { notFound } from "next/navigation";
 import { aiConfigured } from "@/lib/ai";
 import { displayName, folderViews, listFolders, listNotes, listPeople, requireSession, todayFor, unreadAnswers, type Note } from "@/lib/data";
 import { parseBookTab } from "@/lib/person-tab";
+import { remindLine } from "@/lib/remind-ask";
 import { makeT } from "@/lib/t";
+import { webPushPublicKey } from "@/lib/webpush";
 import type { PersonData } from "./person.data";
 import type { PageInput } from "./routes";
 
@@ -53,5 +55,11 @@ export async function loadPerson({ params, searchParams: sp }: PageInput): Promi
     answered: answered.length > 0,
     waiting,
     ai: aiConfigured(),
+    remind: {
+      pushEnabled: s.profile.pushEnabled,
+      webPushKey: webPushPublicKey(),
+      // 이 사람의 생일·기념일 중 알림이 실제로 갈 가장 가까운 날(안내 문구에 쓴다)
+      line: remindLine({ contactId: p.contactId, name, birthday: p.card.dates?.birthday, anniversaries: p.card.dates?.anniversaries }, today, s.profile.reminderOffsets, locale),
+    },
   };
 }

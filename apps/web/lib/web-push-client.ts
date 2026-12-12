@@ -5,6 +5,11 @@ import { signal } from "@/components/beacon";
 
 export type WebPushState = "unsupported" | "install" | "off" | "on" | "blocked";
 
+/** 이 브라우저가 웹 푸시를 줄 수 있나(서비스 워커·푸시·알림). 눌리는 그 자리에서 바로 알 수 있어야 해서 비동기로 확인하지 않는다 */
+export function webPushSupported(): boolean {
+  return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+}
+
 /** 브라우저 공개 키(base64url)를 구독에 넘길 바이트로 */
 export function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
   const pad = "=".repeat((4 - (base64Url.length % 4)) % 4);

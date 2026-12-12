@@ -124,6 +124,6 @@ iOS 앱은 Firebase 없이 Capacitor 푸시 플러그인이 주는 **APNs 기기
 - 아이폰 전용(TARGETED_DEVICE_FAMILY 1): 아이패드 스크린샷이 필요 없게. 스크린샷은 6.3형 1206×2622(운영 데모 계정으로 찍음).
 - 판매: 무료, 대한민국만(EU DSA 판매자 공개·중국 규정 신고를 피함). 연령 등급 16+(술 선물 언급 드물게 → 13+, 약관 만 14세 이상이라 16+).
 - 개인정보: 이름·이메일·건강(알레르기)·기타 사용자 콘텐츠·사용자 ID·기기 ID(앱 기능·분석), 제품 상호 작용(분석). 모두 사용자와 연결, 추적 안 함. 처리방침 /privacy-policy, 지원 /support.
-- 심사 4.8: 애플로 로그인(Services ID kr.readme.app.web, 키 SKH7CXH449는 ~/.readme). 심사 메모: 로그인 없이 '데모로 둘러보기', 기기 기능(로컬 알림·음성 인식·Face ID·공유창), 계정 삭제, 쿠팡 제휴 고지.
+- 심사 4.8: 애플로 로그인(Services ID kr.readme.app.web, 키 SKH7CXH449는 ~/.readme). 심사 메모: 로그인 없이 '데모로 둘러보기', 기기 기능(로컬 알림·음성 인식·공유창), 계정 삭제, 쿠팡 제휴 고지.
 - 심사 연락처: 이름 MinGyun Jeong, 이메일 watalabs.help@gmail.com, 전화는 Apple 개발자 계정 번호.
 - iOS 푸시: 코드는 들어 있고(AppDelegate 토큰 전달, 서버 APNs 발송) APNs 키 + Xcode Push Notifications capability + 서버 환경 변수가 아직이다(위 '푸시' 절의 iOS 손일).

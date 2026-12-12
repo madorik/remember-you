@@ -1,6 +1,6 @@
 // 앱 아이콘·실행(스플래시) 화면·스토어 그래픽을 만든다.
 //   아이콘: C안 '흘끔 다이어리' — 크림 바탕에서 망고 눈꺼풀의 눈 둘이 오른쪽 테이프 붙은 종이 쪽지(분홍 하트, 파란 줄)를 흘끔 본다
-//   실행 화면: 크림(#FBF6EA) 단색 + 가운데 큰 '기억해U' 로고(정지판). 앱이 켜지면 웹이 같은 자리에 움직이는 로딩 덮개를 이어 받는다(apps/web/components/LaunchOverlay.tsx, app/globals.css의 .ry-*)
+//   실행 화면: 라벤더(#F5F3FE, 웹 color-bg) 단색 + 가운데 큰 '기억해U' 로고(정지판). 앱이 켜지면 웹이 같은 자리에 움직이는 로딩 덮개를 이어 받는다(apps/web/components/LaunchOverlay.tsx, app/globals.css의 .ry-*)
 //   node apps/mobile/scripts/make-assets.mjs        (apps/web의 Playwright 크로미엄으로 그린다. 로고 글꼴은 저장소 안 파일, 그래픽 이미지 글꼴만 구글 폰트에서 받는다)
 // 결과: Android mipmap(아이콘)·drawable(스플래시)·iOS AppIcon·Splash 이미지·apps/mobile/store/(Play 아이콘 512, 그래픽 이미지 1024×500)·웹 app/icon.png·apple-icon.png
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -12,7 +12,8 @@ const mobile = resolve(here, "..");
 const { chromium } = createRequire(resolve(mobile, "../web/package.json"))("@playwright/test");
 
 const INK = "#1F2340";
-const CREAM = "#FBF6EA";
+// 2026-12 새 디자인의 앱 바탕(웹 --color-bg). 실행 화면·그래픽 이미지 바탕으로 쓴다(이름은 옛 크림 때 그대로)
+const CREAM = "#F5F3FE";
 const MANGO = "#FFC23D";
 const MANGO_DEEP = "#E09A12";
 const MUTED = "#5B5F78";

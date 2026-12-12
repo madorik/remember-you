@@ -22,6 +22,7 @@ import { NEW_NAME_MAX, tidyName } from "@/lib/capture-target";
 import { startListenGuard, type ListenGuard, type StopReason } from "@/lib/listen-guard";
 import { insertMention, mentionAt, mentionLabel, mentionWord, tagKey, tagsForSave, type MentionTag } from "@/lib/mention";
 import { decideNameCommit, NAME_BLUR_MS } from "@/lib/name-commit";
+import { markRemindPending } from "@/lib/remind-ask";
 import { groupResults, personHref, type OrganizeState, type PersonResult, type SavedPerson } from "@/lib/save-result";
 import { matchesPerson } from "@/lib/search";
 import { nativeSpeech, startDictation, webCtor, type Dictation, type WebRecognition } from "@/lib/speech";
@@ -838,6 +839,8 @@ export function MemoPad({
       const r = await (onboarding ? saveFirstMemo(body, ids, via, newNames, browserZone()) : saveMemo(body, ids, via, newNames)).catch(() => null);
       if (!r?.ok) return say(labels.error, true);
       if (!onboarding) markSaved();
+      // 이 계정의 첫 메모면 사람 화면에서 '알림 받기'를 한 번 묻는다(그 화면이 이 표시를 읽는다)
+      if (r.first) markRemindPending(r.ids, !!onboarding);
       voiced.current = false;
       clearDraft(tabStore(), draftId);
       // 메모는 저장됐다: 카드로 바꿔 AI가 기억해 둔 것으로 정리하는 과정을 보이고 끝날 때까지 기다린다(오래 걸리면 정리하지 못했다고 알린다)
