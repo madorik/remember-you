@@ -7,10 +7,11 @@ import { PAGE_DISCLOSURE, PicksDisclosure } from "@/components/GiftPicksView";
 import { GuideList } from "@/components/GuideList";
 import { JsonLd } from "@/components/JsonLd";
 import { Icon } from "@/components/marks";
+import { StoreLink } from "@/components/StoreLink";
 import { Pill } from "@/components/ui";
 import { BAND_NAME, GUIDE_BY_SLUG, GUIDES, GUIDES_PUBLISHED, GUIDES_UPDATED, bandFaq, guidePicks, koDate } from "@/lib/guides";
-import { OPERATOR } from "@/lib/legal";
-import { ogMetadata } from "@/lib/og";
+import { publicMetadata } from "@/lib/og";
+import { articleImage, breadcrumbLd, faqLd, publisherLd } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
 
 // 공개 선물 가이드(검색·AI 답변용): 먼저 답하는 몇 문장 → 가격대별 선물 다섯 → 묻고 답하기 → 기억해유로 이어 가기.
@@ -27,7 +28,13 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const g = GUIDE_BY_SLUG.get((await params).slug);
   if (!g) return {};
-  return { ...ogMetadata("ko", `${g.title} | 기억해유`, g.description), alternates: { canonical: `/gifts/${g.slug}` }, keywords: [`${g.who} 선물`, `${g.who} 선물 추천`, ...Object.values(BAND_NAME).map((b) => `${g.who} 선물 ${b}`)] };
+  return publicMetadata({
+    title: `${g.title} | 기억해유 앱`,
+    description: g.description,
+    path: `/gifts/${g.slug}`,
+    keywords: [`${g.who} 선물`, `${g.who} 선물 추천`, ...Object.values(BAND_NAME).map((b) => `${g.who} 선물 ${b}`)],
+    article: { published: GUIDES_PUBLISHED, modified: GUIDES_UPDATED },
+  });
 }
 
 export default async function GuidePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -44,15 +51,11 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
     <main className="screen" lang="ko">
       <JsonLd
         data={[
-          {
-            "@context": "https://schema.org",
-            "@type": "BreadcrumbList",
-            itemListElement: [
-              { "@type": "ListItem", position: 1, name: "기억해유", item: absoluteUrl("/") },
-              { "@type": "ListItem", position: 2, name: "선물 가이드", item: absoluteUrl("/gifts") },
-              { "@type": "ListItem", position: 3, name: `${g.who} 선물`, item: url },
-            ],
-          },
+          breadcrumbLd([
+            ["기억해유 앱", "/"],
+            ["선물 가이드", "/gifts"],
+            [`${g.who} 선물`, `/gifts/${g.slug}`],
+          ]),
           {
             "@context": "https://schema.org",
             "@type": "Article",
@@ -60,10 +63,11 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             description: g.description,
             inLanguage: "ko",
             mainEntityOfPage: url,
+            image: articleImage(),
             datePublished: GUIDES_PUBLISHED,
             dateModified: GUIDES_UPDATED,
-            author: { "@type": "Organization", name: OPERATOR.ko, url: absoluteUrl("/") },
-            publisher: { "@type": "Organization", name: OPERATOR.ko, logo: { "@type": "ImageObject", url: absoluteUrl("/icon.png") } },
+            author: publisherLd(),
+            publisher: publisherLd(),
           },
           {
             "@context": "https://schema.org",
@@ -72,15 +76,11 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             url,
             itemListElement: picks.flatMap((b) => b.items).map((x, i) => ({ "@type": "ListItem", position: i + 1, name: `${x.q} (${BAND_NAME[x.band]})`, url: x.url, ...(x.image ? { image: x.image } : {}) })),
           },
-          {
-            "@context": "https://schema.org",
-            "@type": "FAQPage",
-            mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
-          },
+          faqLd(faq),
         ]}
       />
       <nav aria-label="위치" className="flex min-h-12 items-center gap-1.5 px-5 text-[13px] font-semibold text-muted">
-        <Link href="/" aria-label="기억해유">
+        <Link href="/">
           <Wordmark size={24} locale="ko" />
         </Link>
         <span aria-hidden="true">›</span>
@@ -113,11 +113,20 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
         <FaqList id="faq" title="자주 묻는 질문" items={faq} />
         <section className="card relative mx-4 mt-10 flex flex-col gap-2 px-5 pb-5 pt-5">
           <h2 className="text-[17px] leading-[1.3] tracking-[-0.035em]">{g.who}의 취향을 알면 더 꼭 맞아요</h2>
-          <p className="text-[14px] font-medium leading-[1.6] text-muted">기억해유에 {g.who}의 취향·사이즈·챙길 날을 적어 두면, 그 사람에게 맞춘 선물을 가격대별로 골라 드려요. 가족과 카드로 같이 고를 수도 있어요.</p>
-          <Pill href="/" icon={<Icon name="chevron" size={17} strokeWidth={2.2} />} className="mt-2 self-start !px-5">
-            기억해유 시작하기
-          </Pill>
+          <p className="text-[14px] font-medium leading-[1.6] text-muted">기억해유 앱에 {g.who}의 취향·사이즈·챙길 날을 적어 두면, 그 사람에게 맞춘 선물을 가격대별로 골라 드려요. 가족과 카드로 같이 고를 수도 있어요.</p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <Pill href="/" icon={<Icon name="chevron" size={17} strokeWidth={2.2} />} className="!px-5">
+              기억해유 시작하기
+            </Pill>
+            <StoreLink from="seo_guide" />
+          </div>
         </section>
+        {g.related ? (
+          <Link href={g.related.href} className="card relative mx-4 mt-4 flex flex-col gap-1 px-5 py-4 active:bg-violet-pale">
+            <span className="text-[15px] font-extrabold leading-[1.35] tracking-[-0.03em]">{g.related.title}</span>
+            <span className="text-[13.5px] font-medium leading-[1.55] text-muted">{g.related.text}</span>
+          </Link>
+        ) : null}
         <nav aria-label="다른 선물 가이드" className="flex flex-col gap-3 px-4 pt-9">
           <h2 className="ml-1 text-[17px] tracking-[-0.035em]">다른 선물 가이드</h2>
           <div className="flex flex-wrap gap-2">

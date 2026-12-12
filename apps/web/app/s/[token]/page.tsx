@@ -4,6 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AppTabBar } from "@/components/AppTabBar";
 import { ClaimShare, type ClaimPerson } from "@/components/ClaimShare";
+import { LinkGone } from "@/components/LinkGone";
 import { TopBar, Wordmark } from "@/components/chrome";
 import { Mascot } from "@/components/Mascot";
 import { aiConfigured } from "@/lib/ai";
@@ -35,26 +36,23 @@ export default async function ReceiveSharePage({ params }: { params: Promise<{ t
   const ua = (await headers()).get("user-agent") ?? "";
   const inApp = /ReadmeApp/.test(ua);
 
-  // 링크 안내 화면: 단추가 있으면(로그인 전 도착 안내) 보라 카드, 없으면(없는·지난 링크) 흰 카드에 글만
-  const message = (text: string, extra?: React.ReactNode) => (
+  // 로그인 전 도착 안내(앱에서 열기·앱 받기·로그인 단추가 있는 보라 카드)
+  const message = (text: string, extra: React.ReactNode) => (
     <main className="screen">
       <div className="flex min-h-12 items-center px-5">
         <Wordmark size={24} locale={locale} />
       </div>
-      {extra ? (
-        <VioletCard className="mx-4 mt-6" mascot={<Mascot pose={9} size={92} />} mascotClassName="right-4 top-5" bubble={false}>
-          <h1 className="max-w-[220px] text-balance pb-6 pt-14 text-[26px] font-extrabold leading-[1.25] tracking-[-0.045em] text-white">{text}</h1>
-          {extra}
-        </VioletCard>
-      ) : (
-        <section className="card relative mx-4 mt-6 px-6 py-7">
-          <h1 className="text-[19px] font-bold leading-[1.45] tracking-[-0.03em]">{text}</h1>
-        </section>
-      )}
+      <VioletCard className="mx-4 mt-6" mascot={<Mascot pose={9} size={92} />} mascotClassName="right-4 top-5" bubble={false}>
+        <h1 className="max-w-[220px] text-balance pb-6 pt-14 text-[26px] font-extrabold leading-[1.25] tracking-[-0.045em] text-white">{text}</h1>
+        {extra}
+      </VioletCard>
     </main>
   );
 
-  if (view.state !== "ok") return message(t(view.state === "expired" ? "accept.expired" : view.state === "full" ? "share.in.full" : "accept.notFound"));
+  // 없는·지난 링크: 캐릭터 + 짧은 제목 + 갈 곳 하나(로그인 전이면 시작 화면, 로그인했으면 홈)
+  if (view.state !== "ok") {
+    return <LinkGone locale={locale} title={t(view.state === "expired" ? "accept.expired" : view.state === "full" ? "share.in.full" : "accept.notFound")} href={session ? "/home" : "/"} label={t("error.home")} />;
+  }
 
   // 로그인 전: 앱에서 열기·앱 받기·로그인(받은 내용은 로그인한 뒤에야 보인다)
   if (!session || !session.profile.onboardedAt) {

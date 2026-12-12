@@ -183,6 +183,8 @@ test("사람들 목록: 즐겨찾기 줄·찾은 사람 줄에서도 되고, 선
   await rowLink(page, "다라").click();
   await page.getByRole("button", { name: "즐겨찾기", exact: true }).click();
   await expect(page.getByRole("button", { name: "즐겨찾기", exact: true })).toHaveAttribute("aria-pressed", "true");
+  // 하트는 먼저 칠해지고 저장은 뒤에서 끝난다(저장 중엔 눌리지 않음): 저장이 끝난 뒤에 옮겨 가야 목록에 즐겨찾기로 보인다
+  await expect(page.getByRole("button", { name: "즐겨찾기", exact: true })).toBeEnabled();
   await page.goto("/people");
   await page.waitForLoadState("networkidle"); // 화면이 살아난 뒤에 꾹 누른다
 

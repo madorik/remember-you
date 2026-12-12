@@ -77,7 +77,7 @@ test.describe("아이폰 브라우저", () => {
     // 로그아웃하면 시작 화면
     await page.getByRole("button", { name: "로그아웃" }).click();
     await expect(page).toHaveURL(/\/$/);
-    await expect(page.getByRole("heading", { name: /사랑하는 사람들의/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /소울메이트 컨닝페이퍼/ })).toBeVisible();
     // 로그인 전에 /app을 열면 시작 화면(로그인하고 오면 다시 여기)
     await page.goto("/app");
     await expect(page).toHaveURL(/\/\?next=%2Fapp$/);

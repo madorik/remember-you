@@ -7,6 +7,7 @@ import { ogMetadata, requestPreview } from "@/lib/og";
 import { submitAnswer, submitQuestionAnswer } from "@/app/actions/request";
 import { AnswerForm } from "@/components/AnswerForm";
 import { AnswerQuestion } from "@/components/AnswerQuestion";
+import { LinkGone } from "@/components/LinkGone";
 
 /** 주소 조각을 풀어 토큰으로. 깨진 %가 있으면 있는 그대로(없는 링크로 처리된다) */
 function tokenOf(raw: string): string {
@@ -83,14 +84,5 @@ export default async function AnswerPage({ params }: { params: Promise<{ token: 
 
   // 닫힌 링크: 누가 보낸 링크인지 알려 주고 그 사람에게 다시 보내 달라고 하게(이름이 없으면 예전 문구). 설치 없이 답하는 중 표시는 답할 수 있을 때만
   const key = row.state === "expired" ? (named ? "accept.expiredFrom" : "accept.expired") : row.state === "canceled" ? (named ? "accept.canceledFrom" : "accept.canceled") : row.state === "used" ? (named ? "accept.usedFrom" : "accept.used") : "accept.notFound";
-  return (
-    <main className="screen">
-      <div className="flex min-h-12 items-center px-5">
-        <Wordmark size={24} locale={locale} />
-      </div>
-      <section className="card relative mx-4 mt-6 px-5 py-5">
-        <p className="text-[17px] font-bold leading-[1.5] tracking-[-0.03em]">{t(key, { from: named })}</p>
-      </section>
-    </main>
-  );
+  return <LinkGone locale={locale} title={t(key, { from: named })} href={session ? "/home" : "/"} label={t("error.home")} />;
 }

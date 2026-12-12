@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Faq } from "@/lib/faq";
 
 /**
@@ -21,7 +22,12 @@ export function FaqList({ id, title, items, lang }: { id: string; title: string;
                 </svg>
               </span>
             </summary>
-            <p className="pb-4 text-[14px] font-medium leading-[1.65] text-muted">{f.a}</p>
+            <p className={`text-[14px] font-medium leading-[1.65] text-muted ${f.link ? "pb-2" : "pb-4"}`}>{f.a}</p>
+            {f.link ? (
+              <Link href={f.link.href} className="mb-4 inline-flex min-h-9 items-center rounded-full bg-violet-soft px-3.5 text-[13px] font-bold text-violet-ink">
+                {f.link.label}
+              </Link>
+            ) : null}
           </details>
         ))}
       </div>

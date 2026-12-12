@@ -33,7 +33,8 @@ export function AnswerDone({
     <div className="flex flex-1 flex-col">
       <VioletCard className="mx-4 mt-3" bubble={false} mascot={<Mascot pose={4} size={104} />} mascotClassName="right-[6px] top-[8px]">
         <h1 className="mt-1 max-w-[176px] text-[26px] font-extrabold leading-[1.25] tracking-[-0.045em] text-white">{title}</h1>
-        <p className="mt-3 max-w-[210px] text-[15px] font-medium leading-[1.5] text-white/90">{body}</p>
+        {/* 달(연보라 동그라미)이 카드 오른쪽 끝에서 154px 안쪽부터라(폭 358이면 x 204) 제목과 같은 폭(176)에서 줄을 바꾼다. 좁은 화면에서는 그만큼 더 좁게 */}
+        <p className="mt-3 max-w-[min(176px,calc(100%-142px))] text-balance text-[15px] font-medium leading-[1.5] text-white/90">{body}</p>
       </VioletCard>
 
       {shown.length ? (

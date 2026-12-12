@@ -9,7 +9,7 @@ import { GIFT_CATALOG, PRICE_BANDS, type CatalogGift, type PriceBand } from "./g
  * 가이드 글이나 gift-catalog를 고치면 UPDATED를 그날로 바꾼다(바꾸지 않으면 검색에 오래된 글로 보인다)
  */
 export const GUIDES_PUBLISHED = "2026-11-16";
-export const GUIDES_UPDATED = "2026-11-21";
+export const GUIDES_UPDATED = "2026-12-12";
 
 /** 2026-11-21 → 2026년 11월 21일 */
 export function koDate(ymd: string): string {
@@ -18,6 +18,14 @@ export function koDate(ymd: string): string {
 }
 
 export const BAND_NAME: Record<PriceBand, string> = { "1": "1만원대", "3": "3만원대", "5": "5만원대", "10": "10만원 이상" };
+
+/** 받침 없는 글자나 ㄹ 받침 뒤는 '로', 그 밖의 받침 뒤는 '으로'(1만원대+로, 10만원 이상+으로). 한글이 아니면(숫자·영문 끝) '로' */
+export function roParticle(word: string): "로" | "으로" {
+  const last = word.trim().charCodeAt(word.trim().length - 1);
+  if (last < 0xac00 || last > 0xd7a3) return "로";
+  const jong = (last - 0xac00) % 28;
+  return jong === 0 || jong === 8 ? "로" : "으로";
+}
 
 export interface Guide {
   slug: string;
@@ -34,6 +42,8 @@ export interface Guide {
   ages?: [number, number];
   bands?: PriceBand[];
   faq: { q: string; a: string }[];
+  /** 가이드 아래에 걸어 줄 다른 안쪽 글(예: 부모님 → 음력 생일 가이드) */
+  related?: { href: string; title: string; text: string };
 }
 
 export const GUIDES: Guide[] = [
@@ -43,11 +53,12 @@ export const GUIDES: Guide[] = [
     title: "부모님 선물 추천, 가격대별로 골랐어요",
     description: "부모님 생신·어버이날·환갑·칠순 선물을 1만원대부터 10만원 이상까지. 건강식품, 안마·찜질 효도 선물, 등산·파크골프 취미 선물.",
     answer:
-      "부모님이 가장 받고 싶어 하는 선물은 용돈, 의류, 여행, 건강식품 순이에요(2026 어버이날 설문). 그래서 용돈 박스와 홍삼·관절 영양제 같은 건강식품, 안마 쿠션·족욕기 같은 효도 선물, 등산·파크골프처럼 즐기시는 취미에 맞춘 선물이 무난해요.",
+      "부모님이 가장 받고 싶어 하는 선물은 용돈, 의류, 여행, 건강식품 순이에요(롯데멤버스 '라임' 설문, 2026년 5월 보도). 그래서 용돈 박스와 홍삼·관절 영양제 같은 건강식품, 안마 쿠션·족욕기 같은 효도 선물, 등산·파크골프처럼 즐기시는 취미에 맞춘 선물이 무난해요.",
     tags: ["부모님", "효도", "건강", "영양제", "홍삼", "안마", "마사지", "파크골프", "등산", "걷기", "용돈", "보양"],
     ages: [60, 70],
+    related: { href: "/lunar-birthday", title: "부모님 생신이 음력이라면, 양력으로 며칠일까요?", text: "2027년 음력 생일 양력 변환표와 음력 생일 알림 받는 법" },
     faq: [
-      { q: "부모님이 가장 받고 싶어 하는 선물은 무엇인가요?", a: "설문에서는 용돈(70.8%), 의류(25.1%), 여행상품(24.3%), 건강식품(22.1%) 순이었어요. 용돈에 재미를 더한 용돈 박스도 인기예요." },
+      { q: "부모님이 가장 받고 싶어 하는 선물은 무엇인가요?", a: "롯데멤버스 '라임(Lime)'이 전국 20~60대 2,000명에게 물은 설문(복수 응답, 2026년 5월 이투데이 브라보 마이 라이프 보도)에서 '부모님이 받고 싶은 선물'은 용돈 70.8%, 의류 25.1%, 여행상품 24.3%, 건강식품 22.1% 순이었어요. 용돈에 재미를 더한 용돈 박스도 인기예요." },
       { q: "칠순·환갑 선물로는 무엇이 좋을까요?", a: "오래 쓰시는 효도 선물(안마의자, 온수매트, 종아리 마사지기)이나 홍삼정·흑염소 진액 같은 보양 건강식품을 많이 골라요. 가족이 함께 준비하면 10만원 이상 선물도 부담이 덜해요." },
     ],
   },
@@ -158,7 +169,7 @@ export function guidePicks(g: Guide, catalog: CatalogGift[] = GIFT_CATALOG): { b
 /** 가격대마다 묻고 답하기(AI 답변용): "부모님 선물 5만원대로는 무엇이 좋을까요?" */
 export function bandFaq(g: Guide, picks: { band: PriceBand; items: CatalogGift[] }[]): { q: string; a: string }[] {
   return picks.map(({ band, items }) => ({
-    q: `${g.who} 선물 ${BAND_NAME[band]}로는 무엇이 좋을까요?`,
-    a: `${items.map((x) => x.q).join(", ")} 같은 선물이 있어요. 쿠팡 랭킹 위쪽 상품 중에서 ${BAND_NAME[band]}에 드는 것으로 골랐어요.`,
+    q: `${g.who} 선물 ${BAND_NAME[band]}${roParticle(BAND_NAME[band])}는 무엇이 좋을까요?`,
+    a: `${items.map((x) => x.q).join(", ")} 같은 선물이 있어요. 쿠팡 랭킹 위쪽 상품 중에서 가격이 ${BAND_NAME[band]}인 것으로 골랐어요.`,
   }));
 }

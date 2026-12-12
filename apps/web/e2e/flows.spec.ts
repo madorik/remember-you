@@ -71,7 +71,7 @@ async function makeLink(page: import("@playwright/test").Page) {
 
 test("가입하고 온보딩을 마치면 홈과 내 리드미가 보인다(음력 생일)", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: /사랑하는 사람들의/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /소울메이트 컨닝페이퍼/ })).toBeVisible();
   await shot(page, "01-start");
   await signIn(page);
   await onboard(page, { name: "지수", allergy: "새우", dislike: "오이", lunar: { month: 10, day: 12 } });
@@ -777,7 +777,7 @@ test("설정: 앱 공유하기는 다운로드 QR과 보내기·링크 복사를
   expect(scrape.status()).toBe(200);
   const preview = await scrape.text();
   expect(preview).toMatch(/<meta property="og:title" content="기억해유">/);
-  expect(preview).toMatch(/<meta property="og:image" content="[^"]+\/og-v2\.png">/);
+  expect(preview).toMatch(/<meta property="og:image" content="[^"]+\/og-v3\.png">/);
   expect(preview).toMatch(/<meta property="og:url" content="[^"]+\/get\?from=share">/);
   // 닫으면 설정 화면으로 돌아온다
   await sheet.getByRole("button", { name: "닫기" }).click();
@@ -797,7 +797,7 @@ test("계정 삭제: 내 리드미는 지워지고, 나에게 물어본 사람�
   await doyun.goto("/privacy");
   await doyun.getByRole("button", { name: "계정 삭제" }).click();
   await doyun.getByRole("button", { name: "모두 지우기" }).click();
-  await expect(doyun.getByRole("heading", { name: /사랑하는 사람들의/ })).toBeVisible();
+  await expect(doyun.getByRole("heading", { name: /소울메이트 컨닝페이퍼/ })).toBeVisible();
 
   const jisu = await as(browser, "jisu");
   await jisu.goto("/people");

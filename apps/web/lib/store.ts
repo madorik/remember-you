@@ -4,8 +4,11 @@
 
 export const ANDROID_APP_ID = "kr.readme.app";
 
+/** App Store 앱 ID(스마트 앱 배너 메타 apple-itunes-app, 앱 화면 주소가 쓴다) */
+export const APP_STORE_ID = "6834970170";
+
 /** App Store 앱 화면(2026-11-20 1.0.1 출시). 앱 공유하기(from=share)가 쓴다 */
-export const APP_STORE_URL = "https://apps.apple.com/kr/app/id6834970170";
+export const APP_STORE_URL = `https://apps.apple.com/kr/app/id${APP_STORE_ID}`;
 
 /** Play 스토어 앱 화면. referrer의 utm은 Play 콘솔 유입 보고에 잡힌다 */
 export function playUrl(source: string): string {

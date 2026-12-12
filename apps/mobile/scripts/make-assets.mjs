@@ -230,7 +230,7 @@ const feature = page(featureInner, 1024, 500, { bg: CREAM, fonts: true });
 // Play 대표 이미지(store/feature-1024x500*.png)는 2026-11-29부터 ~/Desktop/readme-promo/play-2026-11-29(feature.html·render-feature.mjs)에서 만든다. 덮어쓰지 않게 옛 로고판은 다른 이름으로
 await render(feature, 1024, 500, `${store}/feature-wordmark-1024x500.png`, { transparent: false });
 
-// ── 링크 미리보기 1200×630(카카오톡·문자·메신저): 위 그래픽 장면을 1200 너비에 맞춰 키우고 세로로 가운데. 웹 public/og-v2.png(카카오톡이 같은 주소의 그림을 오래 기억해서 그림을 바꿀 때는 이름을 og-v3으로 올린다, apps/web/lib/og.ts) ──
+// ── 링크 미리보기 1200×630(카카오톡·문자·메신저): 위 그래픽 장면을 1200 너비에 맞춰 키우고 세로로 가운데. 웹 public/og-v2.png(옛 크림·망고 디자인. 2026-12-12부터 링크 미리보기는 새 디자인의 og-v3.png를 쓰고 scripts/make-og.mjs가 만든다. 이 파일은 이미 만들어진 미리보기가 가져갈 수 있어 남겨 둔다) ──
 const og = page(
   `<div style="width:1200px;height:630px;display:flex;align-items:center;justify-content:center;background:${CREAM}"><div style="width:1024px;height:500px;flex-shrink:0;transform:scale(${1200 / 1024})">${featureInner}</div></div>`,
   1200,

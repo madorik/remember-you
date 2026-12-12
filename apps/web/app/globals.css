@@ -11,9 +11,9 @@
   --color-card: #ffffff;
   --color-ink: #25233a;
   --color-ink-2: #4a4663;
-  /* 보조 글자(바탕 4.7:1, 흰 카드 5.2:1) → 더 옅은 보조(큰 글·아이콘 용, 3.5:1) → 가장 옅은(장식·빈 자리) */
+  /* 보조 글자(바탕 4.7:1, 흰 카드 5.2:1) → 한 단계 옅은 보조(바탕 4.58:1, 흰 카드 5.03:1. 작은 글도 기준 4.5:1을 넘게 2026-12-12에 #8a86a3에서 어둡게 했다. 연보라 칩(#eeebff) 위는 4.3이라 거기엔 muted) → 가장 옅은(글자에 쓰지 않는 장식·빈 자리) */
   --color-muted: #6e6a86;
-  --color-subtle: #8a86a3;
+  --color-subtle: #706c86;
   --color-faint: #a5a1ba;
   /* 보라(주색)와 연보라 바탕들 */
   --color-violet: #5b4bd6;
@@ -582,6 +582,19 @@ nav.app-tabbar {
 .hero-rise {
   animation: hero-rise-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+/* 시작 화면 H1·소개 문장: 투명(opacity 0)에서 시작하지 않고 12px 아래에서 올라오기만 한다.
+   가장 큰 글(H1)이 투명하게 시작하면 화면에 그려진 것으로 쳐 주는 때(LCP)가 애니메이션 끝까지 밀린다 */
+@keyframes hero-slide-in {
+  from {
+    transform: translateY(12px);
+  }
+  to {
+    transform: none;
+  }
+}
+.hero-slide {
+  animation: hero-slide-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
 .login-bob {
   animation: login-bob 4.2s ease-in-out 0.7s infinite;
 }
@@ -598,7 +611,8 @@ nav.app-tabbar {
   .login-shadow,
   .login-blink,
   .login-paper,
-  .hero-rise {
+  .hero-rise,
+  .hero-slide {
     animation: none;
   }
 }

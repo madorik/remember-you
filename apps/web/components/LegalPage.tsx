@@ -14,7 +14,7 @@ export function LegalPage({ path, title, children }: { path: string; title: stri
   return (
     <main className="screen px-4 lg:!max-w-[760px] lg:px-6">
       <div className="flex min-h-12 items-center justify-between px-1">
-        <Link href="/" aria-label="기억해유 처음으로">
+        <Link href="/">
           <Wordmark size={24} />
         </Link>
       </div>

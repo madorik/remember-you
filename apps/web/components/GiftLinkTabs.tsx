@@ -26,13 +26,13 @@ export interface BadgeLabels {
 
 type Item = LinkBand["items"][number];
 
-/** 사진 칸: 흰 바탕에 연보라 안쪽 테두리, 쿠팡 이미지 주소를 그대로(이미지 최적화 서버를 거치지 않게). 사진이 없으면 선물 상자 */
-function Photo({ src, box, img, radius }: { src: string; box: number; img: number; radius: number }) {
+/** 사진 칸: 흰 바탕에 연보라 안쪽 테두리, 쿠팡 이미지 주소를 그대로(이미지 최적화 서버를 거치지 않게). alt는 상품 이름. 사진이 없으면 선물 상자 */
+function Photo({ src, alt, box, img, radius }: { src: string; alt: string; box: number; img: number; radius: number }) {
   return (
-    <span aria-hidden="true" className="grid shrink-0 place-items-center overflow-hidden bg-white shadow-[inset_0_0_0_1.5px_#EEEBFA]" style={{ width: box, height: box, borderRadius: radius }}>
+    <span className="grid shrink-0 place-items-center overflow-hidden bg-white shadow-[inset_0_0_0_1.5px_#EEEBFA]" style={{ width: box, height: box, borderRadius: radius }}>
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={src} alt="" width={img} height={img} loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} className="object-contain" style={{ width: img, height: img }} />
+        <img src={src} alt={alt} width={img} height={img} loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} className="object-contain" style={{ width: img, height: img }} />
       ) : (
         <Icon name="gift" size={26} strokeWidth={1.7} className="text-violet-ink" />
       )}
@@ -101,7 +101,7 @@ export function GiftLinkTabs({ bands, initial, pad = "", label, badges, source, 
   const featured = (it: Item) => (
     <a href={it.url} {...link} onClick={click(it)} className="mt-3 block rounded-[20px] bg-violet-wash p-3.5 active:bg-violet-soft">
       <span className="flex items-center gap-3">
-        <Photo src={it.image} box={96} img={86} radius={18} />
+        <Photo src={it.image} alt={it.name || it.title} box={96} img={86} radius={18} />
         <span className="flex min-w-0 flex-1 flex-col gap-1.5">
           {(it.badge && badges) || it.basis?.length ? (
             <span className="flex flex-wrap items-center gap-1.5">
@@ -123,7 +123,7 @@ export function GiftLinkTabs({ bands, initial, pad = "", label, badges, source, 
   /** 나머지: 사진 · 이름 + 근거 · 까닭(없으면 상품명) 줄 */
   const row = (it: Item, last: boolean) => (
     <a href={it.url} {...link} onClick={click(it)} className={`flex gap-3 py-3 active:bg-violet-pale ${last ? "" : "border-b border-line"}`}>
-      <Photo src={it.image} box={60} img={50} radius={16} />
+      <Photo src={it.image} alt={it.name || it.title} box={60} img={50} radius={16} />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
         <span className="flex items-start gap-1.5">
           <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
@@ -140,7 +140,8 @@ export function GiftLinkTabs({ bands, initial, pad = "", label, badges, source, 
   const items = cur.items;
   const body = (
     <>
-      <div role="tablist" aria-label={label} className={`flex gap-1.5 overflow-x-auto pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${paper ? "px-3.5 pb-1" : "-mr-4 pr-4 pb-0.5"}`}>
+      {/* 가격대 칩 넷은 한 줄에 다 들어온다(칸이 남으면 고르게 나눠 가진다). 390보다 좁은 화면(360·375)에서는 글자(13)·안쪽 여백을 한 단계 줄이고, 그래도 넘치면 옆으로 밀린다 */}
+      <div role="tablist" aria-label={label} className={`flex gap-1 overflow-x-auto pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${paper ? "px-3.5 pb-1" : "-mr-2 pb-0.5"}`}>
         {bands.map((b, i) => {
           const on = i === index;
           return (
@@ -153,7 +154,7 @@ export function GiftLinkTabs({ bands, initial, pad = "", label, badges, source, 
               role="tab"
               aria-selected={on}
               onClick={() => go(i)}
-              className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-full text-[13.5px] font-bold ${on ? "bg-violet pl-2.5 pr-[13px] text-white" : "bg-violet-pale px-[13px] text-violet-ink"}`}
+              className={`inline-flex h-9 flex-auto shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full text-[13.5px] font-bold max-[390px]:gap-[3px] max-[390px]:text-[13px] ${on ? "bg-violet pl-1.5 pr-2 text-white max-[390px]:pl-1 max-[390px]:pr-1.5" : "bg-violet-pale px-2 text-violet-ink max-[390px]:px-1.5"}`}
             >
               {on ? <CheckGlyph size={14} /> : null}
               {b.label}

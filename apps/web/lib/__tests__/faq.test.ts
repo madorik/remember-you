@@ -14,9 +14,27 @@ test("시작 화면 질문: 빈 칸이 없고 질문이 겹치지 않는다", ()
   }
 });
 
-test("시작 화면 질문에는 아직 공개 전인 안드로이드 앱을 적지 않는다", () => {
+test("시작 화면 질문: 안드로이드 앱은 '준비 중'까지만(Play 공개 전), 스토어 주소·'웹에서 쓴다'는 말은 없다", () => {
+  const where = START_FAQ.find((f) => f.q === "어디서 쓸 수 있나요?")!.a;
+  assert.match(where, /iPhone 앱/);
+  assert.match(where, /안드로이드 앱은 준비 중/);
   const all = START_FAQ.map((f) => f.a).join(" ");
-  assert.doesNotMatch(all, /안드로이드|Android|Google Play|구글 플레이/i);
+  assert.doesNotMatch(all, /Google Play|구글 플레이|웹 브라우저에서 쓸/i);
+  // 안드로이드를 말하는 곳은 그 한 곳뿐
+  assert.equal(START_FAQ.filter((f) => /안드로이드|Android/i.test(f.a)).length, 1);
+});
+
+test("시작 화면 질문: 낡은 사실(앱 잠금·Face ID·언어 바꾸기)이 없고 브랜드는 '기억해유 앱'으로 쓴다", () => {
+  const all = START_FAQ.map((f) => `${f.q} ${f.a}`).join(" ");
+  assert.doesNotMatch(all, /앱 잠금|Face ID|언어를? 바꿀|English|영어/);
+  assert.match(START_FAQ[0]!.a, /^기억해유 앱은/);
+});
+
+test("시작 화면 질문: 핵심 키워드(생일·기념일 알림, 음력 생일, 취향·선물 기록, 가격대별 선물 추천, 물어보기, 무료·쿠팡 파트너스)를 다 다룬다", () => {
+  const text = START_FAQ.map((f) => `${f.q} ${f.a}`).join(" ");
+  for (const word of ["생일·기념일 알림", "음력 생일", "취향", "선물", "가격대", "물어보기", "쿠팡 파트너스", "무료"]) assert.ok(text.includes(word), word);
+  // 음력 생일 가이드로 이어지는 링크
+  assert.equal(START_FAQ.find((f) => f.link?.href === "/lunar-birthday") !== undefined, true);
 });
 
 test("수정일은 날짜 모양이고 처음 낸 날보다 앞서지 않는다", () => {

@@ -1,0 +1,90 @@
+<!doctype html>
+<!-- 링크 미리보기 그림(public/og-v3.png, 1200×630)의 원본. 새 디자인(라벤더 바탕·보라·Pretendard·기억해U 로고). scripts/make-og.mjs가 그린다(직접 열면 글꼴·그림 주소가 안 맞는다) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/wordmark.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 630px; overflow: hidden; }
+  body {
+    position: relative;
+    background: #F5F3FE;
+    color: #25233A;
+    font-family: "Pretendard", "Apple SD Gothic Neo", system-ui, sans-serif;
+    letter-spacing: -0.03em;
+    word-break: keep-all;
+    -webkit-font-smoothing: antialiased;
+  }
+  .moon { position: absolute; right: -70px; top: -90px; width: 520px; height: 520px; border-radius: 50%; background: #E6E1FC; }
+  .moon2 { position: absolute; right: 250px; bottom: -150px; width: 300px; height: 300px; border-radius: 50%; background: #ECE8FD; }
+  .left { position: absolute; left: 84px; top: 0; bottom: 0; width: 650px; display: flex; flex-direction: column; justify-content: center; }
+  .wordmark { font-family: "Wordmark Hand", sans-serif; font-weight: 400; letter-spacing: -0.01em; -webkit-text-stroke: 1.4px currentColor; display: inline-flex; align-items: center; font-size: 172px; line-height: 1; color: #25233A; margin-left: -6px; }
+  .wordmark svg { position: relative; width: 0.78em; height: 1.03em; margin-left: 0.06em; top: -0.11em; }
+  .tag { margin-top: 30px; font-size: 62px; font-weight: 800; line-height: 1.15; letter-spacing: -0.05em; }
+  .tag span { background-image: linear-gradient(transparent 55%, #E2DCFF 55%, #E2DCFF 92%, transparent 92%); padding: 0 6px; margin-left: -6px; }
+  .sub { margin-top: 20px; font-size: 31px; font-weight: 600; color: #5C5878; letter-spacing: -0.035em; }
+  .pill { margin-top: 38px; align-self: flex-start; display: inline-flex; align-items: center; height: 54px; padding: 0 26px; border-radius: 27px; background: #5B4BD6; color: #fff; font-size: 25px; font-weight: 700; letter-spacing: -0.03em; box-shadow: 0 10px 24px rgba(91, 75, 214, 0.28); }
+
+  /* 오른쪽: 스프링 노트 + 하트 든 캐릭터 */
+  .note-wrap { position: absolute; left: 770px; top: 150px; width: 372px; transform: rotate(2deg); }
+  .note { position: relative; z-index: 1; background: #fff; border-radius: 30px; box-shadow: 0 22px 50px rgba(76, 62, 180, 0.18); padding: 30px 26px 14px 52px; overflow: hidden; }
+  .note::before { content: ""; position: absolute; left: 34px; top: 0; bottom: 0; width: 2px; background: #F4CCD9; }
+  .ring { position: absolute; z-index: 3; left: -19px; width: 42px; height: 14px; border-radius: 8px; background: linear-gradient(#FFFFFF, #E2DCFA); box-shadow: inset 0 0 0 2px #ADA2EA, 0 2px 4px rgba(76, 62, 180, 0.14); }
+  .note h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.04em; padding-bottom: 14px; border-bottom: 2px dashed #DDD7F7; }
+  .row { display: flex; align-items: center; gap: 15px; padding: 15px 0; border-top: 2px solid #ECE8FB; }
+  .row:first-of-type { border-top: 0; }
+  .face { width: 52px; height: 52px; border-radius: 50%; flex: none; position: relative; }
+  .face i { position: absolute; top: 22px; width: 5px; height: 5px; border-radius: 50%; background: #25233A; }
+  .face i:nth-child(1) { left: 17px; } .face i:nth-child(2) { right: 17px; }
+  .face b { position: absolute; left: 20px; top: 31px; width: 12px; height: 6px; border-bottom: 2.5px solid #25233A; border-radius: 0 0 8px 8px; }
+  .who { font-size: 16px; font-weight: 600; color: #6E6A86; line-height: 1; }
+  .what { margin-top: 6px; font-size: 22px; font-weight: 700; line-height: 1.15; }
+  .chip { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 14px; font-size: 19px; font-weight: 700; }
+  .chip.red { background: #FFE6EE; color: #C42D52; }
+  .chip.violet { background: #EEEBFF; color: #4A3BC2; }
+  /* 스프라이트 4번(큰 하트) 칸: apps/web/components/Mascot.tsx의 BOX[4] = x 32·y 37·w 182·h 156, 칸 247×199, 4열. 높이 134px이면 배율 0.859 */
+  .mascot { position: absolute; z-index: 4; width: 156px; height: 134px; right: -30px; top: -84px; background: url(/char-sprite-v1.webp) no-repeat; background-size: 848.7px 512.8px; background-position: -664px -31.8px; transform: rotate(-3deg); }
+</style>
+</head>
+<body>
+  <div class="moon"></div>
+  <div class="moon2"></div>
+
+  <div class="left">
+    <div class="wordmark" role="img" aria-label="기억해유">
+      <span>기억해</span>
+      <svg viewBox="0 0 26 34" aria-hidden="true">
+        <circle cx="4.4" cy="3.6" r="2.4" fill="currentColor" />
+        <circle cx="22.3" cy="3.6" r="2.4" fill="currentColor" />
+        <path d="M4.2 10.6 C3.8 18.5 4.3 24 6.6 27.6 C8.6 30.6 11 31.8 13.4 31.8 C15.8 31.8 18.2 30.6 20.2 27.6 C22.5 24 22.9 18.5 22.5 10.2" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" />
+      </svg>
+    </div>
+    <div class="tag"><span>소울메이트 컨닝페이퍼</span></div>
+    <div class="sub">생일·기념일 알림 · 음력 생일 · 선물 기록</div>
+    <div class="pill">기억해유 앱 · iPhone · 무료</div>
+  </div>
+
+  <div class="note-wrap">
+    <div class="note">
+      <h3>꼭 기억할 것</h3>
+      <div class="row">
+        <div class="face" style="background:#FFD9E2"><i></i><i></i><b></b></div>
+        <div><div class="who">엄마</div><div class="what">장미꽃을 좋아해</div></div>
+      </div>
+      <div class="row">
+        <div class="face" style="background:#C9E9F8"><i></i><i></i><b></b></div>
+        <div><div class="who">친구</div><div class="what"><span class="chip red">땅콩 알레르기</span></div></div>
+      </div>
+      <div class="row">
+        <div class="face" style="background:#D5F0DC"><i></i><i></i><b></b></div>
+        <div><div class="who">아빠 · 음력 3월 12일</div><div class="what"><span class="chip violet">올해는 양력 4월 18일</span></div></div>
+      </div>
+    </div>
+    <span class="ring" style="top:34px"></span><span class="ring" style="top:62px"></span><span class="ring" style="top:90px"></span>
+    <span class="ring" style="bottom:34px"></span><span class="ring" style="bottom:62px"></span><span class="ring" style="bottom:90px"></span>
+    <div class="mascot"></div>
+  </div>
+</body>
+</html>

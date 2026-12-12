@@ -81,7 +81,8 @@ export function useDialog(onClose: () => void) {
 
 /**
  * 아래에서 올라오는 시트(새 디자인: 흰 바탕, 위 모서리 28, 위에 작은 손잡이). 바깥을 누르거나 Esc면 닫힌다.
- * 아래 버튼 줄(footer)은 휴대폰 아래 막대 위로 띄운다(--pb), 키보드가 뜨면 그 위로(--kb).
+ * 어두운 뒷막과 시트는 화면 맨 아래·맨 위까지 덮는다: 상태바·아래 막대를 가리는 띠(.bar-mask-top/-bottom, z 60)보다 위(z 61)에 둬서 시트 아래로 밝은 띠가 남지 않게 한다(토스트는 70 이상이라 그대로 위).
+ * 안쪽 내용은 아래 막대 높이(--sab)만큼 비운다: 아래 버튼 줄(footer)은 막대 위로 띄우고(--pb), footer가 없으면 스크롤 칸 끝에 그만큼 비운다. 키보드가 뜨면 그 위로(--kb).
  * 키보드가 뜨면 그만큼 시트 높이도 줄여(max-h) 제목·닫기·첫 칸이 화면 밖으로 밀리지 않고, 안쪽은 스크롤된다
  */
 export function Sheet({
@@ -113,7 +114,7 @@ export function Sheet({
   const dialog = useDialog(onClose);
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col justify-end bg-[rgba(37,35,58,0.36)]"
+      className="fixed inset-0 z-[61] flex flex-col justify-end bg-[rgba(37,35,58,0.36)]"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -138,7 +139,7 @@ export function Sheet({
             <Icon name="close" size={20} />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{children}</div>
+        <div className={`min-h-0 flex-1 overflow-y-auto overscroll-contain ${footer ? "" : "pb-[var(--sab)] [:root[data-kb]_&]:pb-0"}`}>{children}</div>
         {footer ? (
           <div className="sheet-foot flex shrink-0 flex-col gap-1 px-6 pt-3">
             {footer}

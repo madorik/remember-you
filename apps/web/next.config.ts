@@ -17,7 +17,7 @@ const nextConfig: NextConfig = {
   experimental: { staleTimes: { static: 60 }, turbopackChunking: { minChunkSize: 20000 }, serverActions: { bodySizeLimit: "4mb" } },
   async headers() {
     // 기억해유는 개인 정보 화면이라 다른 사이트 안에 넣지 못하게 하고, 검색에도 안 나오게 한다.
-    // 검색에 열어 두는 곳: 시작 화면·선물 가이드(/gifts)·약관류·robots·sitemap·llms.txt(가족에게 보낸 카드 /g·통계 /admin은 닫는다)
+    // 검색에 열어 두는 곳: 시작 화면·선물 가이드(/gifts)·음력 생일 가이드(/lunar-birthday)·약관류·robots·sitemap·llms.txt(가족에게 보낸 카드 /g·통계 /admin은 닫는다)
     const base = [
       { key: "X-Frame-Options", value: "DENY" },
       { key: "X-Content-Type-Options", value: "nosniff" },
@@ -26,7 +26,7 @@ const nextConfig: NextConfig = {
     ];
     return [
       { source: "/:path*", headers: base },
-      { source: "/((?!$|gifts|terms|privacy-policy|support$|robots\\.txt|sitemap\\.xml|llms\\.txt).*)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: "/((?!$|gifts|lunar-birthday|terms|privacy-policy|support$|robots\\.txt|sitemap\\.xml|llms\\.txt).*)", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       // 웹 푸시 서비스 워커는 바뀌면 바로 새로 받게(캐시하지 않는다)
       { source: "/sw.js", headers: [{ key: "Cache-Control", value: "no-cache, no-store, must-revalidate" }] },
       // 폰트 조각은 파일 이름이 안 바뀌면 내용도 안 바뀐다(바꿀 땐 scripts/fetch-fonts.mjs가 통째로 다시 만든다)

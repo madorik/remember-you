@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
 import { SUPPORT_EMAIL } from "@/lib/legal";
+import { pageMetadata } from "@/lib/og";
 
-export const metadata: Metadata = { title: "계정 삭제" };
+export const metadata: Metadata = pageMetadata({
+  title: "계정 삭제 안내",
+  description: "기억해유 앱 계정과 기록을 지우는 방법: 앱에서 지우기, 앱 없이 요청하기, 일부만 지우기, 지워지는 것과 남는 것을 안내해요.",
+  path: "/delete-account",
+});
 
 // Google Play '계정 삭제 URL'로 등록하는 페이지: 앱 안에서 지우는 법, 앱 없이 요청하는 법, 일부만 지우는 법(#partial, 데이터 삭제 URL), 지워지는 것과 남는 것
 export default function DeleteAccount() {

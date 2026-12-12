@@ -3,8 +3,13 @@ import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
 import { demoEnabled } from "@/lib/demo-core";
 import { SUPPORT_EMAIL } from "@/lib/legal";
+import { pageMetadata } from "@/lib/og";
 
-export const metadata: Metadata = { title: "고객 지원" };
+export const metadata: Metadata = pageMetadata({
+  title: "고객 지원",
+  description: "기억해유 앱 문의처(이메일)와 자주 묻는 것: 로그인, 생일·기념일 알림 설정, 내 정보 내려받기와 계정 삭제를 안내해요.",
+  path: "/support",
+});
 
 // App Store '지원 URL'로 등록하는 페이지: 문의처와 자주 묻는 것(로그인, 데모, 알림, 내보내기·삭제)
 export default function Support() {

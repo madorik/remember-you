@@ -588,7 +588,7 @@ export function PeopleBoard({
               })}
             </div>
             {searching && !found.length ? notFound : null}
-            {/* 체크는 왼쪽 여백선 위, 줄 어디를 눌러도 고른다. 고른 줄은 연보라 띠 */}
+            {/* 체크는 왼쪽 여백선 오른쪽 안(고리·여백선에 닿지 않게), 얼굴·이름은 그만큼 밀린다. 줄 어디를 눌러도 고른다. 고른 줄은 연보라 띠 */}
             <ul className={`flex flex-col ${found.length ? "" : "hidden"}`}>
               {found.map((r) => {
                 const on = picked.includes(r.contactId);
@@ -599,13 +599,13 @@ export function PeopleBoard({
                       aria-pressed={on}
                       aria-label={labels.pickOne.replace("{name}", r.tag ? `${r.name} ${r.tag}` : r.name)}
                       onClick={() => toggle(r.contactId)}
-                      className={`-ml-6 -mr-4 flex min-h-14 w-[calc(100%+40px)] items-center gap-[11px] pl-6 pr-4 text-left transition-colors ${on ? "bg-violet/[0.07]" : ""}`}
+                      className={`-ml-6 -mr-4 flex min-h-14 w-[calc(100%+40px)] items-center gap-[11px] pl-[54px] pr-4 text-left transition-colors ${on ? "bg-violet/[0.07]" : ""}`}
                     >
                       <RowBody row={r} />
                     </button>
                     <span
                       aria-hidden="true"
-                      className={`pointer-events-none absolute -left-[22px] top-1/2 z-[1] grid h-5 w-5 -translate-y-1/2 place-items-center rounded-md transition-colors ${
+                      className={`pointer-events-none absolute left-0 top-1/2 z-[1] grid h-5 w-5 -translate-y-1/2 place-items-center rounded-md transition-colors ${
                         on ? "bg-violet text-white" : "border-[1.8px] border-edge-strong bg-white"
                       }`}
                     >

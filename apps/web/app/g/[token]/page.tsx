@@ -64,7 +64,8 @@ export default async function GiftCardPage({ params, searchParams }: { params: P
             </span>
           ))}
         </h1>
-        {c.event ? <p className="mt-2.5 text-[13px] font-semibold text-white/85">{c.event}</p> : null}
+        {/* 달(연보라 동그라미) 왼쪽에서 줄을 바꾼다: 달은 카드 오른쪽 끝에서 154px 안쪽부터라(폭 358이면 x 204) 글이 그 안으로 들어가면 흰 글자가 안 보인다. 폭 358에서 176, 좁은 화면에서는 그만큼 더 좁게 */}
+        {c.event ? <p className="mt-2.5 max-w-[min(176px,calc(100%-142px))] text-balance text-[13px] font-semibold leading-[1.45] text-white/85">{c.event}</p> : null}
       </VioletCard>
       <GiftLinkTabs
         look="paper"

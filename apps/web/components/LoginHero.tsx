@@ -85,11 +85,12 @@ export function StartLegal({ className = "justify-center" }: { className?: strin
   );
 }
 
-/** 시작·로그인 화면 제목: *별표* 사이 낱말에 형광펜 */
-export function HeroHeadline({ text, className = "" }: { text: string; className?: string }) {
+/** 시작·로그인 화면 제목: *별표* 사이 낱말에 형광펜. compact는 글이 긴 제목용(31px) */
+export function HeroHeadline({ text, className = "", compact = false }: { text: string; className?: string; compact?: boolean }) {
   const parts = text.split("*");
   return (
-    <h1 className={`hero-rise whitespace-pre-line text-[34px] font-extrabold leading-[1.22] tracking-[-0.045em] ${className}`} style={{ animationDelay: "0.2s" }}>
+    // H1은 투명에서 시작하지 않는다(hero-slide: 위치만 움직임). 투명하게 떠오르면 가장 큰 글이 늦게 그려진 것으로 잡혀 LCP가 느려진다
+    <h1 className={`hero-slide whitespace-pre-line ${compact ? "text-[31px]" : "text-[34px]"} font-extrabold leading-[1.22] tracking-[-0.045em] ${className}`} style={{ animationDelay: "0.2s" }}>
       {parts.map((p, i) =>
         i % 2 === 1 ? (
           <span key={i} className="hl">
