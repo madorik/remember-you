@@ -4,9 +4,13 @@ import type { Locale } from "@readme/core";
 import { useRef, useState } from "react";
 import { prepareDemo } from "@/app/actions/auth";
 import { authClient } from "@/lib/auth-client";
+import { inAppEscape } from "@/lib/inapp";
 import { appSignIn } from "@/lib/native-auth";
+import { signal } from "./beacon";
 import { useT } from "./editors/shared";
 import { useIsNative } from "./native";
+import { copyText } from "./ShareButtons";
+import { Pill } from "./ui";
 
 function GoogleGlyph() {
   return (
@@ -27,12 +31,18 @@ function AppleGlyph() {
   );
 }
 
-/** 구글 · Apple · 데모. 앱에서는 구글·Apple을 시스템 브라우저로. 이미 데모 계정이면 demo={false}(익명 로그인을 다시 하면 실패한다) */
+/**
+ * 구글 · Apple · 데모. 앱에서는 구글·Apple을 시스템 브라우저로. 이미 데모 계정이면 demo={false}(익명 로그인을 다시 하면 실패한다).
+ * 앱 안 브라우저(카카오톡·인스타그램 등)에서는 구글이 로그인을 막으므로 구글 단추를 누르면 로그인을 시작하지 않고 진짜 브라우저로 빠져나간다(lib/inapp.ts).
+ * 누른 뒤에만 움직인다(화면을 열 때 알아서 보내지 않는다)
+ */
 export function AuthButtons({ locale, next, google, apple, demo: showDemo = true }: { locale: Locale; next: string; google: boolean; apple: boolean; demo?: boolean }) {
   const t = useT(locale);
   const native = useIsNative();
   const [busy, setBusy] = useState<null | "google" | "apple" | "demo">(null);
   const [failed, setFailed] = useState(false);
+  // 아이폰의 앱 안 브라우저처럼 빠져나갈 주소가 없을 때, 구글 단추를 누른 뒤에만 나오는 '주소 복사' 줄
+  const [copyRow, setCopyRow] = useState<null | "ask" | "copied">(null);
   const demoForm = useRef<HTMLFormElement>(null);
   const emptyInput = useRef<HTMLInputElement>(null);
 
@@ -50,7 +60,27 @@ export function AuthButtons({ locale, next, google, apple, demo: showDemo = true
     if (r.error) {
       setBusy(null);
       setFailed(true);
+      signal("login_fail", "request");
     }
+  };
+
+  // 단추를 누른 것을 남기고(source = google·apple), 구글은 앱 안 브라우저면 로그인을 시작하지 않고 빠져나간다. 지금 주소(?next 포함) 그대로라 진짜 브라우저에서 이어진다
+  const tap = (provider: "google" | "apple") => {
+    signal("login_tap", provider);
+    if (provider === "google" && !native) {
+      const esc = inAppEscape(navigator.userAgent, window.location.href);
+      if (esc) {
+        signal("inapp_escape", esc.app);
+        if (esc.kind === "redirect") window.location.href = esc.to;
+        else setCopyRow("ask");
+        return;
+      }
+    }
+    void social(provider);
+  };
+
+  const copyHere = async () => {
+    if (await copyText(window.location.href)) setCopyRow("copied");
   };
 
   const demo = async () => {
@@ -73,13 +103,13 @@ export function AuthButtons({ locale, next, google, apple, demo: showDemo = true
   return (
     <div className="flex flex-col items-start gap-2.5">
       {google ? (
-        <button type="button" disabled={!!busy} onClick={() => void social("google")} className={white}>
+        <button type="button" disabled={!!busy} onClick={() => tap("google")} className={white}>
           <GoogleGlyph />
           {t("start.google")}
         </button>
       ) : null}
       {apple ? (
-        <button type="button" disabled={!!busy} onClick={() => void social("apple")} className={white}>
+        <button type="button" disabled={!!busy} onClick={() => tap("apple")} className={white}>
           <AppleGlyph />
           {t("start.apple")}
         </button>
@@ -91,6 +121,14 @@ export function AuthButtons({ locale, next, google, apple, demo: showDemo = true
           </button>
           <span className="pl-1 text-[12.5px] font-medium leading-[1.3] text-subtle">{t("start.demoNote")}</span>
         </>
+      ) : null}
+      {copyRow ? (
+        <div role="status" className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pl-1">
+          <span className="text-[13px] font-semibold leading-[1.35] text-muted">{t("login.openSafari")}</span>
+          <Pill size="sm" tone="soft" onClick={() => void copyHere()}>
+            {copyRow === "copied" ? t("login.copiedShort") : t("common.copyLink")}
+          </Pill>
+        </div>
       ) : null}
       {failed ? (
         <p role="alert" className="pl-1 text-[13px] font-semibold text-red">

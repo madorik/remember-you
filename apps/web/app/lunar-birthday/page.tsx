@@ -26,6 +26,7 @@ import { addDaysTo, WEEKDAY_LONG } from "@/lib/lunar-convert";
 import { publicMetadata } from "@/lib/og";
 import { articleImage, breadcrumbLd, faqLd, publisherLd } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
+import { playPublic } from "@/lib/store";
 
 // 음력 생일 가이드(2026-12-12 소유자가 고른 첫 그로스 페이지): 음력 생일 알림 + 2027년 부모님 음력 생신 양력 변환.
 // 키워드: 음력 생일 알림 / 음력 생일 양력 변환 / 2027 음력 생일. 쿠팡 링크는 없다(그래서 대가성 고지도 없다). 표의 날짜는 모두 앱이 쓰는 음력 변환 코드로 만든다(lib/lunar-guide.ts).
@@ -276,7 +277,7 @@ export default function LunarBirthday() {
               ))}
             </ol>
             <div className="flex flex-wrap items-center gap-2">
-              <StoreLink from="seo_lunar" primary />
+              <StoreLink from="seo_lunar" primary playPublic={playPublic()} />
               <Link href="/gifts/parents" className="inline-flex h-[38px] items-center rounded-full bg-violet-soft px-4 text-[14px] font-bold text-violet-ink">
                 부모님 선물 가이드
               </Link>

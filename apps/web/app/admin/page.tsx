@@ -5,7 +5,7 @@ import { LineChart } from "@/components/admin/LineChart";
 import { Wordmark } from "@/components/chrome";
 import { CATALOG_BY_ID } from "@/lib/gift-catalog";
 import { loadStats, parsePeriod, parseTab, TABS, type CountRow, type FunnelStep, type Kpis, type Tab } from "@/lib/stats";
-import { BROWSER_LABEL, CHANNEL_LABEL, FEATURE_LABEL, pageLabel } from "@/lib/usage";
+import { BROWSER_LABEL, CHANNEL_LABEL, featureLabel, pageLabel } from "@/lib/usage";
 import { adminLogin, adminLogout, isAdmin } from "./auth";
 
 // 우리 통계: 기간(오늘·7일·30일·90일·직접)을 고르면 그 기간과 바로 앞 같은 길이 기간을 견준다.
@@ -403,7 +403,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
         <Section id="features" show={tab === "features"} title="기능별 사용" desc="서버에서 기능이 실제로 끝났을 때 남긴 기록. 사람 = 그 기능을 한 번이라도 쓴 사람(로그인 전은 기기).">
           <Table
             head={["기능", "횟수", "사람", "1인당"]}
-            rows={(st.features ?? []).map((f) => [FEATURE_LABEL[f.key] ?? f.key, f.n, f.users, f.users ? (f.n / f.users).toFixed(1) : "—"])}
+            rows={(st.features ?? []).map((f) => [featureLabel(f.key), f.n, f.users, f.users ? (f.n / f.users).toFixed(1) : "—"])}
           />
         </Section>
 

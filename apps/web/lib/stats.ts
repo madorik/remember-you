@@ -1,6 +1,7 @@
 import "server-only";
 import { asSystem, type Q } from "./db";
 import { DAY, kstStart, parsePeriod, todayKst, type Period } from "./period";
+import { SOURCE_SPLIT_EVENTS } from "./usage";
 
 // 우리 통계(/admin) 숫자. 기간(한국 날짜, 시작·끝 포함)으로 센다. 데모 계정은 빼고, 로그인 전 방문(시작 화면·가이드·가족 카드)은 기기 id(anon)로 센다.
 // 화면 보기·머문 시간·유입은 이용 기록(app_events)이 쌓인 날부터 보인다. 표가 아직 없으면 그 칸만 비운다
@@ -265,10 +266,11 @@ export interface CountRow {
 async function features(start: string, end: string): Promise<CountRow[] | null> {
   return safe(async (q) => {
     const rows = await q<{ name: string; n: unknown; users: unknown }>(
-      `select e.name, count(*) as n, count(distinct coalesce(e.user_id, e.anon)) as users from app_events e left join "user" u on u.id = e.user_id
+      // 가입 앞 흐름 기록(로그인 누름·오류·앱 안 브라우저·스토어 누름·알림 허락)은 이름:source로 나눠 센다
+      `select e.name || case when e.name = any($3::text[]) and e.source is not null then ':' || e.source else '' end as name, count(*) as n, count(distinct coalesce(e.user_id, e.anon)) as users from app_events e left join "user" u on u.id = e.user_id
        where e.name not in ('visit', 'page_view', 'page_time') and e.at >= $1::timestamptz and e.at < $2::timestamptz and (e.user_id is null or ${REAL})
        group by 1 order by 2 desc`,
-      [start, end],
+      [start, end, [...SOURCE_SPLIT_EVENTS]],
     );
     return rows.map((r) => ({ key: r.name, n: num(r.n), users: num(r.users) }));
   });

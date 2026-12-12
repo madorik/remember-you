@@ -3,6 +3,8 @@
 // 이용 기록 보내기(/api/e): 모았다가 한 번에, 화면을 떠날 때는 바로(sendBeacon, 없으면 keepalive fetch). 실패해도 그만.
 // GA4(gtag)·GTM(dataLayer)이 켜져 있으면 같은 이름으로 그쪽에도 보낸다(주소는 사람 id·토큰을 지운 모양만)
 
+import type { ClientEvent } from "@/lib/usage";
+
 export interface UsageEvent {
   n: string;
   /** 화면 주소 모양 */
@@ -88,4 +90,10 @@ export function google(name: string, params: Record<string, unknown> = {}): void
 export function beacon(n: "gift_click" | "card_share", data: { i?: string; b?: string; s?: string } = {}): void {
   send([{ n, ...data }], true);
   google(n, { item_id: data.i, price_band: data.b, from: data.s });
+}
+
+/** 로그인 단추 누름·앱 받기 누름·알림 허락 결과처럼 이름과 source 하나뿐인 기록을 바로 보낸다. source는 영문 소문자·밑줄 20자 안(아니면 서버가 버린다). 이름·메일·메모 같은 내용은 넣지 않는다 */
+export function signal(n: ClientEvent, s: string): void {
+  send([{ n, s }], true);
+  google(n, { from: s });
 }

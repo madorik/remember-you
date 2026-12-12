@@ -1,6 +1,8 @@
 // 이 브라우저에서 알림 받기(웹 푸시)의 브라우저 쪽 일: 설정의 스위치와 물어보기 링크를 만든 뒤 '답장 오면 알려 드릴까요?'가 같은 길을 쓴다.
 // 서버에는 /api/push로 구독을 저장·삭제한다(로그인한 사람 것만).
 
+import { signal } from "@/components/beacon";
+
 export type WebPushState = "unsupported" | "install" | "off" | "on" | "blocked";
 
 /** 브라우저 공개 키(base64url)를 구독에 넘길 바이트로 */
@@ -35,7 +37,10 @@ export async function readWebPushState(): Promise<WebPushState> {
 
 /** 켜기: 알림 권한을 묻고 구독을 서버에 저장한다. 결과 상태를 돌려주고, 저장에 실패하면 던진다 */
 export async function enableWebPush(publicKey: string): Promise<WebPushState> {
+  // 허락 창이 실제로 뜬 때만(이미 허락·거절한 브라우저는 묻지 않으니) 결과를 남긴다: granted·denied·default(창을 닫음)
+  const asked = Notification.permission === "default";
   const perm = await Notification.requestPermission();
+  if (asked) signal("push_perm", perm);
   if (perm !== "granted") return perm === "denied" ? "blocked" : "off";
   const reg = await navigator.serviceWorker.register("/sw.js");
   await navigator.serviceWorker.ready;

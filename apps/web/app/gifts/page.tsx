@@ -10,6 +10,7 @@ import { GUIDES, GUIDES_PUBLISHED, GUIDES_UPDATED, guidePicks } from "@/lib/guid
 import { publicMetadata } from "@/lib/og";
 import { breadcrumbLd, publisherLd } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
+import { playPublic } from "@/lib/store";
 
 // 공개 선물 가이드 모음(검색·AI 답변용): 누구에게(부모님·연인·친구·동료)·무엇을 좋아하는 분께(등산·골프·캠핑·커피) 가이드로 이어진다
 
@@ -90,7 +91,7 @@ export default function Gifts() {
           <Pill href="/" icon={<Icon name="chevron" size={17} strokeWidth={2.2} />} className="!px-5">
             기억해유 시작하기
           </Pill>
-          <StoreLink from="seo_gifts" />
+          <StoreLink from="seo_gifts" playPublic={playPublic()} />
         </div>
       </section>
       <div className="page-end" />

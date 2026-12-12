@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { classifyClipboard, type ClipboardProbe, type ClipboardRead } from "@/lib/clipboard-paste";
 import { APPLE_NOTES, APPLE_NOTES_URL, installedNotesApps, type NotesApp } from "@/lib/notes-apps";
+import { signal } from "./beacon";
 import { Icon } from "./marks";
 
 // 앱(Capacitor) 안에서만 하는 일: 푸시 토큰 등록, 기기 로컬 생일 알림, 링크로 앱 열기, 다른 앱에서 공유 받은 글 넘기기.
@@ -247,6 +248,11 @@ async function registerPush(): Promise<void> {
   await PushNotifications.register();
 }
 
+/** OS 알림 허락 창의 결과를 기록 source(granted·denied·default)로. 창을 닫았거나 아직 정하지 않았으면 default */
+function permSource(result: string): "granted" | "denied" | "default" {
+  return result === "granted" ? "granted" : result === "denied" ? "denied" : "default";
+}
+
 export type ReplyAlertsState = "granted" | "prompt" | "denied" | "unsupported";
 
 /** 답장 알림(푸시)의 지금 상태. 묻지 않고 본다 */
@@ -271,7 +277,10 @@ export async function askReplyAlerts(): Promise<"granted" | "denied" | "unsuppor
     if (!(await pushPlatform())) return "unsupported";
     const { PushNotifications } = await import("@capacitor/push-notifications");
     let perm = (await PushNotifications.checkPermissions()).receive;
-    if (perm !== "granted" && perm !== "denied") perm = (await PushNotifications.requestPermissions()).receive;
+    if (perm !== "granted" && perm !== "denied") {
+      perm = (await PushNotifications.requestPermissions()).receive;
+      signal("push_perm", permSource(perm));
+    }
     if (perm !== "granted") return "denied";
     await registerPush();
     return "granted";
@@ -490,7 +499,10 @@ export function NativeBridge({
         // 알릴 날이 하나라도 생긴 뒤에야 알림 권한을 묻는다(앱을 켜자마자 묻지 않는다)
         if (!list.length || gone) return;
         let perm = await LocalNotifications.checkPermissions();
-        if (perm.display === "prompt" || perm.display === "prompt-with-rationale") perm = await LocalNotifications.requestPermissions();
+        if (perm.display === "prompt" || perm.display === "prompt-with-rationale") {
+          perm = await LocalNotifications.requestPermissions();
+          signal("push_perm", permSource(perm.display));
+        }
         if (perm.display !== "granted" || gone) return;
         await LocalNotifications.schedule({ notifications: list });
       } catch {

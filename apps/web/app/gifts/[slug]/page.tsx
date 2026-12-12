@@ -13,6 +13,7 @@ import { BAND_NAME, GUIDE_BY_SLUG, GUIDES, GUIDES_PUBLISHED, GUIDES_UPDATED, ban
 import { publicMetadata } from "@/lib/og";
 import { articleImage, breadcrumbLd, faqLd, publisherLd } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
+import { playPublic } from "@/lib/store";
 
 // 공개 선물 가이드(검색·AI 답변용): 먼저 답하는 몇 문장 → 가격대별 선물 다섯 → 묻고 답하기 → 기억해유로 이어 가기.
 // 구조화 데이터: 글(Article, 작성·수정일)·상품 목록(ItemList)·묻고 답하기(FAQPage)·위치(BreadcrumbList)
@@ -118,7 +119,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
             <Pill href="/" icon={<Icon name="chevron" size={17} strokeWidth={2.2} />} className="!px-5">
               기억해유 시작하기
             </Pill>
-            <StoreLink from="seo_guide" />
+            <StoreLink from="seo_guide" playPublic={playPublic()} />
           </div>
         </section>
         {g.related ? (

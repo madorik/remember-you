@@ -48,6 +48,9 @@ export const ko = {
 
   "login.title": "시작하기",
   "login.failed": "로그인을 마치지 못했어요. 다시 해 주세요.",
+  // 앱 안 브라우저(카카오톡 밖, 아이폰)에서 구글 단추를 눌렀을 때 아래에 나오는 한 줄과 복사한 뒤의 알약 글자
+  "login.openSafari": "Safari에서 열어야 Google 로그인이 돼요",
+  "login.copiedShort": "복사했어요",
   "login.providerOff": "아직 연결하지 않은 로그인이에요. 데모로 둘러보세요.",
   "login.noteMom": "엄마",
   "login.noteFlower": "카네이션보다 수국",

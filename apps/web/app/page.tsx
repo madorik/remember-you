@@ -18,7 +18,7 @@ import { makeT } from "@/lib/i18n";
 import { publicMetadata } from "@/lib/og";
 import { faqLd, organizationLd, ORG_ID } from "@/lib/seo";
 import { absoluteUrl, safeNext } from "@/lib/site";
-import { APP_STORE_URL } from "@/lib/store";
+import { APP_STORE_URL, playPublic } from "@/lib/store";
 
 // 시작 화면은 검색에 내보내는 첫 화면: 제목·설명·대표 주소와 구조화 데이터(서비스·앱·만든 곳·자주 묻는 질문).
 // 키워드 우선순위(2026-12-12 소유자 결정): ① 기억해유 앱·소울메이트 컨닝페이퍼(브랜드는 늘 '기억해유 앱', 노래 '기억해요'와 겹쳐서) ② 생일·기념일 알림 앱 ③ 음력 생일 알림 ④ 사람별 취향·선물 기록 ⑤ 가격대별 선물 추천
@@ -97,7 +97,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
           <p className="hero-slide whitespace-pre-line text-[16px] font-medium leading-[1.55] text-muted lg:text-[19px]" style={{ animationDelay: "0.3s" }}>
             {web ? WEB_LEAD : t("start.body")}
           </p>
-          {iosApp ? <StoreLink from="seo_landing" className="mt-1 self-start" /> : null}
+          {iosApp ? <StoreLink from="seo_landing" playPublic={playPublic()} className="mt-1 self-start" /> : null}
         </section>
 
         <div className="px-6 pt-6 lg:col-start-1 lg:row-start-2 lg:self-start lg:px-0 lg:pt-4">

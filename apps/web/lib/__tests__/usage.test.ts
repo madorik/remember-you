@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parsePeriod } from "../period";
-import { channelOf, normalizePath, pageLabel, uaInfo } from "../usage";
+import { CLIENT_EVENTS, SOURCE_SPLIT_EVENTS, channelOf, featureLabel, normalizePath, pageLabel, uaInfo } from "../usage";
 
 test("화면 주소: 사람 id·토큰·쿼리를 지우고, 통계·API는 남기지 않는다", () => {
   assert.equal(normalizePath("/people/66e88902-1600-448b-a9e2-e17129846116/reminder?skip=a,b#picks"), "/people/:id/reminder");
@@ -47,4 +47,18 @@ test("통계 기간: 빠른 범위·직접 고른 날·이전 같은 길이 기�
   assert.deepEqual(parsePeriod({ from: "2026-11-20", to: "2026-11-01" }, "2026-11-16"), { from: "2026-11-01", to: "2026-11-16", days: 16, prevFrom: "2026-10-16", prevTo: "2026-10-31" });
   assert.equal(parsePeriod({ from: "2024-01-01", to: "2026-11-16" }, "2026-11-16").days, 366);
   assert.equal(parsePeriod({ from: "bad", to: "2026-11-01" }, "2026-11-16").days, 30);
+});
+
+test("가입 앞 흐름 기록: 화면에서 보내는 이름에 들어 있고, 통계 화면에서 source별로 읽힌다", () => {
+  for (const n of ["login_tap", "login_fail", "inapp_escape", "store_tap", "push_perm"]) {
+    assert.ok((CLIENT_EVENTS as readonly string[]).includes(n), n);
+    assert.ok((SOURCE_SPLIT_EVENTS as readonly string[]).includes(n), n);
+  }
+  assert.equal(featureLabel("login_tap:google"), "로그인 단추 누름 · google");
+  assert.equal(featureLabel("inapp_escape:kakaotalk"), "앱 안 브라우저 탈출(구글 로그인 막힘) · kakaotalk");
+  assert.equal(featureLabel("push_perm:default"), "알림 허락 창 결과 · default");
+  // source가 없는 기록·다른 기능은 이름만
+  assert.equal(featureLabel("store_tap"), "앱 받기 누름(아이폰 밖)");
+  assert.equal(featureLabel("capture"), "말로·글로 적기");
+  assert.equal(featureLabel("unknown_event"), "unknown_event");
 });

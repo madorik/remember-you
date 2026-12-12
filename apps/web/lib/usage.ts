@@ -1,7 +1,12 @@
 // 이용 기록에서 서버·화면이 같이 쓰는 것(서버 전용 아님): 기록 이름, 화면 주소 정리, 기능 이름(통계 화면용)
 
-/** 화면에서 보내는 기록. visit = 이번 방문의 첫 화면(유입 경로를 함께) */
-export const CLIENT_EVENTS = ["visit", "page_view", "page_time", "gift_click", "card_share", "review_ask"] as const;
+/**
+ * 화면에서 보내는 기록. visit = 이번 방문의 첫 화면(유입 경로를 함께).
+ * 가입 앞 흐름: login_tap(로그인 단추 누름, source = google·apple) · login_fail(로그인하다 오류로 돌아옴, source = 오류 이름) ·
+ * inapp_escape(앱 안 브라우저라 구글 로그인이 막혀 빠져나감, source = 앱 이름) · store_tap(공개 화면의 앱 받기 단추를 아이폰 밖에서 누름, source = 어느 화면 from) ·
+ * push_perm(알림 허락 창 결과, source = granted·denied·default)
+ */
+export const CLIENT_EVENTS = ["visit", "page_view", "page_time", "gift_click", "card_share", "review_ask", "login_tap", "login_fail", "inapp_escape", "store_tap", "push_perm"] as const;
 
 /** 서버(액션)에서 남기는 기능 기록 */
 export const SERVER_EVENTS = [
@@ -74,7 +79,24 @@ export const FEATURE_LABEL: Record<string, string> = {
   app_get: "앱 받기 누름",
   web_gate: "웹 → 앱 받기 안내 봄",
   review_ask: "스토어 리뷰 창 띄움",
+  // 아래 다섯은 source별로 나눠 보인다(featureLabel)
+  login_tap: "로그인 단추 누름",
+  login_fail: "로그인 오류로 돌아옴",
+  inapp_escape: "앱 안 브라우저 탈출(구글 로그인 막힘)",
+  store_tap: "앱 받기 누름(아이폰 밖)",
+  push_perm: "알림 허락 창 결과",
 };
+
+/** 기능 이름에 source를 붙여 나눠 세는 기록(통계 화면의 기능 탭이 '이름:source'로 읽는다) */
+export const SOURCE_SPLIT_EVENTS = ["login_tap", "login_fail", "inapp_escape", "store_tap", "push_perm"] as const;
+
+/** 통계 화면의 기능 이름: '이름' 또는 '이름:source' → 한국어 이름(· source) */
+export function featureLabel(key: string): string {
+  const i = key.indexOf(":");
+  if (i < 0) return FEATURE_LABEL[key] ?? key;
+  const name = key.slice(0, i);
+  return `${FEATURE_LABEL[name] ?? name} · ${key.slice(i + 1)}`;
+}
 
 /** 화면 이름(통계 화면용). 주소 모양 → 이름 */
 export const PAGE_LABEL: Record<string, string> = {
