@@ -168,7 +168,7 @@ export function TabBar({ active, t, voice = false, voiceTo = null, memoOn = fals
 /** 시작·로그인 화면 아래 약관 · 개인정보 처리방침 */
 export function LegalLinks({ t }: { t: T }) {
   return (
-    <p className="flex justify-center gap-x-3.5 pt-1 text-[12.6px] text-muted">
+    <p className="flex justify-center gap-x-3.5 pt-1 text-[13.5px] text-muted">
       <a href="/terms" className="flex min-h-11 items-center underline underline-offset-2">
         {t("legal.terms")}
       </a>
@@ -185,7 +185,7 @@ export function LegalLinks({ t }: { t: T }) {
 export function Notice({ children, tone = "muted" }: { children: React.ReactNode; tone?: "muted" | "red" | "ok" }) {
   const color = tone === "red" ? "text-red" : tone === "ok" ? "text-ok" : "text-muted";
   return (
-    <p role={tone === "red" ? "alert" : "status"} className={`text-[12.2px] leading-[1.5] ${color}`}>
+    <p role={tone === "red" ? "alert" : "status"} className={`text-[13.5px] leading-[1.5] ${color}`}>
       {children}
     </p>
   );

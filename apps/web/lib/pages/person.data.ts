@@ -17,8 +17,6 @@ export interface PersonData {
     avatar: AvatarConfig | null;
     card: PartialCard;
     favorite: boolean;
-    /** '이 사람에 대해 다시 묻지 않기'를 했다(오늘의 질문에서 빠져 있다) */
-    askOff: boolean;
     folderIds: string[];
     /** 항목별로 그 사람이 직접 답한 때(ISO). 내가 그 항목을 고치면 빠진다 — 화면이 '○○가 알려 줌' 표시에 쓴다 */
     answered: Partial<Record<Section, string>>;

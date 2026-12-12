@@ -144,7 +144,7 @@ export async function answerAsk(
 }
 
 /**
- * 한 질문 링크에 답하기(로그인 없이도 된다). 고른 보기나 적은 말을 물어본 사람 기록의 그 칸에 오늘의 질문과 똑같이 넣는다
+ * 한 질문 링크에 답하기(로그인 없이도 된다). 고른 보기나 적은 말을 물어본 사람 기록의 그 칸에 넣는다
  * (그 항목의 다른 칸은 그대로 두고 그 칸만 더하거나 바꾼다). 보기에 없는 말은 직접 적을 수 있는 질문(음료·꽃·향·음악·영화)에서만 받는다
  */
 export async function answerQuestion(
@@ -170,7 +170,7 @@ export async function answerQuestion(
       // 키가 다른 환경에서 못 푸는 값은 덮어쓰지 않는다(진짜 기록 보호)
       if (isLockedPayload(mine?.sections?.[section], (p) => open(p, aad.contact(row.inviter_id!, row.contact_id!, section)))) throw new Error("undecryptable");
       const existing = openContactSections(row.inviter_id!, row.contact_id!, { [section]: mine?.sections?.[section] });
-      // 오늘의 질문과 같은 규칙으로 그 칸에만 넣는다
+      // 그 칸에만 넣는다(applyAnswer)
       const next = applyAnswer(existing, id, text);
       const value = next[section];
       if (value == null) throw new Error("empty");

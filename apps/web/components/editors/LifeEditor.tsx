@@ -22,7 +22,7 @@ export function LifeEditor({ value, onChange, locale, lite = false }: { value: L
         placeholder={t("life.hobbiesPlaceholder")}
       />
       <div className="flex flex-col gap-1">
-        <span className="hand text-[17px] leading-none">{t("fav.seasons")}</span>
+        <span className="text-[14px] font-extrabold leading-none tracking-[-0.03em]">{t("fav.seasons")}</span>
         <div className="flex flex-wrap gap-2 pt-1">
           <CircleOption label={NONE_LABEL[locale]} color="ink" on={value.seasons.includes(NONE)} onToggle={() => toggle(NONE)} textClass="whitespace-nowrap" />
           {SEASONS.map((i) => (

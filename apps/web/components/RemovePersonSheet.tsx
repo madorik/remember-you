@@ -16,7 +16,7 @@ export interface RemoveLabels {
 function RemoveSubmit({ label }: { label: string }) {
   const { pending } = useFormStatus();
   return (
-    <button disabled={pending} aria-busy={pending} className="btn-soft !bg-red !text-white !shadow-none disabled:opacity-50 motion-safe:disabled:animate-pulse">
+    <button disabled={pending} aria-busy={pending} className="btn-soft !bg-danger !text-white disabled:opacity-50 motion-safe:disabled:animate-pulse">
       {label}
     </button>
   );
@@ -45,7 +45,7 @@ export function RemovePersonSheet({ contactId, labels, onClose }: { contactId: s
         </div>
       }
     >
-      <p className="px-6 pb-3 pt-1 text-[16.2px] leading-[1.6]">{labels.body}</p>
+      <p className="px-6 pb-3 pt-1 text-[16px] font-medium leading-[1.6]">{labels.body}</p>
     </Sheet>
   );
 }

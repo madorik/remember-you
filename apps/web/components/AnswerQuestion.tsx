@@ -8,13 +8,13 @@ import { AnswerIntro } from "@/components/AnswerIntro";
 import { ChiliMeter } from "@/components/Chili";
 import { CircleOption, UNDERLINE_INPUT, useT } from "@/components/editors/shared";
 import { Icon } from "@/components/marks";
-import { TornTape } from "@/components/TornTape";
+import { Pill } from "@/components/ui";
 
 const INITIAL: AnswerState = { sent: false, savedMine: false, error: null };
 
 /**
  * 한 질문만 묻는 링크의 답하는 화면(로그인 없이): 질문 하나와 보기 칩, 보기에 없는 답은 직접 적기(음료·꽃·향·음악·영화).
- * 고른 값이 물어본 사람 기록의 그 칸에 들어간다(오늘의 질문과 같은 칸)
+ * 고른 값이 물어본 사람 기록의 그 칸에 들어간다
  */
 export function AnswerQuestion({
   locale,
@@ -61,11 +61,8 @@ export function AnswerQuestion({
 
       <AnswerIntro title={t("answer.titleOne", { from })} from={from} fromAvatar={fromAvatar} message={message} onlyFrom={t("answer.onlyFrom", { from })} />
 
-      <section className="card relative mx-4 mt-3.5 flex flex-col gap-3.5 px-3.5 pb-3.5 pt-3">
-        <TornTape color="mint" w={66} h={21} rotate={6} className="-top-3 right-6" />
-        <h2 className="hand scribble self-start text-[19.4px] leading-[1.3]" style={{ "--scribble": "#5dbb9a" } as React.CSSProperties}>
-          {question.prompt[locale]}
-        </h2>
+      <section className="card relative mx-4 mt-3 flex flex-col gap-3.5 p-4">
+        <h2 className="text-[19px] leading-[1.35] tracking-[-0.04em]">{question.prompt[locale]}</h2>
         <div className="flex flex-wrap gap-2" role="group" aria-label={question.prompt[locale]}>
           {question.options.map((o) => {
             const on = !writing && picked === o.value;
@@ -79,7 +76,7 @@ export function AnswerQuestion({
                 type="button"
                 aria-pressed={on}
                 onClick={pick}
-                className={`relative inline-flex min-h-9 flex-col items-center justify-center rounded-xl border border-edge px-3 py-1 text-[12.6px] before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] ${on ? "bg-sky" : "bg-white"}`}
+                className={`relative inline-flex min-h-10 flex-col items-center justify-center rounded-2xl px-3.5 py-1.5 text-[13px] font-bold before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] ${on ? "bg-violet-soft text-violet-ink shadow-[inset_0_0_0_2px_#5B4BD6]" : "bg-violet-pale text-violet-ink"}`}
               >
                 {o.label[locale]}
                 <ChiliMeter level={Number(o.value)} size={14} />
@@ -96,7 +93,7 @@ export function AnswerQuestion({
                 setWriting(!writing);
                 setPicked("");
               }}
-              className={`relative inline-flex h-9 items-center justify-center gap-1 rounded-xl border border-dashed px-3 text-[12.6px] before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] ${writing ? "border-edge bg-sky" : "border-ink/30 bg-transparent text-muted"}`}
+              className={`relative inline-flex h-9 items-center justify-center gap-1 rounded-full px-3.5 text-[13px] font-bold before:absolute before:-inset-y-1 before:inset-x-0 before:content-[''] ${writing ? "bg-violet text-white" : "border-[1.5px] border-dashed border-dash bg-transparent text-violet-ink"}`}
             >
               <Icon name="pencil" size={16} strokeWidth={1.9} />
               {t("answer.own")}
@@ -115,18 +112,20 @@ export function AnswerQuestion({
             className={`${UNDERLINE_INPUT} h-10`}
           />
         ) : null}
-        <span className="text-[10.8px] leading-[1.45] text-muted">{t("answer.footer", { from })}</span>
+        <span className="text-[12.5px] font-medium leading-[1.5] text-subtle">{t("answer.footer", { from })}</span>
       </section>
 
       <div className="bottom-bar mt-auto flex flex-col gap-2 bg-bg px-4 pt-4">
         {state.error ? (
-          <p role="alert" className="px-1 text-[12.6px] text-red">
+          <p role="alert" className="px-1 text-[13px] font-semibold text-red">
             {t(state.error === "closed" ? "accept.expired" : state.error === "self" ? "answer.self" : state.error === "empty" ? "answer.needOne" : "common.error")}
           </p>
         ) : null}
-        <button disabled={pending || !value} className="btn-primary w-full">
-          {t("answer.send")}
-        </button>
+        <div className="flex justify-end">
+          <Pill type="submit" disabled={pending || !value} className="!px-6">
+            {t("answer.send")}
+          </Pill>
+        </div>
       </div>
     </form>
   );

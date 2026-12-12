@@ -18,7 +18,7 @@ function AddTag({ label, placeholder, onAdd }: { label: string; placeholder: str
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="relative inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-xl border border-dashed border-ink/30 px-3 text-[12.6px] text-muted before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
+        className="relative inline-flex h-9 items-center justify-center gap-1 whitespace-nowrap rounded-full border-[1.5px] border-dashed border-dash px-3.5 text-[13px] font-bold text-muted before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']"
       >
         <span aria-hidden="true" className="leading-none">
           +
@@ -54,7 +54,7 @@ function AddTag({ label, placeholder, onAdd }: { label: string; placeholder: str
           take();
           setOpen(false);
         }}
-        className="flex min-h-11 shrink-0 items-center px-3 text-[12.6px]"
+        className="flex min-h-11 shrink-0 items-center px-3 text-[13px] font-bold text-violet-ink"
       >
         {label}
       </button>
@@ -103,7 +103,7 @@ export function SafetyEditor({
 
   return (
     <div className="flex flex-col">
-      <div className={`flex flex-col gap-2 pb-3 ${flush ? "" : "border-t border-dashed border-ink/30 pt-2.5"}`}>
+      <div className={`flex flex-col gap-2 pb-3 ${flush ? "" : "border-t border-line pt-2.5"}`}>
         <SectionHeading tone="red">
           {t("safety.allergens")}
         </SectionHeading>
@@ -114,7 +114,7 @@ export function SafetyEditor({
           ))}
           {custom("allergens")}
           {addTag("allergens")}
-          <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="relative inline-flex h-9 items-center gap-0.5 whitespace-nowrap px-2.5 text-[11.7px] text-muted before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']">
+          <button type="button" onClick={() => setMore(!more)} aria-expanded={more} className="relative inline-flex h-9 items-center gap-0.5 whitespace-nowrap px-2.5 text-[13px] font-bold text-muted before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']">
             {more ? t("safety.less") : t("safety.more")}
             <span aria-hidden="true" className={more ? "rotate-180" : ""}>
               ⌄
@@ -123,7 +123,7 @@ export function SafetyEditor({
         </div>
       </div>
 
-      <div className="flex flex-col gap-2 border-t border-dashed border-ink/30 pb-3 pt-2.5">
+      <div className="flex flex-col gap-2 border-t border-line pb-3 pt-2.5">
         <SectionHeading>{t("safety.dislikes")}</SectionHeading>
         <div className="flex flex-wrap gap-1.5">
           {none("dislikes")}
@@ -136,7 +136,7 @@ export function SafetyEditor({
       </div>
 
       {more ? (
-        <div className="flex flex-col gap-2 border-t border-dashed border-ink/30 pb-3 pt-2.5">
+        <div className="flex flex-col gap-2 border-t border-line pb-3 pt-2.5">
           <SectionHeading>{t("safety.diets")}</SectionHeading>
           <div className="flex flex-wrap gap-1.5">
             {none("diets")}
@@ -148,7 +148,7 @@ export function SafetyEditor({
       ) : null}
 
       {showNote ? (
-        <div className="border-t border-dashed border-ink/30 pt-2">
+        <div className="border-t border-line pt-2">
         <TextField label={t("safety.note")} value={value.allergyNote} onChange={(v) => onChange({ ...value, allergyNote: v })} placeholder={t("safety.notePlaceholder")} multiline />
         </div>
       ) : null}

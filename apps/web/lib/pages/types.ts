@@ -48,13 +48,11 @@ export interface OnboardingData {
 export interface PrivacyData {
   locale: Locale;
   isAnonymous: boolean;
-  invites: { id: string; recipientName: string }[];
-  appLock: boolean;
+  invites: { id: string; recipientName: string; avatar: AvatarConfig | null }[];
+  /** 알림 받기(생일·기념일·명절 알림 전부) */
   pushEnabled: boolean;
-  /** 명절·챙기는 날 알림 */
-  holidayReminders: boolean;
   reminderOffsets: ReminderOffset[];
-  /** 브라우저 푸시 공개 키(서버에 VAPID 키가 없으면 null: 브라우저 알림 스위치를 숨긴다) */
+  /** 브라우저 푸시 공개 키(서버에 VAPID 키가 없으면 null: 웹에서 알림 받기를 켜도 브라우저 알림은 구독하지 않는다) */
   webPushKey: string | null;
 }
 
@@ -75,9 +73,9 @@ export interface RequestData {
   defaults: Section[];
   /** 홈의 크리스마스 물어보기(?xmas=1)에서 왔다: 누구를 고르든 선물 쪽을 먼저 묻는다 */
   xmas: boolean;
-  /** 예전 오늘의 질문 '물어보기'(?topic=)에서 왔다: 그 항목만 묻는다 */
+  /** 사람 화면의 빈 항목 '물어보기'(?topic=)에서 왔다: 그 항목만 묻는다 */
   focus: Section | null;
-  /** 오늘의 질문 하나만 묻는다(?q=): 받는 사람은 그 질문의 보기만 보고, 답은 그 칸에 들어간다 */
+  /** 질문 하나만 묻는다(?q=): 받는 사람은 그 질문의 보기만 보고, 답은 그 칸에 들어간다 */
   question: DailyQuestion["id"] | null;
   /** 브라우저 푸시 공개 키(알림이 꺼져 있거나 서버에 키가 없으면 null: 링크를 만든 뒤 '답장 오면 알려 드릴까요?'를 숨긴다) */
   webPushKey: string | null;

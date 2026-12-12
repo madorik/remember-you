@@ -24,26 +24,26 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       <TopBar back={`/?next=${encodeURIComponent(next)}`} label={t("common.back")} center={<Wordmark size={24} locale={locale} />} />
 
       {/* 시작 화면과 같은 그림·제목. 키 작은 휴대폰(SE 등)에서는 그림을 조금 줄여 버튼까지 한 화면에 */}
-      <div className="flex flex-1 items-center px-6 py-4 [@media(max-height:860px)]:py-2 [@media(max-height:860px)]:[zoom:0.9] [@media(max-height:720px)]:[zoom:0.78]">
+      <div className="flex flex-1 items-center px-6 pb-6 pt-3 [@media(max-height:760px)]:pb-3 [@media(max-height:760px)]:pt-1 [@media(max-height:760px)]:[zoom:0.9] [@media(max-height:680px)]:[zoom:0.78]">
         <LoginHero t={t} />
       </div>
 
       <section className="relative flex flex-col gap-3 px-6">
         <HeroHeadline text={t("start.headline")} />
-        <p className="hero-rise whitespace-pre-line text-[13.5px] leading-[1.6]" style={{ animationDelay: "0.3s" }}>
+        <p className="hero-rise whitespace-pre-line text-[16px] font-medium leading-[1.55] text-muted" style={{ animationDelay: "0.3s" }}>
           {t("start.body")}
         </p>
       </section>
 
-      <div className="px-6 pt-7">
+      <div className="px-6 pt-6">
         {sp.failed ? (
-          <p role="alert" className="mb-3.5 flex items-center gap-2.5 rounded-[12.6px] border border-red bg-red-soft px-4 py-3 text-[12.6px] leading-[1.35] text-red">
+          <p role="alert" className="mb-3.5 flex items-center gap-2.5 rounded-2xl bg-red-soft px-4 py-3 text-[13.5px] font-semibold leading-[1.35] text-red">
             <Icon name="alert" size={22} strokeWidth={2.2} className="shrink-0" />
             {t("login.failed")}
           </p>
         ) : null}
         <AuthButtons locale={locale} next={next} google={PROVIDERS.google} apple={PROVIDERS.apple} demo={!session && demoEnabled()} />
-        <StartLegal />
+        <StartLegal className="justify-start" />
       </div>
     </main>
   );

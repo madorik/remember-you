@@ -24,7 +24,7 @@ import {
   type YMD,
 } from "@readme/core";
 import { useMemo, useState } from "react";
-import { Icon, MarkerCircle } from "../marks";
+import { Icon } from "../marks";
 import { useLatest, useUndoToast } from "../UndoToast";
 import { SectionHeading, UNDERLINE_INPUT, useT } from "./shared";
 
@@ -95,11 +95,11 @@ export function DateSpecPicker({
   const first = list[0];
   const left = first ? diffDays(today, first) : null;
   const leftText = left == null ? "" : left === 0 ? "오늘이에요" : `${left}일 남았어요`;
-  const selectClass = "num h-14 w-full appearance-none rounded-xl bg-transparent text-center text-[34.9px] outline-none";
+  const selectClass = "num h-14 w-full appearance-none rounded-2xl bg-transparent text-center text-[30px] font-extrabold outline-none";
 
   return (
     <div className="flex flex-col gap-3">
-      <div role="radiogroup" aria-label={`${t("dates.solar")} / ${t("dates.lunar")}`} className="flex w-40 gap-0.5 rounded-xl border border-edge bg-white p-[2.7px]">
+      <div role="radiogroup" aria-label={`${t("dates.solar")} / ${t("dates.lunar")}`} className="flex w-44 gap-0.5 rounded-full bg-violet-soft p-[3px]">
         {(["solar", "lunar"] as const).map((c) => (
           <button
             key={c}
@@ -107,7 +107,7 @@ export function DateSpecPicker({
             role="radio"
             aria-checked={spec.calendar === c}
             onClick={() => set({ calendar: c })}
-            className={`h-[30.6px] flex-1 whitespace-nowrap rounded-[8.1px] text-[12.6px] ${spec.calendar === c ? "bg-sky" : ""}`}
+            className={`h-[34px] flex-1 whitespace-nowrap rounded-full text-[13px] font-bold ${spec.calendar === c ? "bg-violet text-white" : "text-violet-ink"}`}
           >
             {t(c === "solar" ? "dates.solar" : "dates.lunar")}
           </button>
@@ -116,13 +116,13 @@ export function DateSpecPicker({
 
       {yearLabel ? (
         <label className="flex items-center gap-2.5">
-          <span className="shrink-0 text-[11.7px] text-muted">{yearLabel}</span>
+          <span className="shrink-0 text-[12.5px] font-semibold text-subtle">{yearLabel}</span>
           <span className="relative flex">
             <select
               aria-label={yearLabel}
               value={spec.year ?? ""}
               onChange={(e) => set({ year: e.target.value ? Number(e.target.value) : undefined })}
-              className="num h-[30.6px] appearance-none rounded-[9px] border border-edge bg-white pl-2.5 pr-7 text-[16px] outline-none"
+              className="num h-10 appearance-none rounded-xl border-[1.5px] border-dash bg-white pl-3 pr-8 text-[16px] font-semibold outline-none focus:border-violet"
             >
               <option value="">{t("dates.yearUnknown")}</option>
               {years.map((y) => (
@@ -138,7 +138,7 @@ export function DateSpecPicker({
 
       <div className="flex flex-wrap items-center gap-2.5">
         <label className="flex items-baseline gap-1">
-          <span className="w-[63px] rounded-xl border border-edge bg-white">
+          <span className="w-[68px] rounded-2xl border-[1.5px] border-dash bg-white">
             <select aria-label={t("dates.month")} value={spec.month ?? ""} onChange={(e) => e.target.value && set({ month: Number(e.target.value) })} className={selectClass}>
               {spec.month === undefined ? <option value="">–</option> : null}
               {Array.from({ length: 12 }, (_, i) => (
@@ -148,10 +148,10 @@ export function DateSpecPicker({
               ))}
             </select>
           </span>
-          <span className="text-[12.6px]">월</span>
+          <span className="text-[14px] font-bold text-muted">월</span>
         </label>
         <label className="flex items-baseline gap-1">
-          <span className="w-[63px] rounded-xl border border-edge bg-white">
+          <span className="w-[68px] rounded-2xl border-[1.5px] border-dash bg-white">
             <select aria-label={t("dates.day")} value={spec.day ?? ""} onChange={(e) => e.target.value && set({ day: Number(e.target.value) })} className={selectClass}>
               {spec.day === undefined ? <option value="">–</option> : null}
               {Array.from({ length: maxDay }, (_, i) => (
@@ -161,27 +161,27 @@ export function DateSpecPicker({
               ))}
             </select>
           </span>
-          <span className="text-[12.6px]">일</span>
+          <span className="text-[14px] font-bold text-muted">일</span>
         </label>
         {spec.calendar === "lunar" ? (
-          <label className="flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[11.7px]">
-            <input type="checkbox" checked={!!spec.leap} onChange={(e) => set({ leap: e.target.checked })} className="h-[16.2px] w-[16.2px] accent-[var(--color-ink)]" />
+          <label className="flex min-h-11 items-center gap-1.5 whitespace-nowrap text-[13px] font-semibold">
+            <input type="checkbox" checked={!!spec.leap} onChange={(e) => set({ leap: e.target.checked })} className="h-5 w-5 accent-[var(--color-violet)]" />
             {t("dates.leap")}
           </label>
         ) : null}
       </div>
-      {value?.leap ? <p className="text-[11.7px] leading-[1.5] text-muted">{t("dates.leapNote", { m: value.month, d: value.day })}</p> : null}
+      {value?.leap ? <p className="text-[12.5px] font-medium leading-[1.5] text-muted">{t("dates.leapNote", { m: value.month, d: value.day })}</p> : null}
 
       {preview && value && first ? (
         <div className="flex flex-col">
           {value.calendar === "lunar" ? <WeekOf day={first} locale={locale} /> : null}
-          <p className="mb-1.5 mt-2 -rotate-[0.6deg] rounded-[3.2px_3.2px_11.3px_3.2px] border border-edge bg-[#FFF3B0] px-3 py-[8.1px] text-[12.6px] leading-[1.45]">
+          <p className="mb-1.5 mt-2 rounded-2xl bg-violet-wash px-3.5 py-2.5 text-[13.5px] font-semibold leading-[1.45]">
             {value.calendar === "lunar"
               ? t("dates.thisYearLunar", { date: formatDayFull(first, locale), left: leftText })
               : t("dates.nextSolar", { date: formatDateLong(first, locale), left: leftText })}
           </p>
           {yearLabel && value.year ? (
-            <p className="-mt-0.5 mb-1.5 text-[11.7px] text-muted">
+            <p className="-mt-0.5 mb-1.5 text-[12.5px] font-semibold text-muted">
               {[
                 (() => {
                   const n = yearsAt(value, first);
@@ -194,8 +194,8 @@ export function DateSpecPicker({
             </p>
           ) : null}
           {list.slice(1).map((d) => (
-            <div key={`${d.y}`} className="flex min-h-[34.2px] items-center justify-between border-t border-dashed border-ink/30 text-[12.6px]">
-              <span className="num text-[13.6px] text-muted">{d.y}</span>
+            <div key={`${d.y}`} className="flex min-h-9 items-center justify-between border-t border-line text-[13.5px] font-semibold">
+              <span className="num text-[13.5px] text-subtle">{d.y}</span>
               <span>{formatDayFull(d, locale)}</span>
             </div>
           ))}
@@ -211,24 +211,21 @@ function WeekOf({ day, locale }: { day: YMD; locale: Locale }) {
   const names = weekdayNames(locale);
   return (
     <div aria-hidden="true">
-      <div className="grid grid-cols-7 pb-1 text-center text-[10.8px]">
+      <div className="grid grid-cols-7 pb-1 text-center text-[12px] font-semibold">
         {names.map((n, i) => (
-          <span key={n} className={i === 0 ? "text-red" : i === 6 ? "text-sat" : "text-muted"}>
+          <span key={n} className={i === 0 ? "text-red" : i === 6 ? "text-sat" : "text-subtle"}>
             {n}
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-7 border-y border-dashed border-ink/30 text-center">
+      <div className="grid grid-cols-7 border-y border-line text-center">
         {Array.from({ length: 7 }, (_, i) => addDays(start, i)).map((d, i) => {
           const on = d.m === day.m && d.d === day.d;
           const lunar = solarToLunar(d);
           return (
             <div key={i} className="flex flex-col items-center gap-1 pb-2 pt-1.5">
-              <span className={`num relative text-[18.7px] ${on ? "text-accent" : i === 0 ? "text-red" : i === 6 ? "text-sat" : ""}`}>
-                {d.d}
-                {on ? <MarkerCircle pad={[12, 7]} width={2.6} /> : null}
-              </span>
-              <span className={`text-[10.8px] ${on ? "text-accent" : "text-muted"}`}>{lunar ? `${lunar.m}.${lunar.d}` : ""}</span>
+              <span className={`num flex h-8 w-8 items-center justify-center rounded-full text-[17px] ${on ? "bg-violet text-white" : i === 0 ? "text-red" : i === 6 ? "text-sat" : ""}`}>{d.d}</span>
+              <span className={`text-[11.5px] font-semibold ${on ? "text-violet-ink" : "text-subtle"}`}>{lunar ? `${lunar.m}.${lunar.d}` : ""}</span>
             </div>
           );
         })}
@@ -290,7 +287,7 @@ export function DatesEditor({ value, onChange, locale }: { value: DatesData; onC
         <SectionHeading>{t("dates.birthday")}</SectionHeading>
         <DateSpecPicker value={value.birthday} onChange={(birthday) => onChange({ ...value, birthday })} locale={locale} year="birth" />
       </div>
-      <div className="flex flex-col gap-2 border-t border-dashed border-ink/30 pb-1.5 pt-3">
+      <div className="flex flex-col gap-2 border-t border-line pb-1.5 pt-3">
         {/* 기념일 제목 줄 오른쪽에 추가 버튼 */}
         <div className="flex min-h-9 items-center justify-between">
           <SectionHeading>{t("dates.anniversaries")}</SectionHeading>
@@ -301,7 +298,7 @@ export function DatesEditor({ value, onChange, locale }: { value: DatesData; onC
                 setPending({ label: "", spec: null });
                 setOpen(null);
               }}
-              className="relative flex h-[27px] items-center gap-[4.5px] rounded-full border border-edge bg-sky-soft pl-2.5 pr-3.5 text-[10.8px] before:absolute before:-inset-y-2 before:inset-x-0 before:content-['']"
+              className="relative flex h-[34px] items-center gap-1 rounded-full bg-violet-soft pl-3 pr-4 text-[13px] font-bold text-violet-ink before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-['']"
             >
               <Icon name="plus" size={14} strokeWidth={1.8} />
               {t("dates.addAnniversary")}
@@ -314,8 +311,8 @@ export function DatesEditor({ value, onChange, locale }: { value: DatesData; onC
             <div key={i} className="flex flex-col gap-2 pt-1">
               <div className="flex items-end gap-2.5">
                 <label className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-[10.8px] text-muted">{t("dates.anniversaryLabel")}</span>
-                  <input value={a.label} onChange={(e) => setLabel(i, e.target.value)} placeholder={t("dates.anniversaryPlaceholder")} className={`${UNDERLINE_INPUT} h-10 text-[22.5px]`} />
+                  <span className="text-[12.5px] font-semibold text-subtle">{t("dates.anniversaryLabel")}</span>
+                  <input value={a.label} onChange={(e) => setLabel(i, e.target.value)} placeholder={t("dates.anniversaryPlaceholder")} className={`${UNDERLINE_INPUT} h-10 text-[20px] font-bold`} />
                 </label>
                 {!isNew && a.once && isOnceSpec(a.spec) ? (
                   // 한 번만 있는 날(약속): 연·월·일을 직접 고친다
@@ -327,14 +324,14 @@ export function DatesEditor({ value, onChange, locale }: { value: DatesData; onC
                       const v = parseYmd(e.target.value);
                       if (v) onChange({ ...value, anniversaries: list.map((x, j) => (j === i ? { ...x, spec: onceSpec(v) } : x)) });
                     }}
-                    className="hand h-10 shrink-0 bg-transparent text-[17px] leading-none"
+                    className="h-10 shrink-0 bg-transparent text-[16px] font-bold leading-none"
                   />
                 ) : !isNew && open !== i ? (
                   <button
                     type="button"
                     onClick={() => setOpen(i)}
                     aria-label={`${a.spec!.calendar === "lunar" ? `${t("dates.lunar")} ` : ""}${a.spec!.month}.${a.spec!.day} ${t("common.edit")}`}
-                    className="hand flex h-10 shrink-0 items-center whitespace-nowrap text-[19.4px] leading-none"
+                    className="flex h-10 shrink-0 items-center whitespace-nowrap text-[17px] font-bold leading-none text-violet-ink"
                   >
                     {a.spec!.calendar === "lunar" ? `${t("dates.lunar")} ` : ""}
                     {`${a.spec!.month}월 ${a.spec!.day}일`}

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Wordmark } from "@/components/chrome";
-import { TornTape, type TornTapeColor } from "@/components/TornTape";
+import { PAGE_DISCLOSURE, PicksDisclosure } from "@/components/GiftPicksView";
 import { JsonLd } from "@/components/JsonLd";
 import { Icon } from "@/components/marks";
+import { Pill } from "@/components/ui";
 import { GUIDES, GUIDES_PUBLISHED, GUIDES_UPDATED, guidePicks } from "@/lib/guides";
 import { ogMetadata } from "@/lib/og";
 import { absoluteUrl } from "@/lib/site";
@@ -19,16 +20,8 @@ export const dynamic = "force-static";
 
 export const metadata: Metadata = { ...ogMetadata("ko", `${TITLE} | 기억해유`, DESCRIPTION), alternates: { canonical: "/gifts" }, keywords: ["선물 추천", "부모님 선물", "생일 선물", "기념일 선물", "가격대별 선물", "5만원대 선물"] };
 
-// 카드마다 돌아가며 칠하는 사진 바탕색(시안)
-const TILES = ["#f1ecfd", "#fbe1e8", "#fff4d6", "#e3f4ec", "#fff4d6", "#e4ecfa", "#e3f4ec", "#fff1cc"];
-
-// 카드마다 돌아가며 붙이는 테이프 색과 기울기
-const TAPES: { color: TornTapeColor; rotate: number; tilt: string }[] = [
-  { color: "mango", rotate: -4, tilt: "[transform:rotate(-0.8deg)]" },
-  { color: "pink", rotate: 3, tilt: "[transform:rotate(0.7deg)]" },
-  { color: "mint", rotate: -2, tilt: "[transform:rotate(0.6deg)]" },
-  { color: "mango", rotate: 4, tilt: "[transform:rotate(-0.6deg)]" },
-];
+// 카드마다 돌아가며 칠하는 사진 바탕색(연보라 · 사람 색 연한 칩 네 가지)
+const TILES = ["#EEEBFF", "#FFE6EE", "#FFF3CF", "#E3F6EA", "#E3EEFF", "#FFE6EE", "#E3F6EA", "#FFF3CF"];
 
 export default function Gifts() {
   const cards = GUIDES.map((g) => ({ g, cover: guidePicks(g).flatMap((b) => b.items).find((x) => x.image) }));
@@ -52,40 +45,36 @@ export default function Gifts() {
           <Wordmark size={24} locale="ko" />
         </Link>
       </div>
+      {/* 쿠팡 파트너스 대가성 고지: 위 막대 바로 아래, 제목(H1)보다 먼저(맨 위) */}
+      <PicksDisclosure text={PAGE_DISCLOSURE} className="mx-4 mt-2" />
       <header className="relative px-5 pt-5">
-        <h1 className="text-[30.8px] leading-[1.15]">
+        <h1 className="text-[28px] leading-[1.2] tracking-[-0.045em]">
           <span className="hl">누구에게, 얼마로</span> 줄까요?
         </h1>
-        <p className="pt-3 text-[11.7px] leading-[1.55] text-muted">{DESCRIPTION}</p>
+        <p className="pt-3 text-[14px] font-medium leading-[1.6] text-muted">{DESCRIPTION}</p>
       </header>
-      <ul aria-label="선물 가이드 목록" className="relative grid grid-cols-2 gap-x-[9px] gap-y-3 px-4 pt-7">
-        {cards.map(({ g, cover }, i) => {
-          const tp = TAPES[i % TAPES.length]!;
-          return (
-            <li key={g.slug} className={`flex ${tp.tilt}`}>
-              <Link href={`/gifts/${g.slug}`} className="card relative flex w-full flex-col gap-2.5 px-[9.9px] pb-3 pt-3 active:bg-fill">
-                <TornTape color={tp.color} w={56} h={19} rotate={tp.rotate} className="-top-2.5 left-1/2 -ml-7" />
-                <span aria-hidden="true" className="block aspect-square overflow-hidden rounded-lg" style={{ background: TILES[i % TILES.length] }}>
-                  {cover?.image ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={cover.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full bg-white object-contain" />
-                  ) : null}
-                </span>
-                <span className="hand px-0.5 text-[16.2px] leading-[1.25]">{g.who} 선물</span>
-              </Link>
-            </li>
-          );
-        })}
+      <ul aria-label="선물 가이드 목록" className="relative grid grid-cols-2 gap-3 px-4 pt-6">
+        {cards.map(({ g, cover }, i) => (
+          <li key={g.slug} className="flex">
+            <Link href={`/gifts/${g.slug}`} className="card relative flex w-full flex-col gap-2.5 p-3 active:bg-violet-pale">
+              <span aria-hidden="true" className="block aspect-square overflow-hidden rounded-2xl" style={{ background: TILES[i % TILES.length] }}>
+                {cover?.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={cover.image} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-contain" />
+                ) : null}
+              </span>
+              <span className="px-0.5 text-[16px] font-extrabold leading-[1.3] tracking-[-0.035em]">{g.who} 선물</span>
+            </Link>
+          </li>
+        ))}
       </ul>
-      <section className="card relative mx-4 mt-10 flex flex-col gap-3 px-3.5 pb-3.5 pt-3">
-        <h2 className="hand scribble self-start text-[19.4px] leading-none">그 사람에게 꼭 맞는 선물은</h2>
-        <p className="pt-1 text-[11.7px] leading-[1.55] text-muted">기억해유에 가까운 사람의 취향·사이즈·챙길 날을 적어 두면, 그 사람에게 맞춘 선물을 가격대별로 골라 드려요.</p>
-        <Link href="/" className="btn-primary w-full !min-h-[45px] !text-[19.4px]">
-          <Icon name="chevron" size={19} strokeWidth={2} />
+      <section className="card relative mx-4 mt-8 flex flex-col gap-2 px-5 pb-5 pt-5">
+        <h2 className="text-[17px] leading-[1.3] tracking-[-0.035em]">그 사람에게 꼭 맞는 선물은</h2>
+        <p className="text-[14px] font-medium leading-[1.6] text-muted">기억해유에 가까운 사람의 취향·사이즈·챙길 날을 적어 두면, 그 사람에게 맞춘 선물을 가격대별로 골라 드려요.</p>
+        <Pill href="/" icon={<Icon name="chevron" size={17} strokeWidth={2.2} />} className="mt-2 self-start !px-5">
           기억해유 시작하기
-        </Link>
+        </Pill>
       </section>
-      <p className="px-6 pt-[19.8px] text-[10.8px] leading-[1.45] text-muted">이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
       <div className="page-end" />
     </main>
   );

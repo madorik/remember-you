@@ -6,7 +6,7 @@ import { Client } from "pg";
 import { aad, sealWith } from "../lib/crypto-core";
 
 // 사람 화면 프로필 카드의 '기억해 둔 것 작성률' 막대(app/(app)/people/[id]/CompletionBar.tsx).
-// 분모는 오늘의 질문이 묻는 칸 11개 + 생일·알레르기·사이즈·반려동물 4칸 = 15(packages/core recordCompletion). 사람 기록은 DB에 직접 심는다(진짜와 같은 암호화).
+// 분모는 질문 모음이 묻는 칸 11개 + 생일·알레르기·사이즈·반려동물 4칸 = 15(packages/core recordCompletion). 사람 기록은 DB에 직접 심는다(진짜와 같은 암호화).
 // 생일·사이즈 같은 질문 밖 항목과 말풍선의 물어보기 링크는 person-book.spec.ts에서 시험한다.
 
 const ENV = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
@@ -100,7 +100,7 @@ test("작성률 막대: 빈 사람은 0%, 눌러 말풍선을 열면 남은 항�
   await bubble(page).getByRole("link", { name: "취향" }).tap();
   await expect(page).toHaveURL(new RegExp(`/people/${contactId}/edit\\?open=favorites`));
 
-  // 오늘의 질문과 같은 칸(음료·매운맛)에 답이 들어가면 오른다: 2 / 15 = 13%, 입맛은 다 차서 남은 항목에서 빠진다
+  // 질문 모음과 같은 칸(음료·매운맛)에 답이 들어가면 오른다: 2 / 15 = 13%, 입맛은 다 차서 남은 항목에서 빠진다
   await putSection(author, contactId, "taste", { ...emptySection("taste"), drinks: "라떼", spicy: 2 });
   await page.goto(`/people/${contactId}`);
   await expect(bar(page, "13")).toBeVisible();

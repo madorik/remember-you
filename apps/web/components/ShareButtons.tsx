@@ -117,7 +117,7 @@ export function LinkField({ url, label }: { url: string; label: string }) {
         aria-label={label}
         data-testid="invite-url"
         onFocus={(e) => e.currentTarget.select()}
-        className="field !h-11 !min-h-11 truncate !rounded-xl !border-dashed !border-ink/30 !bg-transparent !pl-9 !pr-3.5 !text-[16px] text-muted"
+        className="field !h-11 !min-h-11 truncate !rounded-xl !border-0 !bg-violet-pale !pl-9 !pr-3.5 !text-[16px] text-muted"
       />
     </div>
   );
@@ -138,7 +138,7 @@ export function ShareButtons({ locale, url, text, sendLabel, big = false }: { lo
         onClick={async () => {
           if (!(await nativeShare(text, url))) await copy();
         }}
-        className={big ? "inline-flex h-[48px] min-w-0 flex-[1.15] items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-edge bg-sky px-3 text-[15.3px]" : "inline-flex h-11 items-center gap-1.5 rounded-full border border-edge bg-sky pl-3 pr-3.5 text-[13.5px]"}
+        className={big ? "inline-flex h-12 min-w-0 flex-[1.15] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-violet px-3 text-[15px] font-bold text-white" : "inline-flex h-10 items-center gap-1.5 rounded-full bg-violet pl-3.5 pr-4 text-[14px] font-bold text-white"}
       >
         <Icon name="share" size={17} strokeWidth={1.7} />
         {sendLabel ?? t("common.send")}
@@ -146,7 +146,7 @@ export function ShareButtons({ locale, url, text, sendLabel, big = false }: { lo
       <button
         type="button"
         onClick={copy}
-        className={big ? "inline-flex h-[48px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-edge bg-sky-soft px-3 text-[15.3px]" : "inline-flex h-11 items-center gap-1.5 rounded-full border border-edge bg-sky-soft pl-3 pr-3.5 text-[13.5px]"}
+        className={big ? "inline-flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-violet-soft px-3 text-[15px] font-bold text-violet-ink" : "inline-flex h-10 items-center gap-1.5 rounded-full bg-violet-soft pl-3.5 pr-4 text-[14px] font-bold text-violet-ink"}
       >
         <Icon name={copied === "ok" ? "check" : "link"} size={17} strokeWidth={1.7} />
         {copied === "ok" ? t("common.copied") : copied === "failed" ? t("common.copyFailed") : t("common.copyLink")}

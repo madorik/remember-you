@@ -21,23 +21,23 @@ export function birthdayParts(birthday: DateSpec, today: YMD, locale: Locale) {
  */
 export function BirthdayLine({ birthday, today, locale, href, t }: { birthday: DateSpec | null; today: YMD; locale: Locale; href: string; t: T }) {
   const cake = (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width="16.2" height="16.2" fill="none" stroke="#1F2340" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
       {CAKE_ART}
     </svg>
   );
   if (!birthday)
     return (
-      <Link href={href} className="relative flex min-h-8 items-center gap-1.5 text-[13.5px] text-accent before:absolute before:-inset-x-1 before:-inset-y-1.5">
+      <Link href={href} className="relative flex min-h-8 items-center gap-1.5 text-[14px] font-semibold text-accent before:absolute before:-inset-x-1 before:-inset-y-1.5">
         {cake}
         {t("person.addBirthday")}
       </Link>
     );
   const { lunar, solar } = birthdayParts(birthday, today, locale);
   return (
-    <Link href={href} aria-label={`${t("person.birthdayEdit")}: ${solar}`} className="relative flex min-h-8 flex-wrap items-center gap-x-1.5 gap-y-0 text-[13.5px] before:absolute before:-inset-x-1 before:-inset-y-1.5">
+    <Link href={href} aria-label={`${t("person.birthdayEdit")}: ${solar}`} className="relative flex min-h-8 flex-wrap items-center gap-x-1.5 gap-y-0 text-[14px] font-semibold before:absolute before:-inset-x-1 before:-inset-y-1.5">
       {cake}
       <span>{solar}</span>
-      {lunar ? <span className="text-muted">· {lunarDots(lunar, locale, t)}</span> : null}
+      {lunar ? <span className="font-medium text-muted">· {lunarDots(lunar, locale, t)}</span> : null}
     </Link>
   );
 }

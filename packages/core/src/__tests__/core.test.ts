@@ -27,15 +27,7 @@ import {
   ko,
   normalizeCode,
   parseFoodSpeech,
-  questionForPeople,
-  questionsLeft,
-  questionsUsedToday,
-  isCloseEnough,
   mostRecentlyViewed,
-  isRecentlyAdded,
-  RECENT_PERSON_DAYS,
-  CLOSE_VIEW_DAYS,
-  DAILY_QUESTION_LIMIT,
   QUESTION_SECTION,
   aboutPrompt,
   QUESTIONS,
@@ -167,31 +159,6 @@ test("날짜 표기", () => {
   assert.equal(formatDaysLeft(7, "ko"), "7일 남음");
 });
 
-test("오늘의 질문: 하루 두 번까지만, 날이 바뀌면 다시 센다", () => {
-  assert.equal(DAILY_QUESTION_LIMIT, 2);
-  assert.equal(questionsLeft(0), 2);
-  assert.equal(questionsLeft(1), 1);
-  assert.equal(questionsLeft(2), 0);
-  assert.equal(questionsLeft(9), 0, "넘게 센 값도 음수가 되지 않는다");
-  assert.equal(questionsLeft(Number.NaN), 2);
-  const today = { y: 2026, m: 11, d: 21 };
-  assert.equal(questionsUsedToday({ questionDay: "2026-11-21", questionCount: 2 }, today), 2);
-  assert.equal(questionsUsedToday({ questionDay: "2026-11-20", questionCount: 2 }, today), 0, "어제 센 것은 오늘 세지 않는다");
-  assert.equal(questionsUsedToday({ questionDay: null, questionCount: 0 }, today), 0);
-});
-
-test("오늘의 질문: 가까운 사람에게만(가족·연인 폴더, 즐겨찾기, 여러 날 열어 본 사람) 묻고, 다시 묻지 않기는 늘 뺀다", () => {
-  const base = { askOff: false, favorite: false, closeFolder: false, viewDays: 0 };
-  assert.equal(isCloseEnough(base), false, "그냥 적어 둔 사람");
-  assert.equal(isCloseEnough({ ...base, closeFolder: true }), true);
-  assert.equal(isCloseEnough({ ...base, favorite: true }), true);
-  assert.equal(isCloseEnough({ ...base, viewDays: CLOSE_VIEW_DAYS - 1 }), false);
-  assert.equal(isCloseEnough({ ...base, viewDays: CLOSE_VIEW_DAYS }), true);
-  assert.equal(isCloseEnough({ askOff: true, favorite: true, closeFolder: true, viewDays: 99 }), false, "다시 묻지 않기가 이긴다");
-  assert.equal(isCloseEnough({ ...base, recent: true }), true, "방금 더한 사람(말로 적다가 생긴 사람)은 폴더가 없어도 묻는다");
-  assert.equal(isCloseEnough({ ...base, askOff: true, recent: true }), false, "방금 더한 사람도 다시 묻지 않기는 뺀다");
-});
-
 test("가장 최근에 사람 화면을 연 사람: 연 날 늦은 순 → 연 날 수 많은 순 → 목록 앞선 순, 연 적 없으면 맨 뒤", () => {
   const mk = (id: string, viewedOn: string | null, viewDays: number) => ({ id, viewedOn, viewDays });
   assert.equal(mostRecentlyViewed([]), null);
@@ -201,56 +168,13 @@ test("가장 최근에 사람 화면을 연 사람: 연 날 늦은 순 → 연 �
   assert.equal(mostRecentlyViewed([mk("a", "2026-11-26", 2), mk("b", "2026-11-26", 5), mk("c", "2026-11-26", 5)])?.id, "b", "같은 날이면 많이 연 사람, 그래도 같으면 앞선 사람");
 });
 
-test("오늘의 질문: 더한 지 14일 안 된 사람만 '방금 더한 사람'", () => {
-  const now = Date.parse("2026-11-23T12:00:00Z");
-  const ago = (days: number) => new Date(now - days * 86_400_000).toISOString();
-  assert.equal(isRecentlyAdded(ago(0), now), true);
-  assert.equal(isRecentlyAdded(ago(RECENT_PERSON_DAYS - 1), now), true);
-  assert.equal(isRecentlyAdded(ago(RECENT_PERSON_DAYS), now), false);
-  assert.equal(isRecentlyAdded(ago(-1), now), false, "미래 날짜는 아니다");
-  assert.equal(isRecentlyAdded(null, now), false);
-  assert.equal(isRecentlyAdded("모르는 값", now), false);
-});
-
-test("오늘의 질문: 남은 칸이 하나뿐인데 이미 하나 처리했으면 같은 질문을 또 묻지 않고, 물어보기는 그 질문의 항목 하나로", () => {
-  const full = {
-    taste: { likes: [], spicy: 2, dessert: "", drinks: "", alcohol: { level: null, kinds: [] } },
-    gifts: { giftCard: "yes" as const, wishlist: [], skip: [], brands: [] },
-    life: sanitizeSection("life", { seasons: ["autumn"] }),
-    favorites: sanitizeSection("favorites", { scent: "우디", flowers: "튤립", patterns: ["stripe"], metals: ["silver"], styles: ["minimal"] }),
-    culture: sanitizeSection("culture", { musicGenres: ["indie"], movieGenres: ["comedy"] }),
-  };
-  const dad = [{ contactId: "dad", card: full }];
-  assert.equal(questionForPeople(TODAY, dad, 0)?.question.id, "drinks");
-  assert.equal(questionForPeople(TODAY, dad, 1), null);
+test("질문: 물어보기는 그 질문의 항목 하나로", () => {
   for (const q of QUESTIONS) assert.ok(QUESTION_SECTION[q.id], q.id);
   assert.equal(QUESTION_SECTION.drinks, "taste");
   assert.equal(QUESTION_SECTION.giftCard, "gifts");
 });
 
-test("오늘의 질문: 등록한 사람 중 답이 없는 칸을 하나씩, 답한 건 건너뛰고, 답은 그 사람 카드 칸에", () => {
-  // 사람이 없으면 물을 게 없다
-  assert.equal(questionForPeople(TODAY, []), null);
-  const full = {
-    taste: { likes: [], spicy: 2, dessert: "", drinks: "라떼", alcohol: { level: null, kinds: [] } },
-    gifts: { giftCard: "yes" as const, wishlist: [], skip: [], brands: [] },
-    life: sanitizeSection("life", { seasons: ["autumn"] }),
-    favorites: sanitizeSection("favorites", { scent: "우디", flowers: "튤립", patterns: ["stripe"], metals: ["silver"], styles: ["minimal"] }),
-    culture: sanitizeSection("culture", { musicGenres: ["indie"], movieGenres: ["comedy"] }),
-  };
-  // 모두 답한 사람만 있으면 null, 한 사람이라도 빈 칸이 있으면 그 사람 이야기를 묻는다
-  assert.equal(questionForPeople(TODAY, [{ contactId: "mom", card: full }]), null);
-  const only = questionForPeople(TODAY, [{ contactId: "mom", card: full }, { contactId: "dad", card: {} }]);
-  assert.equal(only?.contactId, "dad");
-  // 답한 칸은 다시 묻지 않는다: 아빠가 음료만 비었으면 음료 질문
-  const oneLeft = questionForPeople(TODAY, [{ contactId: "dad", card: { ...full, taste: { ...full.taste, drinks: "" } } }]);
-  assert.equal(oneLeft?.question.id, "drinks");
-  // 하루 한 칸씩 옮겨 가고, 건너뛰기를 누르면 그만큼 더 옮긴다
-  const dad = [{ contactId: "dad", card: {} }];
-  const a = questionForPeople(TODAY, dad, 0);
-  const b = questionForPeople(TODAY, dad, 1);
-  assert.ok(a && b && a.question.id !== b.question.id);
-  assert.equal(questionForPeople(TODAY, dad, QUESTIONS.length)?.question.id, a.question.id, "한 바퀴 돌면 처음으로");
+test("질문: 사람 이름이 든 문구, 답은 그 사람 카드 칸에", () => {
   // 사람 이름이 든 질문: 받침에 따라 은/는, 이름 없으면 '이 사람'
   assert.equal(aboutPrompt("scent", "엄마", "ko"), "엄마는 어떤 향을 좋아해요?");
   assert.equal(aboutPrompt("scent", "아빠", "ko"), "아빠는 어떤 향을 좋아해요?");
@@ -410,7 +334,7 @@ test("같이 고르기: 알레르기·식단은 빼고, 안 먹는 것·너무 �
   assert.deepEqual(judgeMenus([veg]).filter((x) => x.status === "ok").map((x) => x.item.code), ["salad"]);
 });
 
-test("좋아하는 것들·생활과 여행: 고르는 칸은 정해진 코드만, 적는 칸은 글. 오늘의 질문 답은 그 칸에 더한다", () => {
+test("좋아하는 것들·생활과 여행: 고르는 칸은 정해진 코드만, 적는 칸은 글. 질문 답은 그 칸에 더한다", () => {
   const f = sanitizeSection("favorites", { patterns: ["stripe", "nope"], idol: " 아이유 ", seasons: ["autumn"] });
   assert.deepEqual(f.patterns, ["stripe"]);
   assert.equal(f.idol, "아이유");
@@ -443,14 +367,13 @@ test("문화생활: 영화·드라마·TV·음악·책. 디저트는 좋아하�
   assert.equal(isAnswered({ culture: c }, "movieGenre"), true);
 });
 
-test("없음: 고르는 칸은 '없음'만 남기거나 다른 것만, 오늘의 질문 첫 칸도 없음", () => {
+test("없음: 고르는 칸은 '없음'만 남기거나 다른 것만, 질문 첫 칸도 없음", () => {
   assert.deepEqual(sanitizeSection("safety", { allergens: [NONE] }).allergens, [NONE]);
   assert.deepEqual(sanitizeSection("safety", { allergens: [NONE, "shrimp"] }).allergens, ["shrimp"], "다른 것과 섞이면 다른 것이 이긴다");
   assert.equal(isEmptySection("safety", sanitizeSection("safety", { allergens: [NONE] })), false, "없음도 답한 것");
   assert.deepEqual(sanitizeSection("life", { seasons: [NONE] }).seasons, [NONE]);
   assert.deepEqual(sanitizeSection("culture", { musicGenres: [NONE, "bogus"] }).musicGenres, [NONE]);
-  const q = questionForPeople(TODAY, [{ contactId: "a", card: {} }])?.question;
-  assert.ok(q && (q.options[0]?.value === NONE || q.id === "giftCard" || q.id === "spicy"));
+  for (const q of QUESTIONS) assert.ok(q.options[0]?.value === NONE || q.id === "giftCard" || q.id === "spicy", q.id);
   assert.deepEqual(applyAnswer({ culture: sanitizeSection("culture", { musicGenres: ["indie"] }) }, "musicGenre", NONE).culture?.musicGenres, [NONE]);
   assert.deepEqual(applyAnswer({ life: sanitizeSection("life", { seasons: [NONE] }) }, "season", "autumn").life?.seasons, ["autumn"]);
   assert.equal(applyAnswer({}, "drinks", NONE).taste?.drinks, "없음");

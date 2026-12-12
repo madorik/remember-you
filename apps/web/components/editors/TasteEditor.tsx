@@ -15,7 +15,7 @@ export function SpicyScale({ value, onChange, locale }: { value: number | null; 
   const t = useT(locale);
   return (
     <div className="flex items-center gap-2.5">
-      <span className="shrink-0 text-[12.6px] text-muted">{t("taste.spicy")}</span>
+      <span className="shrink-0 text-[12.5px] font-semibold text-subtle">{t("taste.spicy")}</span>
       <div role="radiogroup" aria-label={t("taste.spicy")} className="flex shrink-0 gap-1.5">
         {SPICY_LEVELS.map((label, i) => {
           const on = value != null && i <= value;
@@ -27,14 +27,14 @@ export function SpicyScale({ value, onChange, locale }: { value: number | null; 
               aria-checked={value === i}
               aria-label={label[locale]}
               onClick={() => onChange(value === i ? null : i)}
-              className={`relative flex h-9 w-9 items-center justify-center rounded-full border border-edge transition-transform before:absolute before:-inset-[3.6px] before:content-[''] active:scale-90 ${on ? "bg-[#FFE1DC]" : "bg-white"}`}
+              className={`relative flex h-9 w-9 items-center justify-center rounded-full transition-transform before:absolute before:-inset-1 before:content-[''] active:scale-90 ${on ? "bg-[#FFE1DC]" : "bg-violet-soft"}`}
             >
               <ChiliIcon on={on} size={20} />
             </button>
           );
         })}
       </div>
-      <span aria-hidden="true" className="ml-auto min-w-0 text-right text-[11.25px] leading-[1.3] text-muted">
+      <span aria-hidden="true" className="ml-auto min-w-0 text-right text-[12px] font-semibold leading-[1.3] text-subtle">
         {value != null ? shortLabel(SPICY_LEVELS[value]?.[locale] ?? "") : ""}
       </span>
     </div>
@@ -46,7 +46,7 @@ export function AlcoholPicker({ value, onChange, locale }: { value: AlcoholData;
   const t = useT(locale);
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[10.8px] text-muted">{t("taste.alcohol")}</span>
+      <span className="text-[12.5px] font-semibold text-subtle">{t("taste.alcohol")}</span>
       <div className="flex flex-wrap gap-2 pt-1">
         {ALCOHOL_LEVELS.map((l) => (
           <CircleOption
@@ -61,7 +61,7 @@ export function AlcoholPicker({ value, onChange, locale }: { value: AlcoholData;
       </div>
       {value.level && value.level !== "none" ? (
         <>
-          <span className="pt-2 text-[11.7px] text-muted">{t("taste.alcoholKinds")}</span>
+          <span className="pt-2 text-[12.5px] font-semibold text-subtle">{t("taste.alcoholKinds")}</span>
           <div className="flex flex-wrap gap-2">
             {ALCOHOL_KINDS.map((k) => (
               <CircleOption

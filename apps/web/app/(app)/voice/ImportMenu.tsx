@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import { loadNotesApps, openNotesApp } from "@/components/native";
 import { notesAppLabel, notesChoice, type NotesApp } from "@/lib/notes-apps";
-import { u } from "@/lib/ui-scale";
 
 export interface ImportMenuLabels {
   /** 메뉴 이름(트리거 이름과 같다) */
@@ -12,11 +11,11 @@ export interface ImportMenuLabels {
   fromPhoto: string;
 }
 
-const INK = "#1F2340";
+const INK = "#25233A";
 
 function Mini({ children }: { children: React.ReactNode }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width={u(21)} height={u(21)} fill="none" stroke={INK} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={21} height={21} fill="none" stroke={INK} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
       {children}
     </svg>
   );
@@ -25,7 +24,7 @@ function Mini({ children }: { children: React.ReactNode }) {
 /** 스프링 메모장 */
 const NOTEPAD = (
   <>
-    <rect x="6" y="3.5" width="13" height="17" rx="2.2" fill="#FFF4D6" />
+    <rect x="6" y="3.5" width="13" height="17" rx="2.2" fill="#EEEBFF" />
     <path d="M10 9h6M10 12.5h6M10 16h3.5" />
     <path d="M3.5 7h4M3.5 11h4M3.5 15h4" />
   </>
@@ -34,19 +33,18 @@ const NOTEPAD = (
 /** 폴라로이드 사진 */
 const PHOTO = (
   <>
-    <rect x="3.5" y="4.5" width="17" height="15" rx="2.4" fill="#FFFFFF" />
-    <circle cx="9" cy="10" r="1.7" fill="#FFD978" />
-    <path d="M4 17l5-4.6 3.6 3.1 3-2.6 4.4 4.1" fill="#F9CBD5" />
+    <rect x="3.5" y="4.5" width="17" height="15" rx="2.4" fill="#EEEBFF" />
+    <circle cx="9" cy="10" r="1.7" fill="#FFFFFF" />
+    <path d="M4 17l5-4.6 3.6 3.1 3-2.6 4.4 4.1" fill="#FFFFFF" />
   </>
 );
 
 const BACK = <path d="M14.5 6l-6 6 6 6" />;
 
-const ITEM = "hand flex w-full items-center gap-[9px] text-left text-[18px] leading-none";
-const itemStyle = { height: u(46), padding: `0 ${u(14)}px` } as const;
+const ITEM = "flex h-[46px] w-full items-center gap-2.5 px-3.5 text-left text-[15px] font-semibold leading-none outline-none focus-visible:bg-violet-pale";
 
 /**
- * 메모 쓰기 화면의 '메모 가져오기': 누르면 단추 밑에 작은 메뉴가 열린다(흰 카드·1px 테두리·손글씨).
+ * 메모 쓰기 화면의 '메모 가져오기': 누르면 단추 밑에 작은 메뉴가 열린다(흰 카드·보라빛 그림자).
  * - 메모 앱에서: 앱 안에서만(웹에는 없다). 휴대폰의 메모 앱을 열어 글을 고른 뒤 "공유 → 기억해유"를 누르면 받은 글이 이 화면 본문 뒤에 붙고,
  *   글을 복사하고 돌아오면 본문 첫 줄에 '복사한 글 붙여 넣기'가 뜬다(PastePill).
  *   설치된 메모 앱이 하나면 바로 열고, 여럿이면 같은 메뉴 안에서 고른다. 열 앱이 없거나 앱 빌드가 아직 못 열면 항목을 보이지 않는다
@@ -159,20 +157,20 @@ export function ImportMenu({
         aria-expanded={open}
         disabled={disabled}
         onClick={() => (open ? close() : setOpen(true))}
-        className={`${className} ${open ? "bg-sky-soft" : ""} disabled:opacity-60`}
+        className={`${className} ${open ? "bg-violet-soft" : ""} disabled:opacity-60`}
         style={style}
       >
         {children}
       </button>
       {open ? (
-        <div role="menu" aria-label={labels.menu} onKeyDown={arrows} className="absolute right-0 top-full z-40 border border-edge bg-white" style={{ marginTop: u(4), width: u(212), padding: `${u(6)}px 0`, borderRadius: u(14), boxShadow: `0 ${u(14)}px ${u(24)}px -${u(12)}px rgb(31 35 64 / 0.45)` }}>
+        <div role="menu" aria-label={labels.menu} onKeyDown={arrows} className="absolute right-0 top-full z-40 mt-1 w-[212px] rounded-2xl bg-white py-1.5 shadow-[0_14px_34px_rgba(76,62,180,0.18)]">
           {picking ? (
             <>
-              <button type="button" role="menuitem" onClick={() => setPicking(false)} className={ITEM} style={itemStyle}>
+              <button type="button" role="menuitem" onClick={() => setPicking(false)} className={ITEM}>
                 <Mini>{BACK}</Mini>
                 {labels.fromNotes}
               </button>
-              <div role="separator" className="mx-3 my-1 h-[1.5px] bg-ink/10" />
+              <div role="separator" className="mx-3 my-1 h-px bg-line" />
               {notes.map((app) => (
                 <button
                   key={app.id}
@@ -184,7 +182,6 @@ export function ImportMenu({
                     void openNotesApp(app);
                   }}
                   className={ITEM}
-                  style={itemStyle}
                 >
                   <Mini>{NOTEPAD}</Mini>
                   <span className="min-w-0 truncate">{notesAppLabel(app)}</span>
@@ -194,7 +191,7 @@ export function ImportMenu({
           ) : (
             <>
               {notes.length ? (
-                <button type="button" role="menuitem" onClick={fromNotes} className={ITEM} style={itemStyle}>
+                <button type="button" role="menuitem" onClick={fromNotes} className={ITEM}>
                   <Mini>{NOTEPAD}</Mini>
                   {labels.fromNotes}
                 </button>
@@ -207,7 +204,6 @@ export function ImportMenu({
                   onPhoto();
                 }}
                 className={ITEM}
-                style={itemStyle}
               >
                 <Mini>{PHOTO}</Mini>
                 {labels.fromPhoto}

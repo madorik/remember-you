@@ -64,23 +64,25 @@ export function ProfileMenu({ avatar, admin = false, labels }: { avatar: AvatarC
         aria-controls={open ? menuId : undefined}
         aria-label={labels.menu}
         onClick={() => setOpen(!open)}
-        className="flex h-11 w-11 relative before:absolute before:-inset-[2.2px] items-center justify-center"
+        className="relative grid h-11 w-11 place-items-center before:absolute before:-inset-[2px]"
       >
-        <Avatar config={avatar} size={34} label={labels.menu} />
+        <span className="block rounded-full shadow-[0_0_0_2px_#fff]">
+          <Avatar config={avatar} size={34} label={labels.menu} />
+        </span>
       </button>
       {open ? (
-        <div id={menuId} role="menu" aria-label={labels.menu} onKeyDown={onMenuKey} className="absolute right-1 top-full z-40 mt-1 w-44 overflow-hidden rounded-[12.6px] bg-paper py-1 shadow-[0_0_0_1px_var(--color-edge),0_12px_26px_-12px_rgb(31_35_64/0.5)]">
-          <Link role="menuitem" href="/me/avatar" onClick={() => setOpen(false)} className="flex min-h-12 items-center px-4 text-[15.3px]">
+        <div id={menuId} role="menu" aria-label={labels.menu} onKeyDown={onMenuKey} className="absolute right-1 top-full z-40 mt-1 w-48 overflow-hidden rounded-[22px] bg-white py-1.5 shadow-[0_14px_34px_rgba(76,62,180,0.18)]">
+          <Link role="menuitem" href="/me/avatar" onClick={() => setOpen(false)} className="flex min-h-12 items-center px-4 text-[15px] font-semibold active:bg-violet-wash">
             {labels.profile}
           </Link>
           {/* 관리자 계정(ADMIN_EMAILS)만. 우리 통계 화면(/admin)으로 간다 */}
           {admin ? (
-            <Link role="menuitem" href="/admin" prefetch={false} onClick={() => setOpen(false)} className="flex min-h-12 items-center border-t border-rule px-4 text-[15.3px]">
+            <Link role="menuitem" href="/admin" prefetch={false} onClick={() => setOpen(false)} className="flex min-h-12 items-center border-t border-line px-4 text-[15px] font-semibold active:bg-violet-wash">
               {labels.admin}
             </Link>
           ) : null}
-          <form action={signOut} onSubmit={() => clearAllDrafts(tabStore())} className="border-t border-rule">
-            <button role="menuitem" className="flex min-h-12 w-full items-center px-4 text-left text-[15.3px]">
+          <form action={signOut} onSubmit={() => clearAllDrafts(tabStore())} className="border-t border-line">
+            <button role="menuitem" className="flex min-h-12 w-full items-center px-4 text-left text-[15px] font-semibold active:bg-violet-wash">
               {labels.signOut}
             </button>
           </form>

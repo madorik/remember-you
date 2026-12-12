@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type BrowserContext } from "@playwright/test";
+import { expect, test, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { IMAGE_LONG_SIDE, IMAGE_MAX_BYTES, checkJpegBytes, holidayKey, ko, lunarToSolar, nextHoliday, nextOccurrence, todayIn, yearEnd } from "@readme/core";
 import { ADMIN_KEY, CRON_SECRET, fakeOrganize, onboard, signIn } from "./helpers";
 
@@ -76,7 +76,6 @@ test("가입하고 온보딩을 마치면 홈과 내 리드미가 보인다(음�
   await signIn(page);
   await onboard(page, { name: "지수", allergy: "새우", dislike: "오이", lunar: { month: 10, day: 12 } });
   await expect(page).toHaveURL(/\/home/);
-  await expect(page.getByRole("heading", { name: "내 사람들" })).toBeVisible();
   // 챙길 사람이 아직 없으면 사람 기념일 대신 30일 안의 명절·챙기는 날(없으면 '새 친구 추가해 봐요')을 보이고, 그 안에서 바로 사람을 더하게 이끈다.
   // 연말(크리스마스 45일 전~당일)엔 크리스마스 트리 + '연말, 크리스마스' 문구로 바뀌고 물어보고 선물 챙기기로도 이끈다
   const upcoming = page.getByRole("region", { name: "다가오는 날" });
@@ -94,8 +93,6 @@ test("가입하고 온보딩을 마치면 홈과 내 리드미가 보인다(음�
     await expect(upcoming.getByRole("link", { name: "사람 추가하기" })).toBeVisible();
   }
   await expect(upcoming.getByText("두 달 동안은 조용해요")).toHaveCount(0);
-  // 오늘의 질문은 등록한 사람에 대한 것이라, 사람이 없으면 카드 자체가 없다
-  await expect(page.getByRole("region", { name: "오늘의 질문" })).toHaveCount(0);
 
   await shot(page, "02-home-empty");
   // 크리스마스 물어보기(?xmas=1): 선물을 먼저 묻는 칸이 켜져 있다(같이 보낼 말 칸은 없다)
@@ -118,10 +115,10 @@ test("가입하고 온보딩을 마치면 홈과 내 리드미가 보인다(음�
   await shot(page, "02b-calendar");
   await page.goto("/me");
   await expect(page.getByRole("heading", { name: "지수" })).toBeVisible();
-  // 나는 적어 둔 것을 미리보기로 보여 준다(알레르기·못 먹는 것)
+  // 나는 적어 둔 것을 항목 제목 밑에 형광펜 값으로 보여 준다(알레르기·못 먹는 것)
   const mine = page.getByRole("region", { name: "나에 대한 기록" });
-  await expect(mine.getByText("새우", { exact: true })).toBeVisible();
-  await expect(mine.getByText("오이")).toBeVisible();
+  await expect(mine.getByText("새우 알레르기", { exact: true })).toBeVisible();
+  await expect(mine.getByText("오이", { exact: true })).toBeVisible();
   await shot(page, "03-me");
   // 연필을 누르면 고치기: 목록엔 적은 값 대신 고를 수 있는 것만. 미리보기·보내기 버튼은 없다
   await mine.getByRole("link", { name: "수정" }).click();
@@ -140,6 +137,9 @@ test("가입하고 온보딩을 마치면 홈과 내 리드미가 보인다(음�
   const data = await res.json();
   expect(data.aboutMe.safety.allergens).toContain("shrimp");
   expect(data.aboutMe.dates.birthday).toMatchObject({ calendar: "lunar", month: 10, day: 12 });
+  // 앱 잠금은 없앴다: 내려받는 설정에도 없다
+  expect(data.settings).not.toHaveProperty("appLock");
+  expect(data.settings.pushEnabled).toBe(true);
   await remember("jisu", page.context());
 });
 
@@ -406,7 +406,8 @@ test("답하기: 아무것도 적지 않고 '다음'만 눌러 가면 보낼 수
   await expect(uncle.getByText(ko["answer.needOne"])).toBeVisible();
   await expect(uncle.getByRole("button", { name: ko["answer.send"], exact: true })).toBeDisabled();
   // 선물 화면으로 돌아가 받고 싶은 것을 적으면 보낼 수 있다
-  await uncle.getByRole("button", { name: ko["answer.prev"] }).click();
+  // 알약이 왼쪽 아래 모서리라 개발 서버의 Next 표시 단추(nextjs-portal)가 가운데를 덮는다 — 글자 쪽을 누른다
+  await uncle.getByRole("button", { name: ko["answer.prev"] }).click({ position: { x: 68, y: 17 } });
   await uncle.getByPlaceholder(ko["gift.wishPlaceholder"]).fill("따뜻한 목도리, 향초");
   await uncle.getByRole("button", { name: "다음", exact: true }).click();
   await expect(uncle.getByText(ko["answer.needOne"])).toHaveCount(0);
@@ -743,14 +744,14 @@ test("좋아하는 것들: 무늬·최애를 적으면 내 리드미에 저장�
 
 test("설정: 알림 받기를 끄면 언제 알릴지가 숨고, 다시 켜면 보인다", async ({ browser }) => {
   const doyun = await as(browser, "doyun");
-  const push = doyun.getByRole("button", { name: "알림 받기" });
+  const push = doyun.getByRole("switch", { name: "알림 받기" });
   await doyun.goto("/privacy");
-  await expect(push).toHaveAttribute("aria-pressed", "true");
+  await expect(push).toHaveAttribute("aria-checked", "true");
   await push.click();
-  await expect(push).toHaveAttribute("aria-pressed", "false");
+  await expect(push).toHaveAttribute("aria-checked", "false");
   await expect(doyun.locator("#reminders")).toHaveCount(0);
   await push.click();
-  await expect(push).toHaveAttribute("aria-pressed", "true");
+  await expect(push).toHaveAttribute("aria-checked", "true");
   await expect(doyun.locator("#reminders")).toBeVisible();
 });
 
@@ -812,7 +813,8 @@ test("생일 알림 크론: 비밀값이 맞을 때만 돈다", async ({ request
   const ok = await request.get("/api/cron/reminders", { headers: { authorization: `Bearer ${CRON_SECRET}` } });
   expect(ok.status()).toBe(200);
   const body = await ok.json();
-  expect(body.users).toBeGreaterThan(0);
+  // 몇 명이 받는지는 로컬 DB에 브라우저 알림 구독이 남아 있는지에 달려 있어 세지 않는다
+  expect(typeof body.users).toBe("number");
 });
 
 test("설정에는 언어 줄이 없고, 내 리드미에는 내 정보만", async ({ browser }) => {
@@ -963,10 +965,12 @@ test("사람들: 폴더(기본 3개 + 직접 만들기, 한 사람이 여러 폴
   await jisu.mouse.move(to!.x + to!.width / 2, to!.y + to!.height / 2, { steps: 12 });
   await jisu.mouse.up();
   await expect(jisu).toHaveURL(/\/people$/);
-  await expect(jisu.locator(`li a[href="${href}"]`)).toHaveCount(0);
+  // 폴더 없음 목록에서만 빠진다(최근 본 사람 줄에는 그대로 남을 수 있다)
+  const unfiledRow = jisu.getByRole("region", { name: "폴더 없음" }).locator(`li a[href="${href}"]`);
+  await expect(unfiledRow).toHaveCount(0);
   await expect(work).toContainText("1명");
   await jisu.reload();
-  await expect(jisu.locator(`li a[href="${href}"]`)).toHaveCount(0);
+  await expect(unfiledRow).toHaveCount(0);
   await expect(jisu.getByRole("link", { name: /^회사 / })).toContainText("1명");
   await shot(jisu, "18-people-folders");
   await jisu.setViewportSize({ width: 390, height: 664 });
@@ -1089,8 +1093,8 @@ test("데모로 둘러보기: 샘플 사람들이 들어 있고, 데모 계정�
   await expect(page.getByRole("link", { name: /아내/ }).first()).toBeVisible();
   await expect(page.getByText("엄마 칠순")).toBeVisible();
   await shot(page, "12-demo-home");
-  // 반려동물: 엄마 기록에 콩이(강아지 · 말티즈)와 좋아하는 간식. 홈의 큰 카드 얼굴을 누르면 사람 화면, 반려동물 칸은 고치기 화면의 항목에서 본다
-  await page.getByRole("link", { name: "엄마", exact: true }).first().click();
+  // 반려동물: 엄마 기록에 콩이(강아지 · 말티즈)와 좋아하는 간식. 홈 보라 카드의 '메모장' 알약을 누르면 사람 화면, 반려동물 칸은 고치기 화면의 항목에서 본다
+  await page.getByRole("region", { name: "다가오는 날" }).getByRole("link", { name: "메모장", exact: true }).click();
   await expect(page).toHaveURL(/\/people\/[0-9a-f-]{36}$/);
   await page.goto(`${new URL(page.url()).pathname}/edit?open=pets`);
   const pets = page.locator("#edit-pets");
@@ -1116,10 +1120,10 @@ test("데모로 둘러보기: 샘플 사람들이 들어 있고, 데모 계정�
   const panel = picks.getByRole("tabpanel");
   await expect(panel.locator('[data-badge="top"]')).toHaveCount(1);
   await expect(panel.locator('[data-badge="pick"]')).toHaveCount(1);
-  // 라벨은 상품 정보 안이 아니라 박스 모서리의 스티커(링크 바깥)
+  // 맨 위(1순위)는 큰 카드에 강력추천, 다음 줄에 추천(라벨은 그 칸의 링크 안에 있다)
   await expect(panel.locator("li").first()).toContainText("강력추천");
   await expect(panel.locator("li").nth(1)).toContainText("추천");
-  await expect(panel.getByRole("link").first()).not.toContainText("강력추천");
+  await expect(panel.getByRole("link").first()).toContainText("쿠팡에서 보기");
   for (const [name, top] of [["1만원대", 0], ["3만원대", 0], ["10만원 이상", 1]] as const) {
     await picks.getByRole("tab", { name }).click();
     await expect(panel.locator('[data-badge="pick"]')).toHaveCount(1);
@@ -1133,7 +1137,22 @@ test("데모로 둘러보기: 샘플 사람들이 들어 있고, 데모 계정�
   await shot(page, "13-picks-note");
   await picks.getByRole("tab", { name: "1만원대" }).click();
   await expect(picks.getByRole("tabpanel").getByRole("link").first()).toHaveAttribute("href", /^https:\/\/link\.coupang\.com\/a\//);
-  await expect(picks.getByText(/쿠팡 파트너스 활동의 일환으로/)).toBeVisible();
+  // 쿠팡 파트너스 대가성 고지(쿠팡 규정): 화면 맨 위에 한 번만, 어떤 쿠팡 링크보다도 위에, 조건 표현('받을 수 있어요') 없이 단정으로
+  const disclosure = page.locator("[data-disclosure]");
+  await expect(disclosure).toHaveCount(1);
+  await expect(disclosure).toBeVisible();
+  await expect(disclosure).toContainText("광고");
+  await expect(disclosure).toContainText(/쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다\./);
+  await expect(disclosure).not.toContainText(/수 있/);
+  const discBox = (await disclosure.boundingBox())!;
+  const linkBox = (await page.locator('a[href*="coupang.com"]').first().boundingBox())!;
+  expect(discBox.y + discBox.height).toBeLessThanOrEqual(linkBox.y);
+  // 날짜 머리·제목·노트(#picks)보다도 위: 노트 맨 위보다 먼저 시작한다
+  expect(discBox.y).toBeLessThan((await picks.boundingBox())!.y);
+  expect(discBox.y).toBeLessThan((await page.getByRole("heading", { level: 1 }).boundingBox())!.y);
+  // 본문과 구분되게 굵고 색이 있는 상자(보라 글씨 + 연보라 바탕)
+  expect(await disclosure.evaluate((el) => parseInt(getComputedStyle(el).fontWeight, 10))).toBeGreaterThanOrEqual(700);
+  expect(await disclosure.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
   // 다시 고르기: 지난번 것을 빼고 다른 선물들
   const before = await picks.getByRole("tabpanel").getByRole("link").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   await picks.getByRole("link", { name: "다시 고르기" }).click();
@@ -1147,7 +1166,6 @@ test("데모로 둘러보기: 샘플 사람들이 들어 있고, 데모 계정�
   for (const name of ["가족과 같이 준비", "선물 완료", "컨닝페이퍼"]) await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
   await page.goto("/privacy");
   await expect(page.getByText(/데모 계정이에요/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "시스템" })).toHaveAttribute("aria-pressed", "true");
 });
 
 test("사람들 > 고르기: 사람을 고르면 알레르기를 빼고 메뉴를 고르고 선물 힌트를 보여 주며, 각 화면에서 공유한다", async ({ page }) => {
@@ -1205,79 +1223,23 @@ test("사람들 > 고르기: 사람을 고르면 알레르기를 빼고 메뉴�
   await page.goto(giftUrl.toString());
   await expect(page.getByRole("link", { name: "메뉴 고르기" })).toHaveCount(0);
   await page.getByRole("link", { name: "선물 고르기" }).click();
-  await expect(page.getByText(/캠핑용 접이식 의자/)).toBeVisible();
+  await expect(page.getByText(/캠핑용 접이식 의자/).first()).toBeVisible();
   // 선물 힌트는 글로 내보내지 않는다: 공유하기가 없다(취향·사이즈 같은 사람 정보가 그대로 나가는 길이라 뺐다)
   await expect(page.getByRole("button", { name: "공유하기" })).toHaveCount(0);
   await expect(page.getByText("공유하기")).toHaveCount(0);
 });
 
-test("오늘의 질문: 가까운 사람의 빈 칸을 하나씩 묻고, 답하면 그 사람 기록에 들어가며, 하루 두 번을 쓰면 더 뜨지 않는다", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "데모로 둘러보기" }).click();
-  await expect(page).toHaveURL(/\/home/);
-  const card = page.getByRole("region", { name: "오늘의 질문" });
-  await expect(card).toBeVisible();
-  // 누구에 대한 질문인지 보인다: 이름 칩(눌러 그 사람 화면)과 그 이름이 든 질문
-  const who = card.getByRole("link").first();
-  const name = ((await who.textContent()) ?? "").trim();
-  expect(name).toBeTruthy();
-  const first = ((await card.getByRole("heading").textContent()) ?? "").trim();
-  expect(first).toContain(name);
-  // 건너뛰면 오늘 한 번 쓴 것으로 세고 다음 질문이 뜬다. 새로고침해도 처음 질문으로 돌아가지 않는다
-  await card.getByRole("button", { name: "건너뛰기" }).click();
-  await expect(page).toHaveURL(/\/home$/);
-  await expect(card.getByRole("heading")).not.toHaveText(first);
-  const second = ((await card.getByRole("heading").textContent()) ?? "").trim();
-  await page.goto("/home");
-  await expect(card.getByRole("heading")).toHaveText(second);
-  // 답하면 그 사람 기록에 들어가고, 오늘 두 번을 다 썼으니 카드는 더 뜨지 않는다(새로고침해도)
-  await card.locator('form button[name="value"]').first().click();
-  await expect(page.getByRole("status").filter({ hasText: "기억해 둘게요" })).toBeVisible();
-  await expect(card).toHaveCount(0);
-  await page.goto("/home");
-  await expect(card).toHaveCount(0);
-});
-
-test("오늘의 질문: '물어보기'는 그 사람을 고른 채 그 질문 하나만 물어보기로 보내고, 오늘 한 번 쓴 것으로 센다", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "데모로 둘러보기" }).click();
-  await expect(page).toHaveURL(/\/home/);
-  const card = page.getByRole("region", { name: "오늘의 질문" });
-  const href = (await card.getByRole("link").first().getAttribute("href")) ?? "";
-  const id = href.split("/").pop()!;
-  const first = ((await card.getByRole("heading").textContent()) ?? "").trim();
-  // 물어보기는 위 단추 하나뿐(아래 '몰라요 → 물어보기' 줄은 없다)
-  await expect(card.getByRole("link", { name: /^몰라요/ })).toHaveCount(0);
-  await card.getByRole("button", { name: "물어보기" }).click();
-  await expect(page).toHaveURL(new RegExp(`/request\\?to=${id}&q=[A-Za-z]+$`));
-  // 그 사람이 고정돼 있고 묻는 건 그 질문 하나뿐이다(항목을 고르는 칸은 없다)
-  await expect(page.getByRole("heading", { name: "물어보기" })).toBeVisible();
-  await expect(page.locator("form button[aria-pressed]")).toHaveCount(0);
-  // 돌아오면 한 번 쓴 것으로 세서 다음 질문이 뜬다
-  await page.goto("/home");
-  await expect(card.getByRole("heading")).not.toHaveText(first);
-});
-
-test("오늘의 질문: '이 사람에 대해 다시 묻지 않기'를 하면 그 사람은 더 안 나오고, 사람 화면에서 다시 켤 수 있다", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "데모로 둘러보기" }).click();
-  await expect(page).toHaveURL(/\/home/);
-  const card = page.getByRole("region", { name: "오늘의 질문" });
-  const href = (await card.getByRole("link").first().getAttribute("href")) ?? "";
-  // ··· 메뉴를 열어 '이 사람에 대해 다시 묻지 않기'
-  await card.getByRole("button", { name: "더 보기", exact: true }).click();
-  await card.getByRole("button", { name: "이 사람에 대해 다시 묻지 않기" }).click();
-  await expect(page).toHaveURL(/\/home\?muted=1$/);
-  await expect(page.getByRole("status").filter({ hasText: "더 묻지 않을게요" })).toBeVisible();
-  // 오늘 한 번 더 남았어도 그 사람 이야기는 아니다
-  if (await card.count()) await expect(card.getByRole("link").first()).not.toHaveAttribute("href", href);
-  // 그 사람 화면에서 다시 켠다
-  await page.goto(href);
-  await page.getByRole("button", { name: "오늘의 질문 다시 받기" }).click();
-  await expect(page.getByRole("button", { name: "오늘의 질문 다시 받기" })).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByRole("button", { name: "오늘의 질문 다시 받기" })).toHaveCount(0);
-});
+/** 쿠팡 파트너스 대가성 고지가 한 번만, 제목(H1)보다 위에, '광고' 알약 + 조건 표현 없는 문장으로 있다(공개 페이지) */
+async function expectDisclosureAboveTitle(page: Page) {
+  const disclosure = page.locator("[data-disclosure]");
+  await expect(disclosure).toHaveCount(1);
+  await expect(disclosure).toContainText("광고");
+  await expect(disclosure).toContainText("이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.");
+  await expect(disclosure).not.toContainText(/수 있/);
+  const d = (await disclosure.boundingBox())!;
+  const h1 = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
+  expect(d.y + d.height).toBeLessThanOrEqual(h1.y);
+}
 
 test("검색·AI 답변: 선물 가이드는 로그인 없이 열리고 구조화 데이터·robots·sitemap·llms.txt가 있으며, 개인 화면은 검색에서 닫는다", async ({ page, request }) => {
   const hub = await request.get("/gifts");
@@ -1285,9 +1247,15 @@ test("검색·AI 답변: 선물 가이드는 로그인 없이 열리고 구조�
   expect(hub.headers()["x-robots-tag"]).toBeUndefined();
   await page.goto("/gifts");
   await expect(page.getByRole("heading", { name: "누구에게, 얼마로 줄까요?" })).toBeVisible();
+  // 쿠팡 파트너스 대가성 고지: 공개 페이지도 맨 위(제목 H1 위)에 한 번만
+  await expectDisclosureAboveTitle(page);
   await page.getByRole("link", { name: "부모님 선물" }).first().click();
   await expect(page).toHaveURL(/\/gifts\/parents$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("부모님 선물 추천, 가격대별로 골랐어요");
+  await expectDisclosureAboveTitle(page);
+  const firstLink = (await page.locator('a[href*="coupang.com"]').first().boundingBox())!;
+  const disc = (await page.locator("[data-disclosure]").boundingBox())!;
+  expect(disc.y + disc.height).toBeLessThanOrEqual(firstLink.y);
   await expect(page.getByRole("heading", { name: "5만원대 부모님 선물" })).toBeVisible();
   const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
   const types = ld.flatMap((s) => [JSON.parse(s)].flat().map((x: { "@type": string }) => x["@type"]));
@@ -1812,11 +1780,13 @@ test("내 기록 링크로 보내기: 글에는 정보가 없고, 받은 사람�
   await page.goto("/");
   await page.getByRole("button", { name: "데모로 둘러보기" }).click();
   await expect(page).toHaveURL(/\/home/);
-  // 나 화면 위쪽의 공유 버튼(사람 화면에는 없다)
+  // 나 화면 이름 밑의 '기록 공유하기' 알약(사람 화면에는 없다)
   await page.goto("/me");
   const share = page.getByRole("button", { name: "기록 공유하기" });
   await expect(share).toBeVisible();
-  expect((await share.boundingBox())!.y).toBeLessThan(120);
+  const name = await page.getByRole("heading", { level: 1 }).boundingBox();
+  expect((await share.boundingBox())!.y).toBeGreaterThan(name!.y);
+  expect((await share.boundingBox())!.y).toBeLessThan(260);
   await share.click();
   const dialog = page.getByRole("dialog", { name: "기록 공유" });
   await dialog.getByRole("button", { name: "링크 공유하기" }).click();
@@ -2203,22 +2173,32 @@ test("메모 가져오기: 말하기 — 마이크가 입력 칸 위에 있고, 
   await ctx.close();
 });
 
-test("설정: 명절·챙기는 날 알림 스위치(알림 받기가 켜져 있을 때만 보이고, 끄고 켤 수 있다)", async ({ page }) => {
+test("설정: 알림 받기 하나만 있고(언어·앱 잠금·명절·브라우저 알림 줄 없음), 끄고 켠 값과 알림 시점이 새로 고쳐도 남는다", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "데모로 둘러보기" }).click();
   await expect(page).toHaveURL(/\/home/);
   await page.goto("/privacy", { waitUntil: "networkidle" });
-  const sw = page.getByRole("button", { name: "명절·챙기는 날 알림" });
-  await expect(sw).toHaveAttribute("aria-pressed", "true");
+  for (const gone of ["언어", "앱 잠금", "명절·챙기는 날 알림", "이 브라우저에서 알림"]) await expect(page.getByText(gone, { exact: true })).toHaveCount(0);
+  const sw = page.getByRole("switch", { name: "알림 받기" });
+  await expect(page.getByRole("switch")).toHaveCount(1);
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  // 알림 시점은 스위치 바로 밑 칩: 누르면 저장 단추 없이 바로 저장된다
+  const chip = page.getByRole("group", { name: "생일·기념일 알림" }).getByRole("button", { name: "2주 전" });
+  const was = await chip.getAttribute("aria-pressed");
   // 저장 요청(서버 액션)이 끝난 뒤에 새로 고친다(끝나기 전에 새로 고치면 요청이 끊긴다)
+  const savedChip = page.waitForResponse((r) => r.request().method() === "POST" && !!r.request().headers()["next-action"]);
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", was === "true" ? "false" : "true");
+  await savedChip;
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(chip).toHaveAttribute("aria-pressed", was === "true" ? "false" : "true");
+  // 알림 받기를 끄면 알림 시점 칩도 숨는다
   const saved = page.waitForResponse((r) => r.request().method() === "POST" && !!r.request().headers()["next-action"]);
   await sw.click();
-  await expect(sw).toHaveAttribute("aria-pressed", "false");
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await expect(page.getByRole("group", { name: "생일·기념일 알림" })).toHaveCount(0);
   await saved;
   await page.reload({ waitUntil: "networkidle" });
-  await expect(page.getByRole("button", { name: "명절·챙기는 날 알림" })).toHaveAttribute("aria-pressed", "false");
-  // 알림 받기를 끄면 이 줄도 숨는다
-  await page.getByRole("button", { name: "알림 받기", exact: true }).click();
-  await expect(page.getByRole("button", { name: "명절·챙기는 날 알림" })).toHaveCount(0);
+  await expect(page.getByRole("switch", { name: "알림 받기" })).toHaveAttribute("aria-checked", "false");
 });
 

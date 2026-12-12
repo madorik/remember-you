@@ -1,6 +1,6 @@
 import "server-only";
 import { SECTIONS, defaultAskTopics, emptySections, sanitizeQuestionIds, type Section } from "@readme/core";
-import { displayName, listOpenInvites, listPeople, requireSession, todayFor } from "@/lib/data";
+import { displayName, listOpenInvites, listPeople, listPeopleLite, requireSession, todayFor } from "@/lib/data";
 import { makeT } from "@/lib/t";
 import { personHint } from "@/lib/summary";
 import { webPushPublicKey } from "@/lib/webpush";
@@ -11,13 +11,13 @@ import type { PrivacyData, RequestData, VoiceData } from "./types";
 export async function loadPrivacy(): Promise<PrivacyData> {
   const s = await requireSession();
   const invites = await s.tx((q) => listOpenInvites(q));
+  // 답장을 기다리는 줄에 그 사람 얼굴을 곁들인다(기록은 읽지 않는 가벼운 목록)
+  const faces = new Map((invites.length ? await listPeopleLite(s) : []).map((p) => [p.contactId, p.avatar]));
   return {
     locale: s.profile.locale,
     isAnonymous: s.user.isAnonymous,
-    invites: invites.map((i) => ({ id: i.id, recipientName: i.recipientName })),
-    appLock: s.profile.appLock,
+    invites: invites.map((i) => ({ id: i.id, recipientName: i.recipientName, avatar: faces.get(i.contactId) ?? null })),
     pushEnabled: s.profile.pushEnabled,
-    holidayReminders: s.profile.holidayReminders,
     reminderOffsets: s.profile.reminderOffsets,
     webPushKey: webPushPublicKey(),
   };

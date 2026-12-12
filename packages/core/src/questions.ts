@@ -1,11 +1,10 @@
-import { diffDays, ymdKey, type YMD } from "./calendar";
 import { METALS, MOVIE_GENRES, MUSIC_GENRES, NONE, NONE_LABEL, PATTERNS, SEASONS, STYLES, type CatalogItem } from "./catalog";
 import { emptySection, type CardData, type CultureData, type FavoritesData, type Section } from "./card";
 import type { Label, Locale } from "./locale";
 import { josa } from "./i18n";
 import { clip } from "./text";
 
-// 오늘의 질문: 내가 등록해 둔 사람들 중 아직 답이 없는 칸을 한 번에 하나씩 묻는다("엄마는 어떤 향을 좋아해요?"). 답은 그 사람 기록의 한 칸에 바로 들어간다.
+// 질문 모음: 사람 기록의 칸 하나를 묻는 질문들("엄마는 어떤 향을 좋아해요?"). 물어보기(링크로 그 사람에게 한 칸만 묻기)와 답하는 화면, 기록 작성률이 쓰고, 답은 그 사람 기록의 한 칸에 들어간다.
 
 export interface QuestionOption {
   value: string;
@@ -42,7 +41,7 @@ function texts(list: string[]): QuestionOption[] {
   return [NONE_OPTION, ...list.map((ko) => ({ value: ko, label: { ko } }))];
 }
 
-// 보기는 많아도 된다: 홈 카드에서는 한 줄로 두고 옆으로 민다
+// 보기는 많아도 된다
 export const QUESTIONS: DailyQuestion[] = [
   {
     id: "drinks",
@@ -156,39 +155,6 @@ export function isAnswered(card: Partial<CardData>, id: DailyQuestion["id"]): bo
   }
 }
 
-/** 하루에 질문 카드를 띄우는 최대 횟수(답하기·건너뛰기·물어보기·그만 묻기로 처리한 만큼 센다) */
-export const DAILY_QUESTION_LIMIT = 2;
-/** 사람 화면을 이만큼의 서로 다른 날에 열었으면 '자주 보는 사람' */
-export const CLOSE_VIEW_DAYS = 3;
-
-/** 오늘 질문 카드를 몇 번 처리했나(기록된 날이 오늘이 아니면 0) */
-export function questionsUsedToday(profile: { questionDay: string | null; questionCount: number }, today: YMD): number {
-  return profile.questionDay === ymdKey(today) ? Math.max(0, profile.questionCount) : 0;
-}
-
-/** 오늘 더 띄울 수 있는 질문 수 */
-export function questionsLeft(usedToday: number): number {
-  return Math.max(0, DAILY_QUESTION_LIMIT - Math.max(0, Math.floor(usedToday) || 0));
-}
-
-/** 방금 더한 사람: 말로 적거나 물어보다가 저절로 생긴 사람은 폴더도 즐겨찾기도 없어, 처음 이만큼의 날 동안은 오늘의 질문에 올린다 */
-export const RECENT_PERSON_DAYS = 14;
-
-/** 더한 지 RECENT_PERSON_DAYS일이 안 된 사람인가(createdAt은 ISO 글, 모르면 아니다) */
-export function isRecentlyAdded(createdAt: string | null | undefined, nowMs: number = Date.now()): boolean {
-  const at = createdAt ? Date.parse(createdAt) : NaN;
-  return Number.isFinite(at) && nowMs - at >= 0 && nowMs - at < RECENT_PERSON_DAYS * 86_400_000;
-}
-
-/**
- * 오늘의 질문을 물어볼 만큼 가까운 사람인가: 가족 폴더에 있거나, 즐겨찾기거나, 사람 화면을 여러 날 열어 본 사람, 또는 방금(recent) 더한 사람.
- * '다시 묻지 않기'를 한 사람은 늘 아니다. 아무나(그냥 적어 둔 지 오래된 사람)에게는 묻지 않는다
- */
-export function isCloseEnough(p: { askOff: boolean; favorite: boolean; closeFolder: boolean; viewDays: number; recent?: boolean }): boolean {
-  if (p.askOff) return false;
-  return p.closeFolder || p.favorite || p.viewDays >= CLOSE_VIEW_DAYS || p.recent === true;
-}
-
 /**
  * 가장 최근에 사람 화면을 연 사람: 연 날(viewedOn 'YYYY-MM-DD')이 늦은 순 → 연 날 수가 많은 순 → 받은 순서(앞선 사람).
  * 연 적이 없는 사람(viewedOn 없음)은 맨 뒤. 목록이 비면 null
@@ -238,25 +204,6 @@ export const QUESTION_SECTION = {
   musicGenre: "culture",
   movieGenre: "culture",
 } as const satisfies Record<DailyQuestion["id"], Section>;
-
-/** 누구에 대한 어떤 질문인지 */
-export interface PersonQuestion {
-  contactId: string;
-  question: DailyQuestion;
-}
-
-/**
- * 등록한 사람들 중 아직 답이 없는 (사람, 질문)을 하나 고른다. 사람 순서 → 질문 순서로 늘어놓고 날짜마다 한 칸씩 옮겨 가며,
- * skip(건너뛰기를 누른 횟수)만큼 더 옮긴다. 하나 답하면 그 쌍이 빠져 같은 자리에 다음 것이 온다. 사람이 없거나 모두 답했으면 null
- */
-export function questionForPeople(today: YMD, people: { contactId: string; card: Partial<CardData> }[], skip = 0): PersonQuestion | null {
-  const open = people.flatMap((p) => QUESTIONS.filter((q) => !isAnswered(p.card, q.id)).map((question) => ({ contactId: p.contactId, question })));
-  if (!open.length) return null;
-  // 남은 게 하나뿐인데 이미 하나 넘겼으면(skip>0) 같은 질문이 또 나오니 오늘은 그만 묻는다
-  if (open.length === 1 && skip > 0) return null;
-  const day = Math.abs(diffDays({ y: 2026, m: 1, d: 1 }, today));
-  return open[(day + Math.max(0, Math.floor(skip) || 0)) % open.length] ?? null;
-}
 
 /** 그 사람에 대해 묻는 말(질문마다 사람 이름을 넣는다). 이름에 받침이 있으면 '은/이' */
 const ABOUT: Record<DailyQuestion["id"], { ko: (n: string) => string }> = {

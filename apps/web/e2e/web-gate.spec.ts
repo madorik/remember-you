@@ -44,10 +44,10 @@ test.describe("아이폰 브라우저", () => {
     await login(page);
     await expect(page).toHaveURL(/\/app$/);
     await expect(page.getByRole("heading", { name: ko["webGate.title"] })).toBeVisible();
-    // 아이폰은 큰 App Store 단추 하나(/get이 기기에 맞는 스토어로 보낸다), QR·Play는 없다
+    // 아이폰은 App Store 알약 단추 하나(/get이 기기에 맞는 스토어로 보낸다), QR·Play는 없다
     const store = page.getByRole("link", { name: ko["webGate.appStore"] });
     await expect(store).toHaveAttribute("href", "/get?from=web_gate");
-    expect((await store.boundingBox())!.height).toBeGreaterThanOrEqual(56);
+    expect((await store.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await expect(page.getByRole("img", { name: ko["privacy.shareAppQr"] })).toHaveCount(0);
     await expect(page.getByRole("link", { name: ko["webGate.googlePlay"] })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible();

@@ -2,10 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { beacon } from "@/components/beacon";
-import { TornTape } from "@/components/TornTape";
 import { CheckGlyph, Icon } from "@/components/marks";
 
-// 이런 선물은 어때요(목록 방식): 가격대 칩을 누르거나 목록을 좌우로 밀면 그 가격대에서 고른 선물들.
+// 이런 선물은 어때요(목록 방식): 가격대 칩을 누르거나 목록을 좌우로 밀면 그 가격대에서 고른 선물들(시안 G2).
+// 맨 위 1순위는 연보라 큰 카드(사진·강력추천·상품명·쿠팡에서 보기·고른 까닭), 나머지는 사진 · 이름 · 근거 · 까닭 줄.
 // 칸마다 그 상품 사진과 '왜'. 누르면 쿠팡 상품 페이지(파트너스 링크)로, 누른 것은 이용 기록으로(source: reminder·plan·card)
 
 export interface LinkBand {
@@ -20,41 +20,61 @@ const SWIPE = 56;
 export interface BadgeLabels {
   pick: string;
   top: string;
+  /** 1순위 카드의 단추('쿠팡에서 보기') */
+  see: string;
 }
 
-/** 추천(은은한 노란색) · 강력추천(망고색 + 하트) 알약 */
+type Item = LinkBand["items"][number];
+
+/** 사진 칸: 흰 바탕에 연보라 안쪽 테두리, 쿠팡 이미지 주소를 그대로(이미지 최적화 서버를 거치지 않게). 사진이 없으면 선물 상자 */
+function Photo({ src, box, img, radius }: { src: string; box: number; img: number; radius: number }) {
+  return (
+    <span aria-hidden="true" className="grid shrink-0 place-items-center overflow-hidden bg-white shadow-[inset_0_0_0_1.5px_#EEEBFA]" style={{ width: box, height: box, borderRadius: radius }}>
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt="" width={img} height={img} loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} className="object-contain" style={{ width: img, height: img }} />
+      ) : (
+        <Icon name="gift" size={26} strokeWidth={1.7} className="text-violet-ink" />
+      )}
+    </span>
+  );
+}
+
+/** 강력추천(연분홍 + 하트) · 추천(연보라 테두리) 알약 */
 function Badge({ kind, labels }: { kind: "pick" | "top"; labels: BadgeLabels }) {
   return kind === "top" ? (
-    <span data-badge="top" className="flex h-[23.4px] w-fit items-center gap-1 rounded-full border border-edge bg-sky px-2.5 pb-px text-[9.9px] text-ink">
-      <svg aria-hidden="true" viewBox="0 0 24 24" width="10.8" height="10.8" fill="#1F2340" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 20 C4 14 2 9 5.5 6.5 C8 4.7 11 6 12 8.5 C13 6 16 4.7 18.5 6.5 C22 9 20 14 12 20 Z" />
+    <span data-badge="top" className="inline-flex h-6 shrink-0 items-center gap-[3px] whitespace-nowrap rounded-full bg-[#FFE6EE] pl-[7px] pr-[9px] text-[12px] font-extrabold text-[#B8336A]">
+      <svg aria-hidden="true" viewBox="0 0 24 24" width="12" height="12" fill="#E8627C">
+        <path d="M12 21s-8-4.9-8-11a4.6 4.6 0 0 1 8-3.1A4.6 4.6 0 0 1 20 10c0 6.1-8 11-8 11z" />
       </svg>
       {labels.top}
     </span>
   ) : (
-    <span data-badge="pick" className="flex h-[23.4px] w-fit items-center rounded-full border border-mango-deep bg-sky-soft px-2.5 pb-px text-[9.9px] text-ink">
+    <span data-badge="pick" className="inline-flex h-6 shrink-0 items-center whitespace-nowrap rounded-full px-[9px] text-[12px] font-extrabold text-violet-ink shadow-[inset_0_0_0_1.5px_#DCD6FF]">
       {labels.pick}
     </span>
   );
 }
 
-/** 라벨 자리 폭만큼 상품명 오른쪽을 비운다(제목이 스티커 밑으로 들어가지 않게) */
-const STICKER_ROOM = { top: "pr-[64.8px]", pick: "pr-[39.6px]" } as const;
-
-/** 선물 박스의 제목 줄 오른쪽 끝에 스티커처럼 붙은 라벨(상품 정보와 따로 얹힌다). 누르는 건 박스가 받는다 */
-function Sticker({ kind, labels, className }: { kind: "pick" | "top"; labels: BadgeLabels; className: string }) {
+/** 고른 근거 꼬리표(이 사람 기록의 어느 부분 때문인지) */
+export function BasisTags({ words }: { words: string[] }) {
   return (
-    <span className={`pointer-events-none absolute z-10 rotate-[3deg] ${className}`}>
-      <Badge kind={kind} labels={labels} />
-    </span>
+    <>
+      {words.map((w) => (
+        <span key={w} className="inline-flex h-[22px] shrink-0 items-center rounded-full bg-violet-soft px-2 text-[12px] font-bold text-violet-ink">
+          {w}
+        </span>
+      ))}
+    </>
   );
 }
 
 /**
- * badges: 주면 고른 선물의 라벨(추천·강력추천)이 제목 위에 보인다(글자는 화면 언어로)
- * look="paper": 가족 카드(/g)처럼 한 칸씩 종이 카드에 상품 사진을 폴라로이드 틀로
+ * badges: 주면 고른 선물의 라벨(추천·강력추천)이 보인다(글자는 화면 언어로)
+ * look="paper": 가족 카드(/g)처럼 한 칸씩 같은 줄 모양으로(1순위 큰 카드 없이), 흰 카드 안에
+ * pad: 목록의 가로 안쪽 여백 클래스(노트 안에서는 노트가 정하니 비운다)
  */
-export function GiftLinkTabs({ bands, initial, pad = "px-6", label, badges, source, look = "list" }: { bands: LinkBand[]; initial: string; pad?: string; label: string; badges?: BadgeLabels; source: "reminder" | "plan" | "card"; look?: "list" | "paper" }) {
+export function GiftLinkTabs({ bands, initial, pad = "", label, badges, source, look = "list" }: { bands: LinkBand[]; initial: string; pad?: string; label: string; badges?: BadgeLabels; source: "reminder" | "plan" | "card"; look?: "list" | "paper" }) {
   const paper = look === "paper";
   const [index, setIndex] = useState(() => Math.max(0, bands.findIndex((b) => b.band === initial)));
   const [enter, setEnter] = useState<"left" | "right" | null>(null);
@@ -74,11 +94,53 @@ export function GiftLinkTabs({ bands, initial, pad = "px-6", label, badges, sour
     setIndex(to);
   };
 
-  const inner = paper ? "" : pad;
-  return (
-    <div className={paper ? "card relative mx-4 mt-8 flex flex-col px-3.5 pb-1.5 pt-3" : "flex flex-col"}>
-      {paper ? <TornTape color="mango" w={68} h={21} rotate={-6} className="-top-3.5 left-[23.4px]" /> : null}
-      <div role="tablist" aria-label={label} className={`flex gap-1.5 overflow-x-auto ${paper ? "pb-3" : "pb-1 pt-3"} [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${inner}`}>
+  const click = (it: Item) => () => beacon("gift_click", { i: it.id, b: cur.band, s: source });
+  const link = { target: "_blank", rel: "sponsored noopener noreferrer", draggable: false } as const;
+
+  /** 1순위: 연보라 큰 카드 */
+  const featured = (it: Item) => (
+    <a href={it.url} {...link} onClick={click(it)} className="mt-3 block rounded-[20px] bg-violet-wash p-3.5 active:bg-violet-soft">
+      <span className="flex items-center gap-3">
+        <Photo src={it.image} box={96} img={86} radius={18} />
+        <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+          {(it.badge && badges) || it.basis?.length ? (
+            <span className="flex flex-wrap items-center gap-1.5">
+              {it.badge && badges ? <Badge kind={it.badge} labels={badges} /> : null}
+              {it.basis?.length ? <BasisTags words={it.basis} /> : null}
+            </span>
+          ) : null}
+          <span className="text-[19px] font-extrabold leading-[1.25] tracking-[-0.035em]">{it.title}</span>
+          <span className="inline-flex h-[30px] items-center gap-1 self-start rounded-full bg-violet px-[11px] text-[12.5px] font-bold text-white">
+            {badges?.see}
+            <Icon name="external" size={14} strokeWidth={2.2} />
+          </span>
+        </span>
+      </span>
+      {it.reason ? <span className="mt-2.5 block text-[14px] font-medium leading-[1.55] text-ink-2">{it.reason}</span> : null}
+    </a>
+  );
+
+  /** 나머지: 사진 · 이름 + 근거 · 까닭(없으면 상품명) 줄 */
+  const row = (it: Item, last: boolean) => (
+    <a href={it.url} {...link} onClick={click(it)} className={`flex gap-3 py-3 active:bg-violet-pale ${last ? "" : "border-b border-line"}`}>
+      <Photo src={it.image} box={60} img={50} radius={16} />
+      <span className="flex min-w-0 flex-1 flex-col gap-1">
+        <span className="flex items-start gap-1.5">
+          <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5 gap-y-1">
+            <span className="text-[16px] font-bold leading-[1.3]">{it.title}</span>
+            {it.basis?.length ? <BasisTags words={it.basis} /> : null}
+          </span>
+          {it.badge && badges ? <Badge kind={it.badge} labels={badges} /> : null}
+        </span>
+        {it.reason || it.name ? <span className="line-clamp-2 text-[13.5px] font-medium leading-[1.5] text-muted">{it.reason || it.name}</span> : null}
+      </span>
+    </a>
+  );
+
+  const items = cur.items;
+  const body = (
+    <>
+      <div role="tablist" aria-label={label} className={`flex gap-1.5 overflow-x-auto pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${paper ? "px-3.5 pb-1" : "-mr-4 pr-4 pb-0.5"}`}>
         {bands.map((b, i) => {
           const on = i === index;
           return (
@@ -91,9 +153,9 @@ export function GiftLinkTabs({ bands, initial, pad = "px-6", label, badges, sour
               role="tab"
               aria-selected={on}
               onClick={() => go(i)}
-              className={`flex h-8 shrink-0 items-center gap-1 rounded-full border border-edge px-3 text-[11.7px] ${on ? "bg-sky text-ink" : "bg-white text-ink"}`}
+              className={`inline-flex h-9 shrink-0 items-center gap-1 rounded-full text-[13.5px] font-bold ${on ? "bg-violet pl-2.5 pr-[13px] text-white" : "bg-violet-pale px-[13px] text-violet-ink"}`}
             >
-              {on ? <CheckGlyph size={13} /> : null}
+              {on ? <CheckGlyph size={14} /> : null}
               {b.label}
             </button>
           );
@@ -131,56 +193,15 @@ export function GiftLinkTabs({ bands, initial, pad = "px-6", label, badges, sour
           role="tabpanel"
           aria-label={cur.label}
           style={dx ? { transform: `translateX(${dx}px)` } : undefined}
-          className={`flex flex-col ${paper ? "" : "pt-1"} ${inner} ${dx ? "" : "transition-transform duration-200"} ${enter === "right" ? "motion-safe:animate-[picks-in-right_240ms_ease-out]" : enter === "left" ? "motion-safe:animate-[picks-in-left_240ms_ease-out]" : ""}`}
+          className={`flex flex-col ${paper ? "px-3.5 pt-1" : "pt-1"} ${dx ? "" : "transition-transform duration-200"} ${enter === "right" ? "motion-safe:animate-[picks-in-right_240ms_ease-out]" : enter === "left" ? "motion-safe:animate-[picks-in-left_240ms_ease-out]" : ""}`}
         >
-          {cur.items.map((it, n) => (
-            <li key={it.id} className="relative border-t border-dashed border-ink/30">
-              {it.badge && badges ? <Sticker kind={it.badge} labels={badges} className="right-0 top-[9px]" /> : null}
-              <a
-                href={it.url}
-                target="_blank"
-                rel="sponsored noopener noreferrer"
-                draggable={false}
-                onClick={() => beacon("gift_click", { i: it.id, b: cur.band, s: source })}
-                className="relative flex items-center gap-3 py-2.5 active:bg-fill"
-              >
-                <span aria-hidden="true" className={`shrink-0 border border-edge bg-white px-[4.5px] pb-1 pt-[4.5px] ${n % 2 ? "[transform:rotate(3deg)]" : "[transform:rotate(-3deg)]"}`}>
-                  <span className="flex h-[45px] w-[45px] items-center justify-center overflow-hidden bg-[#fff1cc]">
-                    {it.image ? (
-                      // 쿠팡 이미지 주소를 그대로(이미지 최적화 서버를 거치지 않게)
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={it.image} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" draggable={false} className="h-full w-full bg-white object-contain" />
-                    ) : (
-                      <Icon name="gift" size={24} strokeWidth={1.8} className="text-accent" />
-                    )}
-                  </span>
-                </span>
-                {/* 제목(손글씨) 옆에 근거 꼬리표, 밑에 이유(없으면 상품명). 라벨 스티커는 오른쪽 위에 얹혀서 제목 줄이 그만큼 비켜 있다 */}
-                <span className="flex min-w-0 flex-1 flex-col gap-1">
-                  <span className={`flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 ${it.badge && badges ? STICKER_ROOM[it.badge] : ""}`}>
-                    <span className="hand-written min-w-0 truncate text-[20.3px] leading-[1.15]">{it.title}</span>
-                    {it.basis?.length ? <BasisTags words={it.basis} /> : null}
-                  </span>
-                  {it.reason ? <span className="line-clamp-2 text-[10.8px] leading-[1.35] text-muted">{it.reason}</span> : it.name ? <span className="line-clamp-2 text-[10.8px] leading-[1.35] text-muted">{it.name}</span> : null}
-                </span>
-              </a>
-            </li>
+          {items.map((it, n) => (
+            <li key={it.id}>{!paper && n === 0 ? featured(it) : row(it, n === items.length - 1)}</li>
           ))}
         </ul>
       </div>
-    </div>
+    </>
   );
-}
 
-/** 고른 근거 꼬리표(이 사람 기록의 어느 부분 때문인지) */
-export function BasisTags({ words }: { words: string[] }) {
-  return (
-    <span className="flex flex-wrap gap-1">
-      {words.map((w) => (
-        <span key={w} className="flex h-[16.2px] items-center rounded-full bg-[#e4ecfa] px-2 text-[9.9px] text-[#2f5fc4]">
-          {w}
-        </span>
-      ))}
-    </span>
-  );
+  return <div className={paper ? "card relative mx-4 mt-6 flex flex-col pb-2 pt-1" : `flex flex-col ${pad}`}>{body}</div>;
 }

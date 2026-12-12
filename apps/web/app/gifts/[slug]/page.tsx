@@ -2,12 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Wordmark } from "@/components/chrome";
-import { TornTape } from "@/components/TornTape";
 import { FaqList } from "@/components/Faq";
-import { PicksDisclosure } from "@/components/GiftPicks";
+import { PAGE_DISCLOSURE, PicksDisclosure } from "@/components/GiftPicksView";
 import { GuideList } from "@/components/GuideList";
 import { JsonLd } from "@/components/JsonLd";
 import { Icon } from "@/components/marks";
+import { Pill } from "@/components/ui";
 import { BAND_NAME, GUIDE_BY_SLUG, GUIDES, GUIDES_PUBLISHED, GUIDES_UPDATED, bandFaq, guidePicks, koDate } from "@/lib/guides";
 import { OPERATOR } from "@/lib/legal";
 import { ogMetadata } from "@/lib/og";
@@ -79,7 +79,7 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           },
         ]}
       />
-      <nav aria-label="위치" className="flex min-h-12 items-center gap-1.5 px-5 text-[11.7px] text-muted">
+      <nav aria-label="위치" className="flex min-h-12 items-center gap-1.5 px-5 text-[13px] font-semibold text-muted">
         <Link href="/" aria-label="기억해유">
           <Wordmark size={24} locale="ko" />
         </Link>
@@ -88,9 +88,11 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           선물 가이드
         </Link>
       </nav>
+      {/* 쿠팡 파트너스 대가성 고지: 위 막대 바로 아래, 제목(H1)보다 먼저(맨 위) */}
+      <PicksDisclosure text={PAGE_DISCLOSURE} className="mx-4 mt-2" />
       <article className="flex flex-col">
         <header className="relative px-5 pt-5">
-          <h1 className="text-[29.2px] leading-[1.15]">
+          <h1 className="text-[28px] leading-[1.2] tracking-[-0.045em]">
             {title.rest ? (
               <>
                 <span className="hl">{title.head}</span> <br />
@@ -100,26 +102,24 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
               <span className="hl">{g.title}</span>
             )}
           </h1>
-          <p className="mt-3 text-[10.8px] text-muted">
+          <p className="mt-3 text-[12.5px] font-medium text-subtle">
             <time dateTime={GUIDES_UPDATED}>{koDate(GUIDES_UPDATED)} 업데이트</time>
           </p>
-          <p className="mt-3 rounded-[3.2px_3.2px_13px_3.2px] border border-edge bg-[#fff3b0] px-3.5 py-3 text-[12.6px] leading-[1.6] [transform:rotate(-0.4deg)]">{g.answer}</p>
+          <p className="mt-4 rounded-[20px] bg-violet-wash px-4 py-3.5 text-[14px] font-medium leading-[1.6] text-ink-2">{g.answer}</p>
         </header>
         <div className="px-4 pt-9">
           <GuideList bands={picks.map((b) => ({ band: b.band, title: `${BAND_NAME[b.band]} ${g.who} 선물`, items: b.items.map((x) => ({ id: x.id, title: x.q, name: x.name, url: x.url, image: x.image })) }))} />
         </div>
         <FaqList id="faq" title="자주 묻는 질문" items={faq} />
-        <section className="card relative mx-4 mt-10 flex flex-col gap-3 px-3.5 pb-3.5 pt-3">
-          <TornTape color="mango" w={62} h={21} rotate={-4} className="-top-3 right-8" />
-          <h2 className="hand scribble self-start text-[19.4px] leading-none">{g.who}의 취향을 알면 더 꼭 맞아요</h2>
-          <p className="pt-1 text-[11.7px] leading-[1.55] text-muted">기억해유에 {g.who}의 취향·사이즈·챙길 날을 적어 두면, 그 사람에게 맞춘 선물을 가격대별로 골라 드려요. 가족과 카드로 같이 고를 수도 있어요.</p>
-          <Link href="/" className="btn-primary w-full !min-h-[45px] !text-[19.4px]">
-            <Icon name="chevron" size={19} strokeWidth={2} />
+        <section className="card relative mx-4 mt-10 flex flex-col gap-2 px-5 pb-5 pt-5">
+          <h2 className="text-[17px] leading-[1.3] tracking-[-0.035em]">{g.who}의 취향을 알면 더 꼭 맞아요</h2>
+          <p className="text-[14px] font-medium leading-[1.6] text-muted">기억해유에 {g.who}의 취향·사이즈·챙길 날을 적어 두면, 그 사람에게 맞춘 선물을 가격대별로 골라 드려요. 가족과 카드로 같이 고를 수도 있어요.</p>
+          <Pill href="/" icon={<Icon name="chevron" size={17} strokeWidth={2.2} />} className="mt-2 self-start !px-5">
             기억해유 시작하기
-          </Link>
+          </Pill>
         </section>
-        <nav aria-label="다른 선물 가이드" className="flex flex-col gap-3 px-4 pt-[34.2px]">
-          <h2 className="ml-1 text-[19.4px]">다른 선물 가이드</h2>
+        <nav aria-label="다른 선물 가이드" className="flex flex-col gap-3 px-4 pt-9">
+          <h2 className="ml-1 text-[17px] tracking-[-0.035em]">다른 선물 가이드</h2>
           <div className="flex flex-wrap gap-2">
             {others.map((x) => (
               <Link key={x.slug} href={`/gifts/${x.slug}`} className="chip">
@@ -129,9 +129,6 @@ export default async function GuidePage({ params }: { params: Promise<{ slug: st
           </div>
         </nav>
       </article>
-      <div className="pt-3">
-        <PicksDisclosure text="이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다." />
-      </div>
       <div className="page-end" />
     </main>
   );

@@ -9,7 +9,7 @@ import { ReplyAlert } from "@/components/ReplyAlert";
 import { canShare, copyText, isPhone, shareLink } from "@/components/ShareButtons";
 import { Sheet } from "@/components/Sheet";
 
-const BTN = "hand inline-flex h-[48px] w-full items-center justify-center gap-2 whitespace-nowrap rounded-full border border-edge px-3 text-[18px]";
+const BTN = "inline-flex h-12 w-full items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-[15.5px] font-bold";
 
 /**
  * 물어보기 공유 팝업: 브라우저·앱 공유창을 못 열 때(PC·누른 지 오래돼 막힘·복사가 막힘) 화면은 그대로 두고 아래에서 올라온다.
@@ -53,7 +53,7 @@ export function AskShareSheet({
   };
 
   const first = os ? "share" : "copy";
-  const tone = (k: "share" | "copy" | "sms") => (k === first ? "bg-sky" : "bg-white");
+  const tone = (k: "share" | "copy" | "sms") => (k === first ? "bg-violet text-white" : "bg-violet-soft text-violet-ink");
 
   return (
     <Sheet
@@ -67,7 +67,7 @@ export function AskShareSheet({
           <div className="flex flex-col gap-2.5 pb-1">
             {os ? (
               <button type="button" onClick={() => void share()} className={`${BTN} ${tone("share")}`}>
-                <Icon name="share" size={19} strokeWidth={1.7} />
+                <Icon name="share" size={19} strokeWidth={1.8} />
                 {t("request.share")}
               </button>
             ) : null}

@@ -4,10 +4,10 @@ import { SPEC_YEAR_MIN, daysInMonth, diffDays, formatDateLong, formatDayFull, oc
 import { useState } from "react";
 import { CuteTopicIcon } from "@/components/CuteTopicIcon";
 import { useSpecDraft, useToday } from "@/components/editors/DatesEditor";
-import { useT } from "@/components/editors/shared";
+import { UNDERLINE_INPUT, useT } from "@/components/editors/shared";
 import { Icon } from "@/components/marks";
 
-// 받는 사람 화면의 생일·기념일 칸(시안 '답하기 · 생일'): 책상 달력 잎사귀 두 장(월·일)에 큰 손글씨 숫자 + 올해 생일 결과 줄 + 기념일 더하기.
+// 받는 사람 화면의 생일·기념일 칸: 책상 달력 잎사귀 두 장(월·일)에 큰 숫자 + 올해 생일 결과 줄 + 기념일 더하기.
 // 잎사귀는 겉모양이고, 그 위에 진짜 <select>를 투명하게 덮어 둔다(눌러서 휴대폰 기본 선택창이 뜨고, 스크린리더·e2e는 select로 읽는다)
 
 type Cal = "solar" | "lunar";
@@ -37,7 +37,7 @@ const dayCap = (cal: Cal, month: number | undefined) => (cal === "lunar" ? 30 : 
 function CalendarPill({ value, onChange, locale, small = false }: { value: Cal; onChange: (c: Cal) => void; locale: Locale; small?: boolean }) {
   const t = useT(locale);
   return (
-    <div role="radiogroup" aria-label={`${t("dates.solar")} / ${t("dates.lunar")}`} className="inline-flex shrink-0 rounded-full border border-edge bg-white p-[2.7px]">
+    <div role="radiogroup" aria-label={`${t("dates.solar")} / ${t("dates.lunar")}`} className="inline-flex shrink-0 gap-0.5 rounded-full bg-violet-soft p-[3px]">
       {(["solar", "lunar"] as const).map((c) => (
         <button
           key={c}
@@ -45,7 +45,7 @@ function CalendarPill({ value, onChange, locale, small = false }: { value: Cal; 
           role="radio"
           aria-checked={value === c}
           onClick={() => onChange(c)}
-          className={`rounded-full whitespace-nowrap ${small ? "h-[24.3px] px-2.5 text-[11.7px]" : "h-[27px] px-3.5 text-[12.6px]"} ${value === c ? "bg-sky" : ""}`}
+          className={`rounded-full whitespace-nowrap font-bold ${small ? "h-7 px-3 text-[12.5px]" : "h-[34px] px-3.5 text-[13px]"} ${value === c ? "bg-violet text-white" : "text-violet-ink"}`}
         >
           {t(c === "solar" ? "dates.solar" : "dates.lunar")}
         </button>
@@ -57,7 +57,7 @@ function CalendarPill({ value, onChange, locale, small = false }: { value: Cal; 
 /** 알약 모양 고르기: 글자와 화살표는 겉모양, 진짜 select가 위를 덮는다 */
 function PillSelect({ label, shown, value, onPick, children }: { label: string; shown: string; value: string; onPick: (v: string) => void; children: React.ReactNode }) {
   return (
-    <span className="relative inline-flex h-[30.6px] shrink-0 items-center gap-1 rounded-[9px] border border-edge bg-white pl-[10.8px] pr-[9px] text-[13.5px] has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-ink">
+    <span className="relative inline-flex h-9 shrink-0 items-center gap-1 rounded-xl border-[1.5px] border-dash bg-white pl-3 pr-2.5 text-[14px] font-semibold has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-violet">
       <span aria-hidden="true">{shown}</span>
       <Icon name="chevron" size={14} strokeWidth={2} className="shrink-0 rotate-90 text-muted" />
       <select aria-label={label} value={value} onChange={(e) => onPick(e.target.value)} className="absolute inset-0 h-full w-full cursor-pointer appearance-none text-[16px] opacity-0">
@@ -67,20 +67,20 @@ function PillSelect({ label, shown, value, onPick, children }: { label: string; 
   );
 }
 
-/** 책상 달력 한 장: 망고 윗띠(월/일)와 고리 둘, 흰 바탕에 큰 손글씨 숫자. 비어 있으면 흐린 '?' */
+/** 책상 달력 한 장: 보라 윗띠(월/일)와 고리 둘, 흰 바탕에 큰 숫자. 비어 있으면 흐린 '?' */
 function Leaf({ head, label, value, max, suffix, onPick }: { head: string; label: string; value: number | undefined; max: number; suffix: string; onPick: (n: number) => void }) {
   return (
-    <div className="relative flex-1 rounded-[12.6px] has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-ink">
-      <div aria-hidden="true" className="flex flex-col rounded-[12.6px] border border-edge bg-white shadow-[0_5.4px_10.8px_-9px_rgba(31,35,64,0.5)]">
-        <span className="flex h-[23.4px] items-center justify-center rounded-t-[11.7px] border-b-[1.35px] border-ink bg-sky text-[11.7px]">{head}</span>
-        <span className="flex h-[70.2px] items-center justify-center gap-1">
-          <span className={`num text-[45px] ${value === undefined ? "text-muted" : ""}`}>{value ?? "?"}</span>
+    <div className="relative flex-1 rounded-2xl has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-offset-2 has-[select:focus-visible]:outline-violet">
+      <div aria-hidden="true" className="flex flex-col overflow-hidden rounded-2xl border-[1.5px] border-dash bg-white shadow-soft">
+        <span className="flex h-7 items-center justify-center bg-violet text-[12.5px] font-bold text-white">{head}</span>
+        <span className="flex h-20 items-center justify-center gap-1">
+          <span className={`num text-[48px] ${value === undefined ? "text-faint" : ""}`}>{value ?? "?"}</span>
           <Icon name="chevron" size={16} strokeWidth={2} className="mt-3 shrink-0 rotate-90 text-muted" />
         </span>
       </div>
-      <span aria-hidden="true" className="absolute -top-[6.3px] left-[28%] h-[12.6px] w-[4.5px] rounded-[2.7px] bg-ink" />
-      <span aria-hidden="true" className="absolute -top-[6.3px] left-[68%] h-[12.6px] w-[4.5px] rounded-[2.7px] bg-ink" />
-      <select aria-label={label} value={value ?? ""} onChange={(e) => e.target.value && onPick(Number(e.target.value))} className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-[12.6px] text-[16px] opacity-0">
+      <span aria-hidden="true" className="absolute -top-1.5 left-[28%] h-3.5 w-1 rounded-sm bg-ink" />
+      <span aria-hidden="true" className="absolute -top-1.5 left-[68%] h-3.5 w-1 rounded-sm bg-ink" />
+      <select aria-label={label} value={value ?? ""} onChange={(e) => e.target.value && onPick(Number(e.target.value))} className="absolute inset-0 h-full w-full cursor-pointer appearance-none rounded-2xl text-[16px] opacity-0">
         {value === undefined ? <option value="">–</option> : null}
         {Array.from({ length: max }, (_, i) => (
           <option key={i + 1} value={i + 1}>
@@ -133,14 +133,14 @@ export function AnswerDates({ value, onChange, locale }: { value: DatesData; onC
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-between gap-2">
-        <span className="hand text-[18.9px] leading-none">{t("dates.birthday")}</span>
+        <span className="text-[17px] font-extrabold leading-none tracking-[-0.035em]">{t("dates.birthday")}</span>
         <div className="flex items-center gap-2">
           {cal === "lunar" ? (
             <button
               type="button"
               aria-pressed={!!spec.leap}
               onClick={() => set({ leap: !spec.leap })}
-              className={`relative inline-flex h-[27px] items-center rounded-full border border-edge px-3 text-[12.6px] before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${spec.leap ? "bg-sky" : "bg-white"}`}
+              className={`relative inline-flex h-[34px] items-center rounded-full px-3.5 text-[13px] font-bold before:absolute before:-inset-y-1.5 before:inset-x-0 before:content-[''] ${spec.leap ? "bg-violet text-white" : "bg-violet-soft text-violet-ink"}`}
             >
               {t("dates.leap")}
             </button>
@@ -151,7 +151,7 @@ export function AnswerDates({ value, onChange, locale }: { value: DatesData; onC
 
       {/* 태어난 해 → 월 → 일 순서(날짜 읽는 순서대로) */}
       <div className="mt-3 flex items-center gap-2">
-        <span className="text-[12.6px] text-muted">{t("dates.birthYear")}</span>
+        <span className="text-[12.5px] font-semibold text-subtle">{t("dates.birthYear")}</span>
         <PillSelect label={t("dates.birthYear")} shown={spec.year ? `${spec.year}년` : t("dates.yearUnsure")} value={spec.year ? String(spec.year) : ""} onPick={(v) => set({ year: v ? Number(v) : undefined })}>
           <option value="">{t("dates.yearUnsure")}</option>
           {years.map((y) => (
@@ -168,17 +168,17 @@ export function AnswerDates({ value, onChange, locale }: { value: DatesData; onC
       </div>
 
       {first && left !== null ? (
-        <div className="mt-3.5 flex items-center gap-2 rounded-xl bg-sky-soft px-3 py-2.5">
-          <CuteTopicIcon section="dates" size={24} />
-          <span className="min-w-0 flex-1 text-[13px] leading-[1.4]">
-            {t(thisYear ? "dates.thisYearIs" : "dates.nextIs")} <b className="hand text-[17.1px] font-normal">{thisYear ? formatDayFull(first, locale) : formatDateLong(first, locale)}</b>
+        <div className="mt-3.5 flex items-center gap-2 rounded-2xl bg-violet-wash px-3.5 py-3">
+          <CuteTopicIcon section="dates" size={28} />
+          <span className="min-w-0 flex-1 text-[13.5px] font-medium leading-[1.4]">
+            {t(thisYear ? "dates.thisYearIs" : "dates.nextIs")} <b className="text-[16px] font-extrabold tracking-[-0.03em]">{thisYear ? formatDayFull(first, locale) : formatDateLong(first, locale)}</b>
           </span>
-          <span className="num inline-flex h-[23.4px] shrink-0 items-center rounded-full border border-edge bg-sky px-2 text-[14.4px]">{left === 0 ? t("start.today") : `D-${left}`}</span>
+          <span className="inline-flex h-6 shrink-0 items-center rounded-full bg-violet px-2.5 text-[12px] font-extrabold text-white">{left === 0 ? t("start.today") : `D-${left}`}</span>
         </div>
       ) : null}
 
       {rows.map((r, i) => (
-        <div key={i} className="mt-3.5 flex flex-col gap-2.5 border-t border-dashed border-ink/30 pt-3.5">
+        <div key={i} className="mt-3.5 flex flex-col gap-2.5 border-t border-line pt-3.5">
           <div className="flex items-center gap-1">
             <input
               aria-label={t("dates.anniversaryLabel")}
@@ -186,10 +186,10 @@ export function AnswerDates({ value, onChange, locale }: { value: DatesData; onC
               maxLength={40}
               onChange={(e) => patchRow(i, { label: e.target.value })}
               placeholder={t("dates.anniversaryPlaceholder")}
-              className="hand-written h-10 min-w-0 flex-1 border-b border-dashed border-ink/30 bg-transparent text-[19.8px] outline-none placeholder:text-muted/70"
+              className={`${UNDERLINE_INPUT} h-10 min-w-0 flex-1 text-[18px] font-bold`}
             />
             <button type="button" aria-label={t("dates.removeAnniversary")} onClick={() => setAll(rows.filter((_, j) => j !== i))} className="flex h-10 w-9 shrink-0 items-center justify-center text-muted">
-              <Icon name="close" size={18} strokeWidth={1.8} />
+              <Icon name="close" size={18} strokeWidth={1.9} />
             </button>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -220,7 +220,7 @@ export function AnswerDates({ value, onChange, locale }: { value: DatesData; onC
         <button
           type="button"
           onClick={() => setRows([...rows, { label: "", calendar: "solar" }])}
-          className="mt-3.5 flex h-[39.6px] w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-ink/35 text-[13.1px]"
+          className="mt-3.5 flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl border-[1.5px] border-dashed border-dash text-[14px] font-bold text-violet-ink"
         >
           <Icon name="plus" size={16} strokeWidth={1.8} />
           {t("dates.askAnniversary")}

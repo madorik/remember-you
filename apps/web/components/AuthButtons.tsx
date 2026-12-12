@@ -21,7 +21,7 @@ function GoogleGlyph() {
 
 function AppleGlyph() {
   return (
-    <svg aria-hidden="true" width="16.2" height="18" viewBox="0 0 17 20" fill="currentColor">
+    <svg aria-hidden="true" width="16" height="19" viewBox="0 0 17 20" fill="currentColor">
       <path d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2.1-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM11.6 3c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5z" />
     </svg>
   );
@@ -67,30 +67,33 @@ export function AuthButtons({ locale, next, google, apple, demo: showDemo = true
     demoForm.current?.requestSubmit();
   };
 
+  // 단추는 글자만큼 차지하는 알약(최소 폭을 맞춰 세로로 쌓는다): 소셜은 흰 알약 + 작은 그림자, 데모는 연보라 알약(로그인 수단이 없을 때만 보라 주 단추)
+  const base = "inline-flex h-12 min-w-[248px] items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-7 text-[15px] font-bold tracking-[-0.02em] transition-transform active:scale-[0.98] disabled:opacity-60";
+  const white = `${base} bg-white text-ink shadow-soft`;
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col items-start gap-2.5">
       {google ? (
-        <button type="button" disabled={!!busy} onClick={() => void social("google")} className="btn-outline gap-2.5 !font-sans !text-[13px] !font-normal !tracking-normal">
+        <button type="button" disabled={!!busy} onClick={() => void social("google")} className={white}>
           <GoogleGlyph />
           {t("start.google")}
         </button>
       ) : null}
       {apple ? (
-        <button type="button" disabled={!!busy} onClick={() => void social("apple")} className="btn-outline gap-2.5 !font-sans !text-[13px] !font-normal !tracking-normal">
+        <button type="button" disabled={!!busy} onClick={() => void social("apple")} className={white}>
           <AppleGlyph />
           {t("start.apple")}
         </button>
       ) : null}
       {showDemo ? (
         <>
-          <button type="button" disabled={!!busy} onClick={() => void demo()} className={google || apple ? "btn-outline !min-h-[46.8px] !font-sans !text-[13px] !font-normal !tracking-normal" : "btn-primary"}>
+          <button type="button" disabled={!!busy} onClick={() => void demo()} className={`${base} ${google || apple ? "bg-violet-soft text-violet-ink" : "bg-violet text-white"}`}>
             {t("start.demo")}
           </button>
-          <span className="text-center text-[10.8px] leading-[1.3] text-muted">{t("start.demoNote")}</span>
+          <span className="pl-1 text-[12.5px] font-medium leading-[1.3] text-subtle">{t("start.demoNote")}</span>
         </>
       ) : null}
       {failed ? (
-        <p role="alert" className="text-center text-[12.6px] text-red">
+        <p role="alert" className="pl-1 text-[13px] font-semibold text-red">
           {t("login.failed")}
         </p>
       ) : null}

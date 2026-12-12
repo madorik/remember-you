@@ -2,7 +2,7 @@
 
 /* 새 디자인(2026-12-12): 라벤더 바탕(#F5F3FE) 위에 그림자만 있는 흰 카드, 보라(#5B4BD6) 주색, 앱 글꼴은 Pretendard 하나(로고만 손글씨).
    보라 바탕 위 글자는 흰색, 연보라 바탕(#EEEBFF) 위 글자는 진한 보라(#4A3BC2). 빨강은 진짜 경고(지우기·알레르기·오류)에만.
-   예전 색 이름(sky·sky-soft·accent·edge·fill·mango-*…)은 쓰는 곳이 많아 그대로 두고 새 색으로 이어 놓았다: sky = 보라(그 위 글자는 흰색, 아래 .bg-sky 규칙) */
+   예전 색 이름(sky·sky-soft·accent·edge·fill …)은 쓰는 곳이 많아 그대로 두고 새 색으로 이어 놓았다: sky = 보라(그 위 글자는 흰색, 아래 .bg-sky 규칙) */
 @theme {
   /* 바탕: 화면 바탕과 같은 색(아래 막대·시트·위에 고정되는 줄이 바탕 위에서 이음새 없이 보이게) */
   --color-paper: #f5f3fe;
@@ -39,8 +39,6 @@
   /* 예전 망고 자리: 보라(위 글자는 흰색) */
   --color-sky: #5b4bd6;
   --color-sky-soft: #eeebff;
-  --color-mango-deep: #5b4bd6;
-  --color-mango-edge: #ddd7f7;
   /* 사람 색 연한 칩과 장식 색 */
   --color-pink: #ffccd8;
   --color-mint: #c9f0d6;
@@ -411,6 +409,14 @@
    화면 끝 내용(.page-end)은 메뉴 윗면 위로 28px 비워 메뉴에 가리지 않는다. 버튼 줄이 main의 바로 아래 자식이면 남는 빈자리는 그 줄이 먹어서(mt-auto) 메뉴 위에 붙는다 */
 :root[data-kb] {
   --above-tab: var(--kb, 0px);
+}
+.screen[data-tabs] {
+  padding-bottom: 0;
+}
+/* 아래 단추 줄(.bottom-bar)이 있는 화면은 맨 끝에 그 줄 자리를 비워 둔다(메뉴 윗면 + 20px = --above-tab).
+   줄은 sticky라 화면 끝에서는 원래 자리(main 맨 아래 = 메뉴 뒤)에서 메뉴 위로 떠올라 앞 내용을 덮는다. 끝에 그만큼 비워 두면 줄이 원래 자리에 그대로 앉아 아무것도 덮지 않는다(키보드가 뜨면 --above-tab이 키보드 높이) */
+.screen[data-tabs]:has(.bottom-bar) {
+  padding-bottom: var(--above-tab);
 }
 .screen[data-tabs] .bottom-bar {
   bottom: var(--above-tab);
@@ -1068,7 +1074,7 @@ html.ry-seen .ry-boot {
   border-radius: 9999px;
   background: var(--color-paper);
   box-shadow: inset 0 0 0 1px var(--color-edge);
-  font-size: 16.2px;
+  font-size: 16px;
   line-height: 1.35;
   white-space: nowrap;
 }

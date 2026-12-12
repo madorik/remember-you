@@ -1,6 +1,5 @@
 import { DEFAULT_LOCALE, SECTIONS_BY_IMPORTANCE, isEmptySection, sanitizeSections, translate, type PartialCard, type Section } from "@readme/core";
 import { Wordmark } from "@/components/chrome";
-import { TornTape } from "@/components/TornTape";
 import { getSession, readCard } from "@/lib/data";
 import { makeT } from "@/lib/i18n";
 import { readAskOnce } from "@/lib/ask";
@@ -50,7 +49,7 @@ export default async function AnswerPage({ params }: { params: Promise<{ token: 
     const header = (
       <div className="flex min-h-12 items-center justify-between px-5">
         <Wordmark size={24} locale={locale} />
-        <span className="rounded-full border border-dashed border-ink/30 bg-paper px-2.5 py-[3px] text-[11.7px] text-ink [transform:rotate(-2deg)]">{t("answer.noInstall")}</span>
+        <span className="rounded-full bg-violet-soft px-3 py-1 text-[12.5px] font-bold text-violet-ink">{t("answer.noInstall")}</span>
       </div>
     );
     const asked = questions[0];
@@ -89,9 +88,8 @@ export default async function AnswerPage({ params }: { params: Promise<{ token: 
       <div className="flex min-h-12 items-center px-5">
         <Wordmark size={24} locale={locale} />
       </div>
-      <section className="card relative mx-4 mt-6 px-3.5 pb-4 pt-4">
-        <TornTape color="pink" w={66} h={21} rotate={6} className="-top-3 right-6" />
-        <p className="hand text-[19.4px] leading-[1.35]">{t(key, { from: named })}</p>
+      <section className="card relative mx-4 mt-6 px-5 py-5">
+        <p className="text-[17px] font-bold leading-[1.5] tracking-[-0.03em]">{t(key, { from: named })}</p>
       </section>
     </main>
   );

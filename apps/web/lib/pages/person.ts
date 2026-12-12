@@ -45,7 +45,7 @@ export async function loadPerson({ params, searchParams: sp }: PageInput): Promi
     locale,
     back,
     today,
-    person: { contactId: p.contactId, personId: p.personId, name: p.name, nickname: p.nickname, avatar: p.avatar, card: p.card, favorite: p.favorite, askOff: p.askOff, folderIds: p.folderIds, answered: p.answered },
+    person: { contactId: p.contactId, personId: p.personId, name: p.name, nickname: p.nickname, avatar: p.avatar, card: p.card, favorite: p.favorite, folderIds: p.folderIds, answered: p.answered },
     name,
     notes: notes.map((n) => ({ id: n.id, label: n.label, body: n.body, createdAt: n.createdAt, date: todayIn(s.profile.timeZone, new Date(n.createdAt)), adds: addedBy(n, notes, p.card, locale), fx: n.effects.length })),
     tab: parseBookTab(sp.tab),

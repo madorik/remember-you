@@ -33,6 +33,8 @@ export function personRows(people: Person[], today: YMD, locale: Locale, t: T, f
               ? t("person.daysLeft", { n: next.daysUntil })
               : formatSpec(birthday, locale)
           : "",
+      lunar: next && birthday && birthday.calendar === "lunar" && next.daysUntil > 7 ? formatSpec(birthday, locale) : "",
+      badge: next ? (next.daysUntil === 0 ? t("start.today") : `D-${next.daysUntil}`) : "",
       soon: !!next && next.daysUntil <= 7,
       folderIds: p.folderIds,
       favorite: p.favorite,
@@ -46,8 +48,8 @@ export function PeopleList({ people, today, locale, t }: { people: Person[]; tod
   return (
     <ul className="flex flex-col px-6">
       {personRows(people, today, locale, t).map((row) => (
-        <li key={row.contactId} className="border-b border-rule">
-          <Link href={`/people/${row.contactId}`} className="flex min-h-[54px] items-center gap-3">
+        <li key={row.contactId} className="border-b border-line">
+          <Link href={`/people/${row.contactId}`} className="flex min-h-14 items-center gap-[11px]">
             <RowBody row={row} avatarLabel={t("avatar.of", { name: row.name })} />
           </Link>
         </li>

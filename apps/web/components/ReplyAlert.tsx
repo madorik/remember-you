@@ -39,8 +39,8 @@ export function ReplyAlert({ locale, publicKey, className = "mx-4 mt-3.5" }: { l
 
   if (justOn) {
     return (
-      <p role="status" className={`flex min-h-11 items-center gap-2 px-1 text-[12.6px] ${className}`}>
-        <Icon name="check" size={16} strokeWidth={2.2} className="shrink-0 text-[#5dbb9a]" />
+      <p role="status" className={`flex min-h-11 items-center gap-2 px-1 text-[13px] font-semibold text-violet-ink ${className}`}>
+        <Icon name="check" size={16} strokeWidth={2.2} className="shrink-0" />
         {t("request.alertOn")}
       </p>
     );
@@ -68,7 +68,7 @@ export function ReplyAlert({ locale, publicKey, className = "mx-4 mt-3.5" }: { l
           setBusy(false);
         }
       }}
-      className={`flex min-h-11 items-center gap-2 rounded-full border border-dashed border-edge bg-white px-3.5 text-left text-[12.6px] disabled:opacity-50 ${className}`}
+      className={`flex min-h-11 items-center gap-2 rounded-full bg-violet-soft px-4 text-left text-[13px] font-bold text-violet-ink transition-transform active:scale-[0.98] disabled:opacity-50 ${className}`}
     >
       <Icon name="bell" size={17} strokeWidth={1.8} className="shrink-0" />
       {t("request.alertAsk")}

@@ -5,7 +5,7 @@ import { Mascot } from "@/components/Mascot";
 import { LAUNCH_SEEN_KEY } from "@/lib/launch-boot";
 import { UI } from "@/lib/ui-scale";
 
-// 앱(Capacitor 웹뷰)을 처음 켜서 웹을 불러오는 동안 보이는 로딩 화면. 네이티브 실행 화면(크림 바탕 + 기억해U 로고 정지판)과
+// 앱(Capacitor 웹뷰)을 처음 켜서 웹을 불러오는 동안 보이는 로딩 화면(새 디자인: 라벤더 바탕 · 보라 물결선 · 연보라·노랑·분홍 별빛, 한 줄 소개는 Pretendard, 로고 글자만 손글씨). 네이티브 실행 화면(기억해U 로고 정지판)과
 // 같은 자리·크기의 로고는 그대로 두고(움직이지 않는다), 그 둘레에서 장면이 펼쳐진다(CSS만. 모양·시간표는 app/globals.css의 .ry-*):
 //   0.15초 위에서 우주 캐릭터가 별을 안고 통 튀어 나오고 → 둥실둥실 떠 있으며 작은 분홍 하트가 가끔 올라가고,
 //   0.35초 물결선 밑에 한 줄 소개('소울메이트 컨닝페이퍼')가 스르륵 나타나고, 둘레에서 별빛 몇 개가 반짝인다.
@@ -36,12 +36,12 @@ const SPARKLE = "M12 2 C12.9 8.2 15.8 11.1 22 12 C15.8 12.9 12.9 15.8 12 22 C11.
 const HEART = "M12 20 C4 14 2 9 5.5 6.5 C8 4.7 11 6 12 8.5 C13 6 16 4.7 18.5 6.5 C22 9 20 14 12 20 Z";
 // 별빛: 로고 덩어리(왼쪽 위가 원점, 가로 200 × 세로 93) 기준 자리와 크기·색, 반짝이는 박자(지연·주기)
 const SPARKLES = [
-  { x: 16, y: -100, size: 16, color: "#FFC23D", delay: 0.35, dur: 2.2 },
-  { x: 174, y: -108, size: 12, color: "#8FD2EC", delay: 0.55, dur: 2.6 },
+  { x: 16, y: -100, size: 16, color: "#FFCB47", delay: 0.35, dur: 2.2 },
+  { x: 174, y: -108, size: 12, color: "#A99CF3", delay: 0.55, dur: 2.6 },
   { x: -6, y: -46, size: 10, color: "#F59BAE", delay: 0.75, dur: 2.0 },
   { x: 228, y: -64, size: 9, color: "#F59BAE", delay: 0.45, dur: 2.4 },
-  { x: 12, y: 142, size: 13, color: "#8FD2EC", delay: 0.65, dur: 2.3 },
-  { x: 176, y: 140, size: 11, color: "#FFC23D", delay: 0.85, dur: 2.1 },
+  { x: 12, y: 142, size: 13, color: "#A99CF3", delay: 0.65, dur: 2.3 },
+  { x: 176, y: 140, size: 11, color: "#FFCB47", delay: 0.85, dur: 2.1 },
 ];
 
 export function LaunchOverlay({ word, label, tagline, os }: { word: string; label: string; tagline: string; os: "ios" | "android" }) {
@@ -108,16 +108,16 @@ export function LaunchOverlay({ word, label, tagline, os }: { word: string; labe
               />
             </svg>
           </span>
-          <svg aria-hidden="true" viewBox="0 0 200 14" width="200" height="14" fill="none" stroke="#E09A12" strokeWidth="3" strokeLinecap="round" style={{ display: "block" }}>
+          <svg aria-hidden="true" viewBox="0 0 200 14" width="200" height="14" fill="none" stroke="#5B4BD6" strokeWidth="3" strokeLinecap="round" style={{ display: "block" }}>
             <path className="ry-w" d="M3 8 C 15 1, 27 14, 40 7 S 65 1, 78 8 S 103 14, 116 7 S 141 1, 154 8 S 179 14, 197 6" />
           </svg>
-          <svg aria-hidden="true" className="ry-deco" viewBox="0 0 24 24" width="26" height="26" fill="#FFC23D" stroke="#1F2340" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ right: -30, top: -34, transform: "rotate(14deg)" }}>
+          <svg aria-hidden="true" className="ry-deco" viewBox="0 0 24 24" width="26" height="26" fill="#FFCB47" stroke="#FFCB47" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ right: -30, top: -34, transform: "rotate(14deg)" }}>
             <path d="M12 3 L14.2 9 L20.5 9.3 L15.5 13.2 L17.3 19.5 L12 15.8 L6.7 19.5 L8.5 13.2 L3.5 9.3 L9.8 9 Z" />
           </svg>
-          <svg aria-hidden="true" className="ry-deco" viewBox="0 0 24 24" width="28" height="28" fill="#F59BAE" stroke="#1F2340" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ left: -34, bottom: -14, transform: "rotate(-14deg)" }}>
+          <svg aria-hidden="true" className="ry-deco" viewBox="0 0 24 24" width="28" height="28" fill="#F59BAE" stroke="#F59BAE" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ left: -34, bottom: -14, transform: "rotate(-14deg)" }}>
             <path d="M12 20 C4 14 2 9 5.5 6.5 C8 4.7 11 6 12 8.5 C13 6 16 4.7 18.5 6.5 C22 9 20 14 12 20 Z" />
           </svg>
-          <svg aria-hidden="true" className="ry-deco" viewBox="0 0 24 24" width="18" height="18" fill="#8FD2EC" stroke="#1F2340" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ right: -24, bottom: -10, transform: "rotate(10deg)" }}>
+          <svg aria-hidden="true" className="ry-deco" viewBox="0 0 24 24" width="18" height="18" fill="#A99CF3" stroke="#A99CF3" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" style={{ right: -24, bottom: -10, transform: "rotate(10deg)" }}>
             <path d="M12 3 L14.2 9 L20.5 9.3 L15.5 13.2 L17.3 19.5 L12 15.8 L6.7 19.5 L8.5 13.2 L3.5 9.3 L9.8 9 Z" />
           </svg>
         </div>
@@ -133,7 +133,8 @@ export function LaunchOverlay({ word, label, tagline, os }: { word: string; labe
             </svg>
           </div>
         </div>
-        <p aria-hidden="true" className="ry-tag">
+        {/* 한 줄 소개는 앱 글꼴(Pretendard)로: 로고 덩어리의 손글씨 글꼴은 로고 글자에만 쓴다 */}
+        <p aria-hidden="true" className="ry-tag" style={{ fontFamily: "var(--font-sans)", fontWeight: 600, fontSize: 16, letterSpacing: "-0.02em", color: "var(--color-muted)" }}>
           {tagline}
         </p>
         {SPARKLES.map((s, i) => (

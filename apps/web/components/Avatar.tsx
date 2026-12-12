@@ -61,7 +61,7 @@ export function Avatar({ config, size: sizeIn = 44, label, decorative = false }:
         role={decorative ? undefined : "img"}
         aria-label={decorative ? undefined : label}
         aria-hidden={decorative ? true : undefined}
-        className="flex shrink-0 items-center justify-center rounded-full bg-sky-soft text-accent shadow-[0_0_0_1px_var(--color-edge)]"
+        className="flex shrink-0 items-center justify-center rounded-full bg-violet-soft font-bold text-violet-ink shadow-[0_0_0_1px_var(--color-edge)]"
         style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
       >
         {initial}

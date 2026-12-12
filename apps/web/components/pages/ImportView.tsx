@@ -1,8 +1,6 @@
 import { IMPORT_MAX } from "@readme/core";
 import { ImportMemo } from "@/app/(app)/import/ImportMemo";
-import Link from "next/link";
-import { Icon } from "@/components/marks";
-import { Mascot } from "@/components/Mascot";
+import { TopBar } from "@/components/chrome";
 import type { ImportData } from "@/lib/pages/import.data";
 import { makeT } from "@/lib/t";
 
@@ -11,17 +9,8 @@ export function ImportView({ locale, scope, people, back }: ImportData) {
   const t = makeT(locale);
   return (
     <div className="flex flex-1 flex-col">
-      <div className="flex h-12 shrink-0 items-center justify-between pl-1.5 pr-4 [html[data-kb]_&]:hidden">
-        <div className="flex min-w-0 items-center gap-0.5">
-          <Link href={back} prefetch={false} aria-label={t("common.close")} className="flex h-11 w-11 relative before:absolute before:-inset-[2.2px] shrink-0 items-center justify-center">
-            <Icon name="close" size={22} strokeWidth={1.8} />
-          </Link>
-          <h1 className="min-w-0 truncate text-[27.5px] leading-none">
-            <span className="hl">{t("import.title")}</span>
-          </h1>
-        </div>
-        {/* 책 읽는 캐릭터(시안) */}
-        <Mascot pose={7} size={42} className="shrink-0" />
+      <div className="shrink-0 [html[data-kb]_&]:hidden">
+        <TopBar close={back} label={t("common.close")} title={t("import.title")} />
       </div>
       <ImportMemo
         key={scope.kind === "person" ? scope.id : scope.kind}

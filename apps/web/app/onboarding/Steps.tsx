@@ -1,13 +1,12 @@
 "use client";
 
 import { type AvatarConfig, type DateSpec, type Locale, type YMD } from "@readme/core";
-import Link from "next/link";
 import { useState } from "react";
 import { useFormStatus } from "react-dom";
 import { saveAvatar } from "@/app/actions/card";
 import { BirthdayLine } from "@/components/BirthdayLine";
 import { AvatarBuilder, NameField } from "@/components/editors/AvatarBuilder";
-import { Icon } from "@/components/marks";
+import { TopBar } from "@/components/chrome";
 import { useT } from "@/components/editors/shared";
 
 // 내 프로필·사람 프로필 고치기가 같이 쓰는 머리 줄과 얼굴 고치기(예전 온보딩 단계들은 첫 메모 하나로 바뀌어 없다)
@@ -22,21 +21,13 @@ export function Submit({ children, disabled, className = "w-full" }: { children:
 }
 
 /**
- * 프로필 고치기 머리 줄: 뒤로 · 제목 · 오른쪽 끝 저장(위에 붙어 늘 보인다). 한 줄이라 아래 캐릭터 만들기가 한 화면에 들어온다.
+ * 프로필 고치기 머리 줄: 뒤로 · 가운데 제목 · 오른쪽 끝 저장 알약(위에 붙어 늘 보인다). 한 줄이라 아래 캐릭터 만들기가 한 화면에 들어온다.
  * 이름 칸은 캐릭터 만들기(AvatarBuilder) 미리보기 옆에 있다. 내 프로필과 사람 프로필이 같이 쓴다
  */
 export function ProfileHeader({ title, back, backLabel, save }: { title: string; back: string; backLabel: string; save: string }) {
   return (
-    <div className="sticky z-30 flex h-12 items-center justify-between gap-1.5 bg-bg pl-1.5 pr-2.5" style={{ top: "var(--sat)" }}>
-      <div className="flex min-w-0 items-center gap-0.5">
-        <Link href={back} prefetch={false} aria-label={backLabel} className="flex h-11 w-11 relative before:absolute before:-inset-[2.2px] shrink-0 items-center justify-center">
-          <Icon name="back" size={24} />
-        </Link>
-        <h1 className="min-w-0 truncate text-[25.1px] leading-none">
-          <span className="hl">{title}</span>
-        </h1>
-      </div>
-      <Submit className="!h-[30.6px] !min-h-0 !w-auto shrink-0 !rounded-full !px-3.5 !py-0 !font-sans !text-[13.5px] !font-normal !tracking-normal">{save}</Submit>
+    <div className="sticky z-30 bg-bg" style={{ top: "var(--sat)" }}>
+      <TopBar back={back} label={backLabel} center={<h1 className="truncate text-center text-[16px] font-bold tracking-[-0.03em]">{title}</h1>} right={<Submit className="btn-sm !h-9 shrink-0">{save}</Submit>} />
     </div>
   );
 }

@@ -60,39 +60,39 @@ export function NotificationBell({ items, labels }: { items: BellItem[]; labels:
         aria-controls={open ? listId : undefined}
         aria-label={count ? `${labels.title} ${count}` : labels.title}
         onClick={() => setOpen(!open)}
-        className="relative flex h-11 w-11 before:absolute before:-inset-[2.2px] items-center justify-center rounded-full text-ink active:bg-fill"
+        className="relative grid h-11 w-11 place-items-center rounded-full text-ink before:absolute before:-inset-[2px] active:bg-violet-soft"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" width="22.5" height="22.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.6 2.1H4.4z" />
-          <path d="M10 21a2.2 2.2 0 0 0 4 0" />
+        <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+          <path d="M10 20.5a2 2 0 0 0 4 0" />
         </svg>
-        {/* 새 알림이 있으면 망고 점(개수는 읽어 주는 이름에 있다) */}
-        {count ? <span aria-hidden="true" className="absolute right-2.5 top-[8.1px] h-[8.1px] w-[8.1px] rounded-full bg-sky shadow-[0_0_0_1px_var(--color-edge)]" /> : null}
+        {/* 새 알림이 있으면 분홍 점(개수는 읽어 주는 이름에 있다) */}
+        {count ? <span aria-hidden="true" className="absolute right-2.5 top-2.5 h-[9px] w-[9px] rounded-full border-2 border-bg bg-[#FF6B8B]" /> : null}
       </button>
       {open ? (
         <div
           id={listId}
           role="region"
           aria-label={labels.title}
-          className="absolute right-3 top-full z-40 mt-1 max-h-[min(60dvh,26rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-[12.6px] bg-paper py-1 shadow-[0_0_0_1px_var(--color-edge),0_12px_26px_-12px_rgb(31_35_64/0.5)]"
+          className="absolute right-3 top-full z-40 mt-1 max-h-[min(60dvh,26rem)] w-[min(22rem,calc(100vw-1.5rem))] overflow-y-auto overscroll-contain rounded-[22px] bg-white py-1.5 shadow-[0_14px_34px_rgba(76,62,180,0.18)]"
         >
           {count ? (
             <ul className="flex flex-col">
               {items.map((n, i) => (
-                <li key={n.id} className={i ? "border-t border-rule" : ""}>
-                  <Link href={n.href} onClick={() => setOpen(false)} className="flex min-h-[54px] items-center gap-3 px-3.5 py-2 active:bg-fill">
-                    <Avatar config={n.avatar} size={38} label={n.name} />
+                <li key={n.id} className={i ? "border-t border-line" : ""}>
+                  <Link href={n.href} onClick={() => setOpen(false)} className="flex min-h-[60px] items-center gap-3 px-4 py-2 active:bg-violet-wash">
+                    <Avatar config={n.avatar} size={40} label={n.name} decorative />
                     <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="truncate text-[15.3px]">{n.title}</span>
-                      <span className="text-[12.6px] text-muted">{n.when}</span>
+                      <span className="truncate text-[15px] font-bold">{n.title}</span>
+                      <span className="text-[12.5px] text-muted">{n.when}</span>
                     </span>
-                    <Icon name="chevron" size={18} className="shrink-0 text-muted" />
+                    <Icon name="chevron" size={18} className="shrink-0 text-faint" />
                   </Link>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="px-4 py-4 text-[14.4px] text-muted">{labels.empty}</p>
+            <p className="px-4 py-4 text-[14px] font-semibold text-muted">{labels.empty}</p>
           )}
         </div>
       ) : null}

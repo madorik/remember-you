@@ -20,6 +20,13 @@ async function start(page: Page, names: string[]) {
     await page.getByRole("button", { name: "만들기", exact: true }).click();
     await expect(page.getByRole("heading", { name })).toBeVisible();
   }
+  // 사람 화면을 연 '본 날'은 한 박자 늦게 적힌다. '최근 본 사람' 줄(2명 이상)이 뜰 때까지 기다려 두어야, 뒤에서 줄이 갑자기 생겨 아래 칸이 밀리지 않는다
+  if (names.length >= 2) {
+    await expect(async () => {
+      await page.goto("/people");
+      await expect(page.getByRole("region", { name: "최근 본 사람" })).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
+  }
 }
 
 const menu = (page: Page) => page.getByRole("menu");
@@ -63,7 +70,7 @@ test("사람들 목록: 꾹 누르면 지우기 메뉴, 짧게 누르면 사람 
   await expect(menu(page)).toHaveAccessibleName("둘");
   const item = menu(page).getByRole("menuitem", { name: "지우기" });
   await expect(item).toBeFocused();
-  await expect(item).toHaveCSS("color", "rgb(200, 40, 58)");
+  await expect(item).toHaveCSS("color", "rgb(196, 45, 82)");
   const rowBox = (await rowLink(page, "둘").boundingBox())!;
   const menuBox = (await menu(page).boundingBox())!;
   expect(menuBox.y).toBeGreaterThanOrEqual(rowBox.y + rowBox.height); // 줄 밑
@@ -90,6 +97,7 @@ test("사람들 목록: 꾹 누르면 지우기 메뉴, 짧게 누르면 사람 
   await expect(page.getByRole("heading", { name: "셋" })).toBeVisible();
   await page.goBack();
   await expect(page).toHaveURL(/\/people$/);
+  await page.waitForLoadState("networkidle");
 
   // 움직이면 취소: 누르고 20px 끌면(끌기가 시작된다) 메뉴는 안 뜬다
   const link = rowLink(page, "하나");
@@ -176,6 +184,7 @@ test("사람들 목록: 즐겨찾기 줄·찾은 사람 줄에서도 되고, 선
   await page.getByRole("button", { name: "즐겨찾기", exact: true }).click();
   await expect(page.getByRole("button", { name: "즐겨찾기", exact: true })).toHaveAttribute("aria-pressed", "true");
   await page.goto("/people");
+  await page.waitForLoadState("networkidle"); // 화면이 살아난 뒤에 꾹 누른다
 
   const fav = page.getByRole("region", { name: "즐겨찾기" });
   await mouseHold(page, fav.getByRole("link", { name: /다라/ }));
@@ -305,6 +314,7 @@ test("끌어서 폴더에 넣기는 그대로: 손가락(꾹 눌러 준비 → �
   await expect(page).toHaveURL(/\/people$/);
 
   // 마우스: 6px 넘게 끌면 집고, 놓으면 들어간다
+  await page.waitForLoadState("networkidle"); // 서버가 새 목록을 다시 그리는 동안에는 끌지 않는다
   const b = await center(rowLink(page, "겨울"));
   const to2 = await center(folder);
   await page.mouse.move(b.x, b.y);

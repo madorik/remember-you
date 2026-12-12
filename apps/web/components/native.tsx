@@ -1,15 +1,13 @@
 "use client";
 
-import type { Locale } from "@readme/core";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { classifyClipboard, type ClipboardProbe, type ClipboardRead } from "@/lib/clipboard-paste";
 import { APPLE_NOTES, APPLE_NOTES_URL, installedNotesApps, type NotesApp } from "@/lib/notes-apps";
-import { Wordmark } from "./chrome";
 import { Icon } from "./marks";
 
-// 앱(Capacitor) 안에서만 하는 일: 푸시 토큰 등록, 기기 로컬 생일 알림, Face ID·지문 앱 잠금, 링크로 앱 열기, 다른 앱에서 공유 받은 글 넘기기.
-// 웹 브라우저에서는 아무것도 하지 않는다. (낱말 사전을 끌어오지 않게 잠금 화면 문구는 서버가 번역해 prop으로 준다)
+// 앱(Capacitor) 안에서만 하는 일: 푸시 토큰 등록, 기기 로컬 생일 알림, 링크로 앱 열기, 다른 앱에서 공유 받은 글 넘기기.
+// 웹 브라우저에서는 아무것도 하지 않는다.
 
 export function isNativeApp(): boolean {
   if (typeof window === "undefined") return false;
@@ -44,13 +42,6 @@ export interface LocalReminder {
   path: string;
 }
 
-export interface LockLabels {
-  title: string;
-  appName: string;
-  unlock: string;
-}
-
-const LOCK_AFTER_MS = 60_000;
 /** iOS는 예약 알림을 64개까지만 받는다 */
 const MAX_LOCAL = 60;
 
@@ -312,7 +303,7 @@ export function ReplyAlertsPrompt({ label, className = "" }: { label: string; cl
         setShow(false);
         void askReplyAlerts();
       }}
-      className={`relative flex h-[27px] items-center gap-1 whitespace-nowrap rounded-full border border-edge bg-sky-soft pl-2 pr-[9.9px] text-[11.7px] before:absolute before:-inset-x-1 before:-inset-y-2 before:content-[''] ${className}`}
+      className={`relative flex h-[30px] items-center gap-1 whitespace-nowrap rounded-full bg-violet-soft pl-2.5 pr-3 text-[13px] font-bold text-violet-ink before:absolute before:-inset-x-1 before:-inset-y-2 before:content-[''] ${className}`}
     >
       <Icon name="bell" size={14} strokeWidth={1.8} />
       {label}
@@ -321,81 +312,21 @@ export function ReplyAlertsPrompt({ label, className = "" }: { label: string; cl
 }
 
 export function NativeBridge({
-  locale,
-  appLock,
   reminders,
   pushEnabled,
   iosPushEnabled = false,
-  labels,
-  nativeUa = false,
 }: {
-  locale: Locale;
-  appLock: boolean;
   reminders: LocalReminder[];
   /** 서버에 FCM 키가 있고 이 사람이 알림을 켰다(안드로이드 푸시) */
   pushEnabled: boolean;
   /** 서버에 APNs 키가 있고 이 사람이 알림을 켰다(iOS 푸시) */
   iosPushEnabled?: boolean;
-  labels: LockLabels;
-  /** 서버가 요청 UA로 앱인 줄 안 경우: 잠금 화면을 처음부터 그려서 하이드레이션 전에 내용이 비치지 않게 */
-  nativeUa?: boolean;
 }) {
   const router = useRouter();
   const routerRef = useRef(router);
   useEffect(() => {
     routerRef.current = router;
   });
-  const native = useIsNative() || nativeUa;
-  const [unlocked, setUnlocked] = useState(false);
-  // 앱 전환 화면(최근 앱 목록)에 내용이 비치지 않게 백그라운드에서는 가린다
-  const [covered, setCovered] = useState(false);
-  const locked = native && appLock && !unlocked;
-  const hiddenAt = useRef<number | null>(null);
-
-  const unlock = useCallback(async () => {
-    try {
-      const { NativeBiometric } = await import("@capgo/capacitor-native-biometric");
-      const ok = await NativeBiometric.isAvailable({ useFallback: true });
-      if (!ok.isAvailable) {
-        setUnlocked(true);
-        return;
-      }
-      await NativeBiometric.verifyIdentity({ reason: labels.title, title: labels.appName, useFallback: true });
-      setUnlocked(true);
-    } catch {
-      // 실패·취소하면 잠긴 채로 둔다
-    }
-  }, [labels.title, labels.appName]);
-
-  // 앱 잠금: 처음 열 때와, 1분 넘게 다른 앱에 있다가 돌아올 때
-  useEffect(() => {
-    if (!native || !appLock) return;
-    let remove: (() => void) | undefined;
-    let gone = false;
-    void (async () => {
-      const { App } = await import("@capacitor/app");
-      void unlock();
-      const h = await App.addListener("appStateChange", ({ isActive }) => {
-        if (!isActive) {
-          hiddenAt.current = Date.now();
-          setCovered(true);
-          return;
-        }
-        setCovered(false);
-        if (hiddenAt.current && Date.now() - hiddenAt.current > LOCK_AFTER_MS) {
-          setUnlocked(false);
-          void unlock();
-        }
-      });
-      if (gone) void h.remove();
-      else remove = () => void h.remove();
-    })();
-    return () => {
-      gone = true;
-      remove?.();
-    };
-  }, [native, appLock, unlock]);
-
   // 링크(유니버설 링크·앱 링크)로 열리면 그 화면으로
   useEffect(() => {
     if (!isNativeApp()) return;
@@ -595,15 +526,5 @@ export function NativeBridge({
     };
   }, []);
 
-  if (!(locked || (native && appLock && covered))) return null;
-  return (
-    <div role="dialog" aria-modal="true" aria-label={labels.title} lang={locale} className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-white px-6">
-      <Wordmark locale={locale} />
-      <Icon name="lock" size={40} />
-      <p className="text-[16.2px]">{labels.title}</p>
-      <button type="button" onClick={() => void unlock()} className="btn-primary w-full max-w-[288px]">
-        {labels.unlock}
-      </button>
-    </div>
-  );
+  return null;
 }

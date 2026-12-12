@@ -1,8 +1,9 @@
 import { SECTIONS_BY_IMPORTANCE, isEmptySection } from "@readme/core";
-import Link from "@/components/AppLink";
 import { MyReadmeList } from "@/app/(app)/me/MyReadmeList";
+import { TopBar } from "@/components/chrome";
 import { Icon } from "@/components/marks";
 import { PersonNameChip } from "@/components/PersonNameChip";
+import { Pill } from "@/components/ui";
 import type { PersonEditData } from "@/lib/pages/person-edit.data";
 import { makeT } from "@/lib/t";
 
@@ -11,20 +12,20 @@ export function PersonEditView({ locale, contactId, name, avatar, card, ai, open
   const t = makeT(locale);
   return (
     <div className="page-end flex flex-1 flex-col">
-      <div className="flex h-12 items-center justify-between pl-1.5 pr-2.5">
-        <Link href={`/people/${contactId}`} prefetch={false} aria-label={t("common.back")} className="flex h-11 w-11 relative before:absolute before:-inset-[2.2px] items-center justify-center">
-          <Icon name="back" size={26} strokeWidth={2} />
-        </Link>
-        {ai ? (
-          <Link href={`/import?to=${contactId}`} className="flex h-8 items-center gap-[4.5px] rounded-full border border-edge bg-sky-soft pl-2.5 pr-3.5 text-[11.7px]">
-            <Icon name="pencil" size={16} strokeWidth={1.7} />
-            {t("import.open")}
-          </Link>
-        ) : null}
-      </div>
-      <div className="flex flex-col gap-2 px-5">
+      <TopBar
+        back={`/people/${contactId}`}
+        label={t("common.back")}
+        right={
+          ai ? (
+            <Pill href={`/import?to=${contactId}`} tone="soft" size="sm" className="mr-1" icon={<Icon name="pencil" size={16} strokeWidth={1.8} />}>
+              {t("import.open")}
+            </Pill>
+          ) : undefined
+        }
+      />
+      <div className="flex flex-col gap-2.5 px-5 pt-1">
         <PersonNameChip avatar={avatar} name={name} />
-        <h1 className="scribble self-start text-[33.2px] leading-none">{t("person.mineList")}</h1>
+        <h1 className="self-start text-[28px] leading-[1.15]">{t("person.mineList")}</h1>
       </div>
       <MyReadmeList
         rows={SECTIONS_BY_IMPORTANCE.map((section) => ({

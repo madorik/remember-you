@@ -46,7 +46,7 @@ export function askMinutes(topics: readonly Section[]): number {
   return Math.max(1, Math.ceil(seconds / 60));
 }
 
-/** 물어보기 링크에 담긴 질문 id(오늘의 질문 중 하나). 모르는 것·겹치는 것은 버리고 최대 max개 */
+/** 물어보기 링크에 담긴 질문 id(QUESTIONS 중 하나). 모르는 것·겹치는 것은 버리고 최대 max개 */
 export function sanitizeQuestionIds(v: unknown, max = 1): DailyQuestion["id"][] {
   const out: DailyQuestion["id"][] = [];
   for (const x of Array.isArray(v) ? v : []) {

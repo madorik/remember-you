@@ -11,10 +11,6 @@ export const SERVER_EVENTS = [
   "gift_done",
   "capture",
   "me_save",
-  "daily_answer",
-  "daily_skip",
-  "daily_ask",
-  "daily_mute",
   // 가입 직후 첫 메모: 저장해서 마침(source: memo_voice·memo_text)·건너뜀
   "onboarding_done",
   "onboarding_skip",
@@ -48,6 +44,7 @@ export type EventName = ClientEvent | ServerEvent;
 export const FEATURE_LABEL: Record<string, string> = {
   capture: "말로·글로 적기",
   me_save: "내 기록 저장",
+  // 홈의 오늘의 질문을 없애기 전 기록(지난 통계를 읽을 때만 쓴다)
   daily_answer: "오늘의 질문 답",
   daily_skip: "오늘의 질문 건너뜀",
   daily_ask: "오늘의 질문 → 물어보기",

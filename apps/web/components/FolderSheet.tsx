@@ -55,15 +55,15 @@ export function FolderSheet({ folder, labels, onClose }: { folder?: FolderView |
       footer={
         <>
           {failed ? (
-            <p role="alert" className="pb-1 text-[14.4px] text-red">
+            <p role="alert" className="pb-1 text-center text-[14px] font-semibold text-red">
               {labels.error}
             </p>
           ) : null}
-          <button type="button" disabled={busy || !ready} onClick={submit} className="btn-primary">
+          <button type="button" disabled={busy || !ready} onClick={submit} className="btn-primary btn-sm self-center !min-h-11 !px-8 !text-[15px]">
             {folder ? labels.save : labels.create}
           </button>
           {folder && !builtin ? (
-            <button type="button" disabled={busy} onClick={remove} className="flex min-h-11 items-center justify-center text-[15.3px] text-red">
+            <button type="button" disabled={busy} onClick={remove} className="flex min-h-11 items-center justify-center text-[15px] font-bold text-red">
               {labels.del}
             </button>
           ) : null}
@@ -91,7 +91,7 @@ export function FolderSheet({ folder, labels, onClose }: { folder?: FolderView |
           maxLength={30}
           autoFocus={!folder}
           placeholder={labels.namePlaceholder}
-          className="field disabled:bg-fill disabled:text-muted"
+          className="field disabled:bg-violet-pale disabled:text-muted"
         />
       </form>
       <div className="flex flex-col gap-2 px-6 pt-5">
@@ -104,7 +104,7 @@ export function FolderSheet({ folder, labels, onClose }: { folder?: FolderView |
               aria-label={labels.icons[i]}
               aria-pressed={icon === i}
               onClick={() => setIcon(i)}
-              className={`flex h-14 items-center justify-center rounded-2xl transition-colors ${icon === i ? "bg-sky-soft shadow-[inset_0_0_0_2px_var(--color-ink)]" : "bg-fill"}`}
+              className={`flex h-14 items-center justify-center rounded-2xl transition-colors ${icon === i ? "bg-violet-soft shadow-[inset_0_0_0_2px_var(--color-violet)]" : "bg-violet-pale"}`}
             >
               <FolderIconGlyph icon={i} />
             </button>
@@ -125,7 +125,7 @@ export function FolderSheet({ folder, labels, onClose }: { folder?: FolderView |
               className="relative h-10 w-10 rounded-full before:absolute before:-inset-0.5"
               style={{
                 background: COLOR_FILL[c].front,
-                boxShadow: color === c ? "0 0 0 3px #fff, 0 0 0 5px var(--color-ink)" : "inset 0 0 0 1.5px rgb(31 35 64 / 0.16)",
+                boxShadow: color === c ? "0 0 0 3px #fff, 0 0 0 5px var(--color-violet)" : "inset 0 0 0 1.5px rgb(37 35 58 / 0.12)",
               }}
             />
           ))}

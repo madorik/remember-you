@@ -8,7 +8,7 @@ import { pushToToken } from "@/lib/push";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// 매일 아침 한 번(vercel.json): ① 웹 브라우저 알림을 켠 사람에게 오늘 알릴 생일·기념일과 명절·챙기는 날(설날·추석·크리스마스 …, 설정에서 켠 사람만)을 알림으로 남기고 웹 푸시로 보내고, ② 정리(데모 계정·이용 기록·표 청소)를 한다.
+// 매일 아침 한 번(vercel.json): ① 웹 브라우저 알림을 켠 사람에게 오늘 알릴 생일·기념일과 명절·챙기는 날(설날·추석·크리스마스 …)을 알림으로 남기고 웹 푸시로 보내고, ② 정리(데모 계정·이용 기록·표 청소)를 한다.
 // 앱(안드로이드·iOS)은 생일·기념일 알림을 기기에 직접 예약하니(components/native.tsx) 여기서 보내지 않는다(서버 푸시까지 보내면 두 번 온다). 서버 푸시는 답장처럼 기기가 알 수 없는 것만(lib/push).
 // 그래서 브라우저 구독이 있는 사람만 읽는다: 보낼 곳이 없는 사람의 기록까지 풀어 보지 않는다(웹 푸시 키(VAPID)가 없으면 구독도 생기지 않는다).
 // 시스템 권한으로 모든 사람을 보므로, 각자 자기 주소록 사람의 기록(contact_cards)만 읽도록 쿼리에서 직접 지킨다.
@@ -34,7 +34,6 @@ type Profile = {
   id: string;
   time_zone: string;
   reminder_offsets: number[];
-  holiday_reminders: boolean;
 };
 
 type Token = { token: string; platform: string };
@@ -50,8 +49,8 @@ async function remindOne(profile: Profile, sources: Source[], counts: Counts): P
   const tokens = await systemQuery<Token>("select token, platform from push_tokens where user_id = $1 and platform = 'web'", [me]);
   if (!tokens.length) return;
   await remindPeople(profile, sources, tokens, locale, today, offsets, counts);
-  // 명절·챙기는 날은 사람 기록과 상관없다(등록한 사람이 없어도 받는다)
-  if (profile.holiday_reminders) await remindHolidays(me, tokens, locale, today, offsets, counts);
+  // 명절·챙기는 날은 사람 기록과 상관없다(등록한 사람이 없어도 받는다). 알림 받기(push_enabled) 하나가 이것까지 켜고 끈다: 아래 remindAll이 켠 사람만 읽는다
+  await remindHolidays(me, tokens, locale, today, offsets, counts);
 }
 
 /** 한 알림을 이 사람의 브라우저들로 보낸다. 하나라도 갔으면 알림 행에 보낸 때를 적는다 */
@@ -142,7 +141,7 @@ async function remindAll(counts: Counts): Promise<number> {
   for (;;) {
     // id 순서로 이어서 읽는다(OFFSET은 도는 사이 사람이 바뀌면 건너뛰거나 겹친다)
     const profiles = await systemQuery<Profile>(
-      `select p.id, p.time_zone, p.reminder_offsets, p.holiday_reminders
+      `select p.id, p.time_zone, p.reminder_offsets
          from profiles p
         where p.onboarded_at is not null and p.push_enabled and p.id > $2
           and exists (select 1 from push_tokens t where t.user_id = p.id and t.platform = 'web')

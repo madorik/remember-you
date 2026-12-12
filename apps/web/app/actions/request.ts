@@ -41,7 +41,7 @@ export async function createRequest(_: InviteState, form: FormData): Promise<Inv
   const to = String(form.get("to") ?? "");
   const name = String(form.get("name") ?? "").replace(/\s+/g, " ").trim().slice(0, 40);
   const sections = sanitizeSections(json(form.get("sections")));
-  // 한 질문만 묻는 링크(?q=): 오늘의 질문 id. 항목은 그 질문이 속한 항목으로 서버가 정한다
+  // 한 질문만 묻는 링크(?q=): 질문 id(QUESTIONS). 항목은 그 질문이 속한 항목으로 서버가 정한다
   const questions = sanitizeQuestionIds(json(form.get("questions")));
   if (!to && !name) return { url: null, text: "", error: "common" };
   if (!sections.length && !questions.length) return { url: null, text: "", error: "pickOne" };

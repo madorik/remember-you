@@ -34,7 +34,7 @@ pnpm dev             # http://localhost:3200
 ## 테스트
 
 ```bash
-pnpm test            # core·암호화 단위 테스트(29개): 음력·윤달·30일 대체·다음 생일·알림·사이즈·한영 문구 짝·조사·AES-GCM
+pnpm test            # core·암호화 단위 테스트(29개): 음력·윤달·30일 대체·다음 생일·알림·사이즈·문구 빈칸 없음·조사·AES-GCM
 pnpm test:db         # RLS 통합 테스트(17개): 로그인 표 못 읽음, 남의 리드미·기록 못 읽음, 물어본 항목만 내 기록에, 링크 재사용·조작 불가, 남과 이어 붙이기 불가 …
 pnpm e2e             # Playwright: 가입·온보딩 → 물어보기·웹 답 → 받은 답 고치기 → 다시 물어보기·취소 → 로그인하고 답하기 → 직접 적기 → 삭제 → 데모
 pnpm typecheck && pnpm lint && pnpm build
@@ -53,7 +53,7 @@ pnpm open:ios / pnpm open:android                          # Xcode·Android Stud
 ```
 
 - 앱은 `CAP_SERVER_URL`의 웹을 띄운다. 운영 빌드 전에는 반드시 운영 도메인으로 `pnpm sync`.
-- 앱에서만: Face ID·지문 앱 잠금, 기기 로컬 생일 알림(서버 푸시 없이도 온다), 링크로 앱 열기, 네이티브 공유.
+- 앱에서만: 기기 로컬 생일·기념일·명절 알림(서버 푸시 없이도 온다), 링크로 앱 열기, 네이티브 공유. 앱 잠금(Face ID·지문)은 없앴다.
 - 앱 ID `kr.readme.app`(확정, Play에 한 번 올리면 못 바꾼다).
 - 구글은 웹뷰 로그인을 막으므로, 앱에서는 시스템 브라우저(`/auth/app/start`)로 로그인하고 3분짜리 원타임 토큰을 `kr.readme.app://auth?ott=…`로 받아 웹뷰에 세션을 넘긴다(`lib/native-auth.ts`).
 - 아이콘·스플래시·스토어 그래픽: `node apps/mobile/scripts/make-assets.mjs`, 스토어 스크린샷: `node apps/mobile/scripts/store-screens.mjs`. 출시 절차는 [apps/mobile/STORE.md](./apps/mobile/STORE.md).

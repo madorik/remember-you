@@ -7,7 +7,8 @@ import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/data";
 import { revokeApple } from "@/lib/apple";
 
-const PREFS = ["app_lock", "push_enabled", "holiday_reminders"] as const;
+// 알림 받기 하나가 생일·기념일과 명절·챙기는 날 알림 전부를 켜고 끈다(앱 잠금·명절 알림 따로는 없앴다: DB 칸은 그대로 두고 읽지 않는다)
+const PREFS = ["push_enabled"] as const;
 
 export async function setPreference(form: FormData): Promise<void> {
   const s = await requireSession();

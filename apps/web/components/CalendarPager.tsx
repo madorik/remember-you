@@ -25,10 +25,11 @@ import Link from "@/components/AppLink";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Avatar } from "@/components/Avatar";
+import { TOP_ICON_BTN } from "@/components/chrome";
+import { FaceStack } from "@/components/FaceStack";
 import { HolidayArt } from "@/components/HolidayArt";
 import { Icon } from "@/components/marks";
-import { Mascot } from "@/components/Mascot";
-import { Chev } from "@/components/planner";
+import { Pill } from "@/components/ui";
 import { eventName } from "@/lib/events";
 import type { CalendarData, CalPerson, Month } from "@/lib/pages/calendar.data";
 import { makeT, type T } from "@/lib/t";
@@ -215,35 +216,29 @@ export function CalendarPager({ locale, today, cur: initial, people }: CalendarD
 
   return (
     <>
-      {/* 머리 한 줄: 뒤로 · ‹ 2026년 11월 › · 오늘 */}
-      <header className="grid h-[46.8px] shrink-0 grid-cols-[57.6px_1fr_57.6px] items-center pl-1.5 pr-3">
-        <Link href="/home" aria-label={t("common.back")} className="flex h-11 w-11 relative before:absolute before:-inset-[2.2px] items-center justify-center">
-          <svg viewBox="0 0 24 24" width="23.4" height="23.4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-            <path d="M15 5l-7 7 7 7" />
-          </svg>
+      {/* 머리 한 줄: 뒤로 · ‹ 2026년 12월 › · 오늘 */}
+      <header className="mt-1 grid h-11 shrink-0 grid-cols-[72px_1fr_72px] items-center pl-1.5 pr-4">
+        <Link href="/home" aria-label={t("common.back")} className={`${TOP_ICON_BTN} relative before:absolute before:-inset-[2px]`}>
+          <Icon name="back" size={24} strokeWidth={2} />
         </Link>
         <div className="flex items-center justify-center gap-0.5">
-          <button type="button" onClick={() => go(-1)} disabled={!inRange(shift(cur, -1))} aria-label={t("cal.prev")} className="flex h-11 w-9 items-center justify-center disabled:opacity-40">
-            <svg viewBox="0 0 24 24" width="16.2" height="16.2" fill="none" stroke="#5B5F78" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M15 5l-7 7 7 7" />
-            </svg>
+          <button type="button" onClick={() => go(-1)} disabled={!inRange(shift(cur, -1))} aria-label={t("cal.prev")} className="grid h-11 w-9 place-items-center text-muted disabled:opacity-40">
+            <Icon name="back" size={18} strokeWidth={2.2} />
           </button>
-          <h1 aria-live="polite" aria-label={title} className="hand scribble mx-1 whitespace-nowrap text-[27.5px] leading-none">
-            <span aria-hidden="true" className="mr-[4.5px] text-[11.7px] tracking-normal text-muted" style={{ fontFamily: "var(--font-sans)", fontWeight: 400 }}>
+          <h1 aria-live="polite" aria-label={title} className="mx-1 flex items-baseline gap-1.5 whitespace-nowrap">
+            <span aria-hidden="true" className="text-[14px] font-semibold text-muted">
               {`${cur.y}년`}
             </span>
-            <span aria-hidden="true">{`${cur.m}월`}</span>
+            <span aria-hidden="true" className="text-[26px] font-extrabold leading-none tracking-[-0.045em]">{`${cur.m}월`}</span>
           </h1>
-          <button type="button" onClick={() => go(1)} disabled={!inRange(shift(cur, 1))} aria-label={t("cal.next")} className="flex h-11 w-9 items-center justify-center disabled:opacity-40">
-            <svg viewBox="0 0 24 24" width="16.2" height="16.2" fill="none" stroke="#5B5F78" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M9 6l6 6-6 6" />
-            </svg>
+          <button type="button" onClick={() => go(1)} disabled={!inRange(shift(cur, 1))} aria-label={t("cal.next")} className="grid h-11 w-9 place-items-center text-muted disabled:opacity-40">
+            <Icon name="chevron" size={18} strokeWidth={2.2} />
           </button>
         </div>
         <div className="flex justify-end">
-          <button type="button" onClick={() => jumpTo({ y: today.y, m: today.m })} aria-label={t("cal.thisMonth")} className="relative h-[27px] rounded-full border border-edge bg-white px-[9.9px] text-[11.7px] before:absolute before:-inset-y-2 before:inset-x-0">
+          <Pill tone="soft" size="sm" onClick={() => jumpTo({ y: today.y, m: today.m })} aria-label={t("cal.thisMonth")} className="relative before:absolute before:-inset-y-1 before:inset-x-0 before:content-['']">
             {t("start.today")}
-          </button>
+          </Pill>
         </div>
       </header>
 
@@ -267,9 +262,6 @@ export function CalendarPager({ locale, today, cur: initial, people }: CalendarD
   );
 }
 
-const DASH = { borderColor: "rgba(31,35,64,.30)" } as const;
-const DASH_ROW = { borderColor: "rgba(31,35,64,.30)" } as const;
-
 /** 한 줄: 다가오는 날(사람 기념일 또는 공휴일·챙기는 날) */
 interface UpRow {
   key: string;
@@ -283,7 +275,7 @@ interface UpRow {
   off: boolean;
 }
 
-/** 한 달: 달력(위가 고리로 묶인 탁상 플래너) + 이 달과 다음 달의 다가오는 날(사람들의 챙길 날 + 공휴일·챙기는 날) */
+/** 한 달: 흰 달력 카드(날짜마다 챙길 사람 얼굴) + 이 달과 다음 달의 다가오는 날(사람들의 챙길 날 + 공휴일·챙기는 날) */
 const MonthPane = memo(function MonthPane({ y, m, locale, today, people, t }: { y: number; m: number; locale: Locale; today: YMD; people: CalPerson[]; t: T }) {
   const first: YMD = { y, m, d: 1 };
   const dim = daysInMonth(y, m);
@@ -339,24 +331,16 @@ const MonthPane = memo(function MonthPane({ y, m, locale, today, people, t }: { 
 
   return (
     <>
-      <div className="min-h-4 flex-[0.6_1_0]" />
-      <section aria-label={title} className="card relative mx-4 shrink-0 px-1.5 pb-1 pt-[19.8px]">
-        {/* 위에서 묶은 고리 일곱 개(구멍 + 남색 고리) */}
-        {[10, 23.3, 36.6, 50, 63.3, 76.6, 90].map((left) => (
-          <span key={left} aria-hidden="true">
-            <span className="absolute -top-2.5 -ml-[3.2px] h-5 w-[6.3px] rounded-[3.6px] bg-ink" style={{ left: `${left}%` }} />
-            <span className="absolute top-[4.5px] -ml-[4.1px] box-border h-[8.1px] w-[8.1px] rounded-full border border-edge bg-paper" style={{ left: `${left}%` }} />
-          </span>
-        ))}
-        <div className="grid h-[19.8px] grid-cols-[repeat(7,minmax(0,1fr))] items-center text-center text-[9.9px] font-bold">
+      <section aria-label={title} className="card mx-4 mt-3.5 shrink-0 px-2 pb-1.5 pt-3.5">
+        <div className="grid h-[22px] grid-cols-[repeat(7,minmax(0,1fr))] items-center text-center text-[12px] font-bold">
           {names.map((n, i) => (
             <span key={n} className={i === 0 ? "text-red" : i === 6 ? "text-sat" : "text-muted"}>
               {n}
             </span>
           ))}
         </div>
-        <ol className="grid grid-cols-[repeat(7,minmax(0,1fr))]">
-          {cells.map((day) => {
+        <ol className="mt-1 grid grid-cols-[repeat(7,minmax(0,1fr))]">
+          {cells.map((day, i) => {
             const inMonth = day.m === m;
             const wd = weekday(day);
             const isToday = sameYmd(day, today);
@@ -366,80 +350,68 @@ const MonthPane = memo(function MonthPane({ y, m, locale, today, people, t }: { 
             const marks = daysOn(day);
             const mark = marks[0] ?? null;
             const off = marks.some((x) => x.off);
-            const ev = dayEvents[0];
-            const evName = ev ? eventName(ev, t, locale) : "";
-            // 스티커 글: '엄마 칠순' → '칠순'(이름 뒤의 말만)
-            const short = ev ? (ev.name && evName.startsWith(ev.name) ? evName.slice(ev.name.length).trim() || evName : evName) : "";
             return (
-              <li key={`${day.m}-${day.d}`} aria-current={isToday ? "date" : undefined} className={`box-border flex h-[46.8px] flex-col items-center gap-px border-t border-dashed pt-[2.7px] ${wd ? "border-l" : ""} ${inMonth ? "" : "opacity-40"}`} style={DASH}>
-                <span
-                  className={`hand flex h-[23.4px] w-[23.4px] items-center justify-center leading-none ${isToday ? "box-border rounded-full border border-edge bg-sky text-[16.2px]" : "text-[17.8px]"} ${isToday ? "" : wd === 0 || off ? "text-red" : wd === 6 ? "text-sat" : ""}`}
-                >
-                  {day.d}
-                </span>
-                {ev ? (
-                  <span className="flex max-w-full items-center gap-0.5 rounded-[2.7px] bg-[#F9CBD5] py-px pl-px pr-[2.7px]" style={{ transform: "rotate(-3deg)" }}>
-                    <span aria-hidden="true" className="shrink-0">
-                      <Avatar config={who(ev)?.avatar ?? null} size={14} label={evName} decorative />
-                    </span>
-                    <span className="sr-only">{evName}</span>
-                    <span aria-hidden="true" className="truncate text-[9px] font-bold leading-[1.2]">
-                      {short}
-                      {dayEvents.length > 1 ? ` +${dayEvents.length - 1}` : ""}
-                    </span>
-                  </span>
-                ) : mark ? (
-                  <span className={`max-w-full truncate whitespace-nowrap px-px text-[8.6px] leading-[1.2] ${mark.off ? "text-red" : "text-muted"}`}>{mark.short[locale]}</span>
-                ) : isToday && lunar ? (
-                  <span className="whitespace-nowrap text-[8.6px] leading-[1.2] text-muted">{`음 ${lunar.leap ? "윤" : ""}${lunar.m}.${lunar.d}`}</span>
-                ) : null}
+              <li key={`${day.m}-${day.d}`} aria-current={isToday ? "date" : undefined} className={i >= 7 ? "border-t border-line" : ""}>
+                <div className={`flex min-h-[58px] flex-col items-center gap-0.5 py-1.5 ${inMonth ? "" : "opacity-40"}`}>
+                  <span className={`flex h-7 w-7 items-center justify-center rounded-full text-[15px] font-bold leading-none ${isToday ? "bg-violet text-white" : wd === 0 || off ? "text-red" : wd === 6 ? "text-sat" : ""}`}>{day.d}</span>
+                  {dayEvents.length ? (
+                    <FaceStack
+                      faces={dayEvents.map((e) => ({ key: `${e.contactId}-${e.kind}-${e.label ?? ""}`, avatar: who(e)?.avatar ?? null, label: eventName(e, t, locale) }))}
+                      size={22}
+                    />
+                  ) : null}
+                  {mark ? (
+                    <span className={`max-w-full truncate whitespace-nowrap px-px text-[10px] font-semibold leading-[1.2] ${mark.off ? "text-red" : "text-muted"}`}>{mark.short[locale]}</span>
+                  ) : isToday && lunar ? (
+                    <span className="whitespace-nowrap text-[10px] leading-[1.2] text-muted">{`음 ${lunar.leap ? "윤" : ""}${lunar.m}.${lunar.d}`}</span>
+                  ) : null}
+                </div>
               </li>
             );
           })}
         </ol>
       </section>
 
-      <div className="min-h-[34.2px] flex-[1.2_1_0]" />
-      <section aria-labelledby={`up-${y}-${m}`} className="card relative mx-4 flex shrink-0 flex-col px-3.5 pb-0.5 pt-2">
-        <span className="pointer-events-none absolute right-[16.2px] -top-[29.7px]">
-          <Mascot pose={12} size={40.7} />
-        </span>
-        <div className="flex h-[30.6px] items-center">
-          <h2 id={`up-${y}-${m}`} className="hand scribble whitespace-nowrap text-[19.4px] leading-none" style={{ "--scribble": "#5dbb9a" } as React.CSSProperties}>
-            {t("home.upcoming")}
-          </h2>
-        </div>
+      <section aria-labelledby={`up-${y}-${m}`} className="card mx-4 mt-3 shrink-0 px-4 pb-1.5 pt-4">
+        <h2 id={`up-${y}-${m}`} className="text-[17px] font-extrabold">
+          {t("home.upcoming")}
+        </h2>
         {rows.length ? (
           <ul className="mt-1">
             {rows.map((r, i) => {
               const left = diffDays(today, r.date);
               const badge = left === 0 ? t("start.today") : left > 0 ? `D-${left}` : t("cal.passed");
               const lead = i === firstUp;
+              const dim = left < 0 ? "opacity-55" : "";
               const body = (
                 <>
-                  <span className={`flex w-[34.2px] shrink-0 flex-col items-center leading-none ${left < 0 ? "opacity-55" : ""}`}>
-                    <span className="hand text-[17.8px]">{formatDotted(r.date)}</span>
-                    <span className={`mt-0.5 text-[9px] ${weekday(r.date) === 0 || r.off ? "text-red" : "text-muted"}`}>{names[weekday(r.date)]}</span>
+                  <span className={`flex w-11 shrink-0 flex-col items-center leading-none ${dim}`}>
+                    <span className="num whitespace-nowrap text-[15px]">{formatDotted(r.date)}</span>
+                    <span className={`mt-1 text-[11px] font-semibold ${weekday(r.date) === 0 || r.off ? "text-red" : "text-muted"}`}>{names[weekday(r.date)]}</span>
                   </span>
                   {"avatar" in r.face ? (
-                    <span className={`flex shrink-0 ${left < 0 ? "opacity-55" : ""}`}>
-                      <Avatar config={r.face.avatar} size={30} label={r.face.label} decorative />
+                    <span className={`flex shrink-0 ${dim}`}>
+                      <Avatar config={r.face.avatar} size={40} label={r.face.label} decorative />
                     </span>
                   ) : (
-                    <span aria-hidden="true" className={`flex h-[27px] w-[27px] shrink-0 items-center justify-center rounded-full border border-edge bg-[#E3F4EC] ${left < 0 ? "opacity-55" : ""}`}>
-                      {r.face.art ? <HolidayArt id={r.face.art as HolidayId} size={22} /> : <Icon name="calendar" size={16} strokeWidth={1.8} />}
+                    <span aria-hidden="true" className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-violet-wash ${dim}`}>
+                      {r.face.art ? <HolidayArt id={r.face.art as HolidayId} size={28} /> : <Icon name="calendar" size={20} strokeWidth={1.8} className="text-violet" />}
                     </span>
                   )}
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className={`hand-written truncate text-[19.4px] leading-none ${left < 0 ? "text-muted" : ""}`}>{r.name}</span>
-                    {r.sub ? <span className="truncate text-[9.9px] text-muted">{r.sub}</span> : null}
+                    <span className={`truncate text-[15px] font-bold ${left < 0 ? "text-muted" : ""}`}>{r.name}</span>
+                    {r.sub ? <span className="truncate text-[12px] text-muted">{r.sub}</span> : null}
                   </span>
-                  <span className={`hand inline-flex h-[23.4px] shrink-0 items-center rounded-full border border-edge px-[8.1px] leading-none ${left < 0 ? "bg-[#ece7d8] text-[13px] text-muted" : lead ? "bg-sky text-[16.2px]" : "bg-white text-[14.6px]"}`}>{badge}</span>
+                  <span
+                    className={`inline-flex h-6 shrink-0 items-center rounded-full px-2.5 text-[12px] font-extrabold ${left < 0 ? "bg-[#EEEEF4] text-muted" : lead ? "bg-violet text-white" : "bg-violet-soft text-violet-ink"}`}
+                  >
+                    {badge}
+                  </span>
                 </>
               );
-              const row = "flex h-[41.4px] items-center gap-2.5";
+              const row = "flex min-h-[64px] items-center gap-3";
               return (
-                <li key={r.key} className={i ? "border-t border-dashed" : ""} style={i ? DASH_ROW : undefined}>
+                <li key={r.key} className={i ? "border-t border-line" : ""}>
                   {r.href ? (
                     <Link href={r.href} className={row}>
                       {body}
@@ -452,16 +424,15 @@ const MonthPane = memo(function MonthPane({ y, m, locale, today, people, t }: { 
             })}
           </ul>
         ) : (
-          <div className="flex flex-col gap-0.5 pb-2 pt-1">
-            <span className="text-[13.5px]">{t("cal.upcomingEmpty")}</span>
-            <Link href="/request" className="flex min-h-11 items-center gap-0.5 self-start text-[13.5px] text-accent">
+          <div className="flex items-center justify-between gap-3 pb-2.5 pt-2.5">
+            <span className="text-[14px] font-semibold text-muted">{t("cal.upcomingEmpty")}</span>
+            <Pill tone="soft" size="sm" href="/request">
               {t("home.askDates")}
-              <Chev size={14} color="currentColor" />
-            </Link>
+            </Pill>
           </div>
         )}
       </section>
-      <div className="min-h-2 flex-1" />
+      <div className="page-end" />
     </>
   );
 });

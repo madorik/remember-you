@@ -60,11 +60,10 @@ export async function GET() {
   const data = {
     exportedAt: new Date().toISOString(),
     profile: { name: s.profile.displayName, email: s.user.email, timeZone: s.profile.timeZone, avatar: s.profile.avatar, reminderOffsets: s.profile.reminderOffsets },
-    // 알림 받을 날·앱 잠금·알림 받기까지
+    // 알림 받을 날·알림 받기까지
     settings: {
       timeZone: s.profile.timeZone,
       reminderOffsets: s.profile.reminderOffsets,
-      appLock: s.profile.appLock,
       pushEnabled: s.profile.pushEnabled,
     },
     aboutMe: card,

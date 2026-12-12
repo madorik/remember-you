@@ -4,11 +4,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Wordmark } from "@/components/chrome";
-import { Heart, Highlight } from "@/components/diary";
 import { GiftLinkTabs } from "@/components/GiftLinkTabs";
-import { PicksDisclosure } from "@/components/GiftPicks";
+import { PAGE_DISCLOSURE, PicksDisclosure } from "@/components/GiftPicksView";
 import { Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
+import { Pill, VioletCard } from "@/components/ui";
 import { CATALOG_BY_ID, PRICE_BANDS, type CatalogGift } from "@/lib/gift-catalog";
 import { readGiftCard } from "@/lib/gifts";
 import { ogMetadata } from "@/lib/og";
@@ -53,24 +53,21 @@ export default async function GiftCardPage({ params, searchParams }: { params: P
           <Wordmark size={24} locale={c.locale} />
         </Link>
       </div>
-      <section className="relative px-5 pt-8">
-        <h1 className="pr-24 text-[29.2px] leading-[1.15]">
+      {/* 쿠팡 파트너스 대가성 고지: 위 막대 바로 아래, 제목 카드보다 먼저(맨 위) */}
+      <PicksDisclosure text={PAGE_DISCLOSURE} className="mx-4 mt-2" />
+      <VioletCard className="mx-4 mt-3" bubble={false} mascot={<Mascot pose={11} size={104} />} mascotClassName="right-[6px] top-[8px]">
+        <h1 className="mt-1 max-w-[188px] text-[24px] font-extrabold leading-[1.3] tracking-[-0.045em] text-white">
           {title.map((line, i) => (
             <span key={i}>
               {i ? <br /> : null}
-              <Highlight text={line} word={c.name} />
-              {i < title.length - 1 ? " " : ""}
+              {line}
             </span>
           ))}
         </h1>
-        {c.event ? <p className="pt-2.5 text-[11.7px] text-accent">{c.event}</p> : null}
-        {/* 별 든 캐릭터(시안) */}
-        <Mascot pose={11} size={74} className="absolute right-6 top-8" />
-        <Heart size={22} rotate={14} className="right-[16.2px] top-[25.2px]" />
-      </section>
+        {c.event ? <p className="mt-2.5 text-[13px] font-semibold text-white/85">{c.event}</p> : null}
+      </VioletCard>
       <GiftLinkTabs
         look="paper"
-        pad="px-4"
         initial={initial}
         source="card"
         label={t("picks.bands")}
@@ -80,14 +77,10 @@ export default async function GiftCardPage({ params, searchParams }: { params: P
           items: b.items.map((x) => ({ id: x.id, title: x.q, reason: "", name: x.name, url: x.url, image: x.image })),
         }))}
       />
-      <div className="mt-auto flex flex-col">
-      <PicksDisclosure text={t("picks.disclosure")} pad="px-4" />
-      <div className="px-4 pt-3.5">
-        <Link href="/" className="btn-outline w-full !min-h-[45px] !text-[21.1px]">
-          <Icon name="chevron" size={19} strokeWidth={2} />
+      <div className="mt-auto flex justify-center px-4 pt-6">
+        <Pill href="/" icon={<Icon name="chevron" size={17} strokeWidth={2.2} />} className="!px-5">
           {t("picks.cardOpen")}
-        </Link>
-      </div>
+        </Pill>
       </div>
       <div className="page-end" />
     </main>

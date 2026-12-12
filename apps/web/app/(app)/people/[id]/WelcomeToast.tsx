@@ -39,10 +39,10 @@ export function WelcomeToast({ text }: { text: string }) {
     <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-4" style={{ bottom: "calc(var(--above-tab) + 14px)" }}>
       {open ? (
         <div
-          className={`flex items-center gap-[7.2px] whitespace-nowrap rounded-full bg-ink text-[12.6px] text-white shadow-[0_9px_16px_-9px_rgb(31_35_64/0.6)] motion-safe:transition-[opacity,transform] motion-safe:duration-200 ${on ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
-          style={{ height: "39.6px", padding: "0 16.2px 0 7.2px" }}
+          className={`flex items-center gap-2 whitespace-nowrap rounded-full bg-ink text-[13.5px] font-semibold text-white shadow-[0_10px_24px_rgba(37,35,58,0.28)] motion-safe:transition-[opacity,transform] motion-safe:duration-200 ${on ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
+          style={{ height: 44, padding: "0 18px 0 8px" }}
         >
-          <Mascot pose={4} size={25} />
+          <Mascot pose={4} size={28} />
           {text}
         </div>
       ) : null}

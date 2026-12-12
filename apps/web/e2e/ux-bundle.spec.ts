@@ -142,12 +142,12 @@ test("폴더 안 사람 빼기(×): 누르는 자리가 44×44 이상이고 보�
   const box = await x.boundingBox();
   expect(box!.width).toBeGreaterThanOrEqual(44);
   expect(box!.height).toBeGreaterThanOrEqual(44);
-  // 보이는 동그라미는 20px 안팎 그대로
+  // 보이는 동그라미는 22px 안팎 그대로
   const dot = await x.locator("span").first().boundingBox();
-  expect(dot!.width).toBeLessThan(24);
-  // 날짜 글자와 동그라미 사이가 떨어져 있다
-  const date = await page.getByRole("link", { name: /^엄마/ }).locator("span.num").first().boundingBox();
-  expect(dot!.x - (date!.x + date!.width)).toBeGreaterThanOrEqual(8);
+  expect(dot!.width).toBeLessThan(26);
+  // 날짜 알약(D-7)과 동그라미 사이가 떨어져 있다
+  const badge = await page.getByRole("link", { name: /^엄마/ }).locator("span").filter({ hasText: /^(D-\d+|오늘)$/ }).first().boundingBox();
+  expect(dot!.x - (badge!.x + badge!.width)).toBeGreaterThanOrEqual(8);
   await page.setViewportSize({ width: 390, height: 844 });
   await shot(page, "folder-remove");
 
@@ -171,22 +171,22 @@ test("메모 쓰기: 사람 칩·+·이름 칸·칩 ×는 누르는 자리가 44
   const body = page.getByRole("textbox", { name: "기억해 둘 것" });
   await expect(body).toBeVisible();
 
-  // 누르는 자리: 보이는 칩(27px 안팎)의 위·아래 8px 밖을 눌러도 눌린다
+  // 누르는 자리: 보이는 칩(36px)의 위·아래 바깥을 눌러도 눌린다(누르는 자리 48px)
   const chip = page.getByRole("button", { name: "엄마", exact: true });
   const cb = await chip.boundingBox();
-  expect(cb!.height).toBeLessThan(34);
+  expect(cb!.height).toBeLessThan(40);
   await shot(page, "memo-chips");
-  await page.mouse.click(cb!.x + cb!.width / 2, cb!.y - 7);
+  await page.mouse.click(cb!.x + cb!.width / 2, cb!.y - 5);
   const remove = page.getByRole("button", { name: "엄마 빼기" });
   await expect(remove).toBeVisible();
-  // 칩 ×도 위아래로 길다: 칩 가운데 높이에서 위쪽 18px 밖은 아니지만 ×의 위 가장자리 바깥 9px은 눌린다
+  // 칩 ×도 위아래로 길다(26px → 44px): ×의 위 가장자리 바깥 7px도 눌린다
   const rb = await remove.boundingBox();
-  await page.mouse.click(rb!.x + rb!.width / 2, rb!.y - 9);
+  await page.mouse.click(rb!.x + rb!.width / 2, rb!.y - 7);
   await expect(remove).toHaveCount(0);
-  // '+' 도 위·아래 8px 밖이 눌려 이름 칸이 열린다
+  // '+'(34px)도 아래 바깥 4px이 눌려 이름 칸이 열린다(누르는 자리 44px)
   const plus = page.getByRole("button", { name: "사람 추가하기" });
   const pb = await plus.boundingBox();
-  await page.mouse.click(pb!.x + pb!.width / 2, pb!.y + pb!.height + 7);
+  await page.mouse.click(pb!.x + pb!.width / 2, pb!.y + pb!.height + 4);
   await expect(page.getByRole("combobox", { name: "이름" })).toBeVisible();
   await page.getByRole("combobox", { name: "이름" }).press("Escape");
 

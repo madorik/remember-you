@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { emptySection } from "@readme/core";
 import { mkdirSync } from "node:fs";
-import { DB_URL, KEY_B64, TASTE, blockAi, likes, noteIdsOf, putSection, readNote, readSection, setEffects, shoe, withDb } from "./db";
+import { DB_URL, KEY_B64, TASTE, blockAi, contactIdOf, likes, noteIdsOf, putSection, readNote, readSection, setEffects, shoe, withDb } from "./db";
 import { fakeOrganize, signIn, type OrganizeFake } from "./helpers";
 
 // 메모 저장 경험(app/(app)/voice/MemoPad.tsx · SaveCard.tsx):
@@ -37,9 +37,7 @@ async function newPerson(page: Page, name: string) {
 
 /** 데모 계정의 내 사람 한 명의 contactId */
 async function idOf(page: Page, name: string) {
-  await page.goto("/home");
-  const href = await page.getByRole("link", { name: new RegExp(`^${name}`) }).first().getAttribute("href");
-  return href!.split("/").pop()!;
+  return contactIdOf(await page.context().cookies(), name);
 }
 
 const body = (page: Page) => page.getByRole("textbox", { name: /기억해 둘 것/ });
@@ -293,7 +291,8 @@ test("여러 사람: 카드는 사람별로 더한 것을 보이고 사람마다
   // 더한 사람(아빠) 이름 밑에만 줄이 있다
   await expect(saved.locator("li")).toHaveCount(1);
   await expect(saved.getByText("아빠", { exact: true })).toBeVisible();
-  await expect(saved.getByRole("button")).toHaveText(["엄마 보기", "아빠 보기", "되돌리기", "계속 쓰기"]);
+  // 더한 사람(아빠)의 보기 단추가 먼저(보라 알약)
+  await expect(saved.getByRole("button")).toHaveText(["아빠 보기", "엄마 보기", "되돌리기", "계속 쓰기"]);
   await shot(page, "05-multi");
 
   // 계속 쓰기: 모두 비운다(칩도)

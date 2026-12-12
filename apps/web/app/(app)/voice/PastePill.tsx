@@ -4,9 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RULE } from "@/components/Binder";
 import { canReadClipboard, clipboardHasText, watchAppReturn } from "@/components/native";
 import { offerPaste, PASTE_SHOW_MS, probeVerdict, type ClipboardProbe } from "@/lib/clipboard-paste";
-import { u } from "@/lib/ui-scale";
 
-const INK = "#1F2340";
+const INK = "#4A3BC2";
 
 const wait = (ms: number) => new Promise<void>((done) => window.setTimeout(done, ms));
 
@@ -95,7 +94,7 @@ export function usePasteOffer() {
 /** 클립보드 */
 const CLIPBOARD = (
   <>
-    <rect x="5.5" y="5" width="13" height="15.5" rx="2.4" fill="#FFF4D6" />
+    <rect x="5.5" y="5" width="13" height="15.5" rx="2.4" fill="#FFFFFF" />
     <path d="M9 5V4.2a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V5" />
     <path d="M9 10.5h6M9 14h4" />
   </>
@@ -107,17 +106,16 @@ const CLIPBOARD = (
  */
 export function PastePill({ label, onPaste }: { label: string; onPaste: () => void }) {
   return (
-    <div className="flex items-start" style={{ height: RULE }}>
+    <div className="flex items-center" style={{ height: RULE }}>
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
           onPaste();
         }}
-        className="hand relative inline-flex items-center gap-[7px] rounded-full border border-edge bg-sky-soft text-[17.1px] leading-none before:absolute before:-inset-x-1 before:-inset-y-1"
-        style={{ height: u(32), padding: `0 ${u(14)}px 0 ${u(11)}px` }}
+        className="relative inline-flex h-8 items-center gap-1.5 rounded-full bg-violet-soft pl-3 pr-3.5 text-[14px] font-bold leading-none text-violet-ink before:absolute before:-inset-x-1 before:-inset-y-1"
       >
-        <svg aria-hidden="true" viewBox="0 0 24 24" width={u(18)} height={u(18)} fill="none" stroke={INK} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+        <svg aria-hidden="true" viewBox="0 0 24 24" width={18} height={18} fill="none" stroke={INK} strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
           {CLIPBOARD}
         </svg>
         {label}

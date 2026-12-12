@@ -1,8 +1,8 @@
 import { COLORS, METALS, PATTERNS, STYLES, describeShoe, describeTop, labelOf, type UpcomingEvent } from "@readme/core";
-import Link from "@/components/AppLink";
 import { Avatar } from "@/components/Avatar";
-import { TornTape } from "@/components/TornTape";
+import { TopBar } from "@/components/chrome";
 import { Icon } from "@/components/marks";
+import { Pill } from "@/components/ui";
 import type { Person } from "@/lib/data";
 import { eventName, eventsFor } from "@/lib/events";
 import type { PlanGiftData } from "@/lib/pages/plan-gift.data";
@@ -13,7 +13,7 @@ import { makeT } from "@/lib/t";
 export interface PlanGiftPicks {
   /** 사람 카드 아래 한 줄 */
   row: (p: Person, name: string, next: UpcomingEvent | undefined) => React.ReactNode;
-  /** 목록 아래 고지 */
+  /** 쿠팡 파트너스 대가성 고지(맨 위 막대 바로 아래에 둔다) */
   disclosure: React.ReactNode;
 }
 
@@ -52,49 +52,43 @@ export function PlanGiftView({ locale, today, people, back, picksOn, picks }: Pl
   // 선물 힌트는 글로 만들어 내보내지 않는다(취향·사이즈 같은 사람 정보가 그대로 나가는 길이라 공유하기를 뺐다, 2026-11-21)
   return (
     <div className="page-end flex flex-1 flex-col">
-      <div className="flex h-12 shrink-0 items-center gap-0.5 pl-1.5 pr-4">
-        <Link href={back} prefetch={false} aria-label={t("common.back")} className="flex h-11 w-11 relative before:absolute before:-inset-[2.2px] shrink-0 items-center justify-center">
-          <Icon name="back" size={24} />
-        </Link>
-        <h1 className="min-w-0 truncate text-[27.5px] leading-none">{t("plan.giftTitle")}</h1>
-      </div>
-      <div className="flex flex-col gap-6 px-4 pt-6">
-        {people.map((p, idx) => {
+      <TopBar back={back} label={t("common.back")} center={<h1 className="truncate text-center text-[16px] font-bold tracking-[-0.03em]">{t("plan.giftTitle")}</h1>} />
+      {picksOn && picks ? <div className="px-4 pt-3">{picks.disclosure}</div> : null}
+      <div className="flex flex-col gap-4 px-4 pt-4">
+        {people.map((p) => {
           const name = displayName(p);
           const next = eventsFor([p], today)[0];
           const rows = hints(p);
           return (
-            <section key={p.contactId} className={`card relative flex flex-col px-3.5 pb-1.5 pt-3.5 ${idx % 2 ? "rotate-[0.4deg]" : "-rotate-[0.4deg]"}`}>
-              <TornTape color={idx % 2 ? "mint" : "pink"} w={66} h={21} rotate={-6} className="-top-3 left-[19.8px]" />
-              <div className="flex min-h-[46.8px] items-center gap-3">
-                <Avatar config={p.avatar} size={49} label={t("avatar.of", { name })} />
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="hand-written truncate text-[23.5px] leading-[1.15]">{name}</span>
-                  {next ? <span className={`text-[10.8px] ${next.daysUntil <= 30 ? "text-accent" : "text-muted"}`}>{t("plan.nextDate", { event: eventName(next, t, locale), n: next.daysUntil })}</span> : null}
+            <section key={p.contactId} className="card relative flex flex-col px-4 pb-2 pt-4">
+              <div className="flex min-h-12 items-center gap-3">
+                <Avatar config={p.avatar} size={48} label={t("avatar.of", { name })} />
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="truncate text-[17px] font-extrabold leading-[1.25] tracking-[-0.035em]">{name}</span>
+                  {next ? <span className={`text-[13px] font-semibold ${next.daysUntil <= 30 ? "text-violet-ink" : "text-muted"}`}>{t("plan.nextDate", { event: eventName(next, t, locale), n: next.daysUntil })}</span> : null}
                 </div>
-                <Link href={`/people/${p.contactId}/reminder`} className="flex min-h-11 items-center gap-px pl-2 text-[11.7px] text-muted">
+                <Pill href={`/people/${p.contactId}/reminder`} tone="soft" size="sm">
                   {t("plan.seeHints")}
-                  <Icon name="chevron" size={13} strokeWidth={2} />
-                </Link>
+                  <Icon name="chevron" size={14} strokeWidth={2.2} />
+                </Pill>
               </div>
-              <div className="mt-1">
+              <div className="mt-3">
                 {rows.length ? (
                   rows.map((r) => (
-                    <div key={r.label} className="flex items-center gap-2.5 border-t border-dashed border-ink/30 py-2.5">
-                      <span className="w-[86.4px] shrink-0 text-[10.8px] leading-[1.3] text-muted">{r.label}</span>
-                      <span className={`hand-written min-w-0 flex-1 text-[17.8px] leading-[1.2] ${r.strike ? "text-red line-through decoration-2" : ""}`}>{r.value}</span>
+                    <div key={r.label} className="flex items-start gap-3 border-t border-line py-3">
+                      <span className="w-[88px] shrink-0 pt-0.5 text-[13px] font-semibold leading-[1.4] text-muted">{r.label}</span>
+                      <span className={`min-w-0 flex-1 text-[15px] font-semibold leading-[1.45] ${r.strike ? "text-red line-through decoration-2" : ""}`}>{r.value}</span>
                     </div>
                   ))
                 ) : (
-                  <p className="border-t border-dashed border-ink/30 py-3 text-[12.6px] text-muted">{t("plan.giftNone")}</p>
+                  <p className="border-t border-line py-3.5 text-[14px] font-medium text-muted">{t("plan.giftNone")}</p>
                 )}
               </div>
-              {picksOn && picks ? <div className="-mx-3.5 border-t border-dashed border-ink/30 pb-2">{picks.row(p, name, next)}</div> : null}
+              {picksOn && picks ? <div className="border-t border-line pb-2">{picks.row(p, name, next)}</div> : null}
             </section>
           );
         })}
       </div>
-      {picksOn && picks ? picks.disclosure : null}
     </div>
   );
 }

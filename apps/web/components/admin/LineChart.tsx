@@ -21,8 +21,8 @@ export function LineChart({ title, unit, data }: { title: string; unit: string; 
   return (
     <figure className="flex flex-col gap-2 rounded-2xl bg-white p-4 ring-1 ring-rule">
       <figcaption className="flex items-baseline justify-between gap-2">
-        <span className="text-[13.1px] font-bold">{title}</span>
-        <span className="text-[11.3px] text-muted">
+        <span className="text-[14.5px] font-bold">{title}</span>
+        <span className="text-[12.5px] text-muted">
           {h ? (
             <>
               {label(h.day)} · <b className="num text-ink">{h.n.toLocaleString("ko-KR")}</b>
@@ -53,32 +53,32 @@ export function LineChart({ title, unit, data }: { title: string; unit: string; 
           {[0, 0.5, 1].map((f) => (
             <g key={f}>
               <line x1={PAD.l} x2={W - PAD.r} y1={y(nice * f)} y2={y(nice * f)} stroke="#E4E6EE" strokeWidth={1} />
-              <text x={PAD.l - 6} y={y(nice * f) + 4} textAnchor="end" fontSize="11" fill="#6B7089">
+              <text x={PAD.l - 6} y={y(nice * f) + 4} textAnchor="end" fontSize="11" fill="#6E6A86">
                 {Math.round(nice * f)}
               </text>
             </g>
           ))}
-          <path d={area} fill="#FFF4D6" />
-          <path d={line} fill="none" stroke="#8F5A00" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+          <path d={area} fill="#EEEBFF" />
+          <path d={line} fill="none" stroke="#5B4BD6" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
           {h && hover != null ? (
             <g>
               <line x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={H - PAD.b} stroke="#3A3F5C" strokeWidth={1} strokeDasharray="3 3" />
-              <circle cx={x(hover)} cy={y(h.n)} r={4.5} fill="#8F5A00" stroke="#FFFFFF" strokeWidth={2} />
+              <circle cx={x(hover)} cy={y(h.n)} r={4.5} fill="#5B4BD6" stroke="#FFFFFF" strokeWidth={2} />
             </g>
           ) : null}
           {data.length ? (
             <>
-              <text x={x(0)} y={H - 6} fontSize="11" fill="#6B7089">
+              <text x={x(0)} y={H - 6} fontSize="11" fill="#6E6A86">
                 {label(data[0]!.day)}
               </text>
-              <text x={x(data.length - 1)} y={H - 6} textAnchor="end" fontSize="11" fill="#6B7089">
+              <text x={x(data.length - 1)} y={H - 6} textAnchor="end" fontSize="11" fill="#6E6A86">
                 {label(data[data.length - 1]!.day)}
               </text>
             </>
           ) : null}
         </svg>
       </div>
-      <details className="text-[11.3px]">
+      <details className="text-[12.5px]">
         <summary className="cursor-pointer text-muted">표로 보기</summary>
         <table className="mt-1.5 w-full">
           <tbody>

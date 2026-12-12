@@ -64,3 +64,21 @@ export async function readSection<T>(author: string, contactId: string, section:
 export const blockAi = (author: string) => withDb((db) => db.query("insert into ai_calls (user_id, kind) select $1, 'capture' from generate_series(1, 60)", [author]));
 
 export const noteIdsOf = (contactId: string) => withDb(async (db) => (await db.query<{ id: string }>("select id from notes where contact_id = $1::uuid order by created_at", [contactId])).rows.map((r) => r.id));
+
+/**
+ * 지금 로그인한 계정(세션 쿠키)의 내 사람 중 이름(별명)이 같은 한 명의 contactId.
+ * 화면 목록(홈·사람들)의 모양에 기대지 않고 DB에서 바로 찾는다
+ */
+export async function contactIdOf(cookies: { name: string; value: string }[], nickname: string) {
+  const raw = cookies.find((c) => c.name.endsWith("session_token"))?.value;
+  if (!raw) throw new Error("session cookie not found");
+  const token = decodeURIComponent(raw).split(".")[0]!;
+  return withDb(async (db) => {
+    const r = await db.query<{ id: string }>(
+      `select c.id from contacts c join session s on s."userId" = c.user_id where s.token = $1 and c.nickname = $2 order by c.created_at limit 1`,
+      [token, nickname],
+    );
+    if (!r.rows[0]) throw new Error(`contact not found: ${nickname}`);
+    return r.rows[0].id;
+  });
+}

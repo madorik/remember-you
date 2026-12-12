@@ -4,9 +4,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { signOut } from "@/app/actions/auth";
 import { Wordmark } from "@/components/chrome";
-import { Heart, Star } from "@/components/diary";
 import { Mascot } from "@/components/Mascot";
-import { TornTape } from "@/components/TornTape";
+import { VioletCard } from "@/components/ui";
 import { isAdminAccount } from "@/lib/admin";
 import { getSession } from "@/lib/data";
 import { DEFAULT_LOCALE } from "@readme/core";
@@ -45,57 +44,66 @@ export default async function GetTheApp() {
   const qr = kind === "desktop" ? qrShape(qrUrl) : null;
   const pad = 2;
 
+  // 스토어로 가는 알약(보라 카드 위의 주 동작: 흰 바탕 + 진한 보라 글자)
+  const store = "inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full bg-white px-6 text-[15px] font-bold text-violet-ink transition-transform active:scale-[0.97]";
+
   return (
-    <main className="screen">
-      <div className="flex min-h-12 items-center px-5">
+    <main className="screen lg:!max-w-[960px]">
+      <div className="flex min-h-12 items-center px-5 lg:px-10 lg:pt-4">
         <Wordmark size={24} locale={locale} />
       </div>
 
-      <section className="flex flex-1 flex-col items-center justify-center gap-6 px-6 py-6 text-center">
-        <Mascot pose={8} size={112} />
-        <h1 className="hand text-[27px] leading-[1.3]">{t("webGate.title")}</h1>
+      {/* 폰: 보라 카드 하나(제목 + 스토어 단추). PC: 왼쪽 보라 카드(제목 + 스토어 링크), 오른쪽 흰 카드(폰 카메라로 찍는 QR) */}
+      <section className="flex flex-1 flex-col justify-center px-4 py-6 lg:px-10 lg:py-10">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:gap-6">
+          <VioletCard mascot={<Mascot pose={8} size={104} />} mascotClassName="right-3 top-4" className="flex min-h-[200px] flex-col justify-end lg:min-h-[340px] lg:flex-1 lg:!px-8 lg:!pb-8">
+            <h1 className="max-w-[230px] text-balance text-[26px] font-extrabold leading-[1.25] tracking-[-0.045em] text-white lg:max-w-[300px] lg:text-[32px]">{t("webGate.title")}</h1>
 
-        {kind === "ios" ? (
-          <a href={getUrl} className="btn-primary mt-2 w-full max-w-[320px] !min-h-[58px] !text-[22px]">
-            {t("webGate.appStore")}
-          </a>
-        ) : null}
+            <div className="mt-5 flex flex-wrap gap-2">
+              {kind === "ios" ? (
+                <a href={getUrl} className={store}>
+                  {t("webGate.appStore")}
+                </a>
+              ) : null}
 
-        {kind === "android" ? (
-          <a href={getUrl} className="btn-primary mt-2 w-full max-w-[320px] !min-h-[58px] !text-[22px]">
-            {t("webGate.googlePlay")}
-          </a>
-        ) : null}
-
-        {qr ? (
-          <>
-            {/* QR은 밝은 바탕에 어두운 점이어야 잘 읽혀서 종이 카드 안에 흰 바탕으로 둔다 */}
-            <div className="relative mt-2 rounded-[16.2px] border border-edge bg-white p-3.5">
-              <TornTape color="mango" w={76} h={22} rotate={-4} className="-top-[9.9px] left-1/2 -ml-[34.2px]" />
-              <svg role="img" aria-label={t("privacy.shareAppQr")} viewBox={`${-pad} ${-pad} ${qr.size + pad * 2} ${qr.size + pad * 2}`} width="208" height="208" shapeRendering="crispEdges" className="block">
-                <rect x={-pad} y={-pad} width={qr.size + pad * 2} height={qr.size + pad * 2} fill="#fff" />
-                <path d={qr.d} fill="#1F2340" />
-              </svg>
-              <Heart size={24} rotate={14} className="-right-3 -bottom-3" />
-              <Star size={20} rotate={-12} className="-left-3 -bottom-2.5" />
-            </div>
-            <p className="text-[13.5px] leading-[1.5] text-muted">{t("webGate.scan")}</p>
-            <div className="flex w-full max-w-[320px] flex-col gap-2.5">
-              <a href={appStore} className="btn-outline w-full">
-                {t("webGate.appStore")}
-              </a>
-              {playPublic() ? (
-                <a href={playUrl("web_gate")} className="btn-outline w-full">
+              {kind === "android" ? (
+                <a href={getUrl} className={store}>
                   {t("webGate.googlePlay")}
                 </a>
               ) : null}
+
+              {qr ? (
+                <>
+                  <a href={appStore} className={store}>
+                    {t("webGate.appStore")}
+                  </a>
+                  {playPublic() ? (
+                    <a href={playUrl("web_gate")} className={store}>
+                      {t("webGate.googlePlay")}
+                    </a>
+                  ) : null}
+                </>
+              ) : null}
             </div>
-          </>
-        ) : null}
+          </VioletCard>
+
+          {qr ? (
+            <div className="card flex flex-col items-center justify-center gap-5 px-8 py-8 lg:flex-1">
+              {/* QR은 밝은 바탕에 어두운 점이어야 잘 읽혀서 연보라 판 안에 흰 바탕으로 둔다 */}
+              <div className="rounded-[20px] bg-violet-wash p-3.5">
+                <svg role="img" aria-label={t("privacy.shareAppQr")} viewBox={`${-pad} ${-pad} ${qr.size + pad * 2} ${qr.size + pad * 2}`} width="208" height="208" shapeRendering="crispEdges" className="block rounded-xl">
+                  <rect x={-pad} y={-pad} width={qr.size + pad * 2} height={qr.size + pad * 2} fill="#fff" />
+                  <path d={qr.d} fill="#25233A" />
+                </svg>
+              </div>
+              <p className="text-balance text-center text-[14.5px] font-semibold leading-[1.5] text-muted">{t("webGate.scan")}</p>
+            </div>
+          ) : null}
+        </div>
       </section>
 
       {/* 화면 끝: 아래 막대 가림 띠 위로 여유(.page-end) */}
-      <footer className="page-end flex flex-wrap items-center justify-center gap-x-2 px-6 pt-2 text-[12px] text-muted">
+      <footer className="page-end flex flex-wrap items-center justify-center gap-x-2 px-6 pt-2 text-[13px] font-semibold text-muted">
         <form action={signOut}>
           <button className="flex min-h-[44px] items-center px-3 underline underline-offset-4">{t("privacy.signOut")}</button>
         </form>

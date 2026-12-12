@@ -1,13 +1,11 @@
 "use server";
 
-import { applyAnswer, isSection, QUESTIONS, sanitizeAvatar, ymdKey, type AvatarConfig, type DailyQuestion, type Section } from "@readme/core";
+import { isSection, sanitizeAvatar, ymdKey, type AvatarConfig, type Section } from "@readme/core";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { readPerson, requireSession, sealNote, todayFor, writeContactSection, type Session } from "@/lib/data";
-import type { Q } from "@/lib/db";
+import { requireSession, sealNote, todayFor, writeContactSection } from "@/lib/data";
 import { LIMITS } from "@/lib/data-core";
 import { isFolderColor, isFolderIcon } from "@/lib/folders";
-import { addQuestionLog } from "@/lib/question-log";
 import { track } from "@/lib/track";
 import { isUuid } from "@/lib/uuid";
 import type { SaveState } from "./card";
@@ -117,90 +115,6 @@ export async function removeContacts(contactIds: string[]): Promise<{ ok: boolea
   } catch {
     return { ok: false, removed: 0 };
   }
-}
-
-/** 오늘의 질문 카드를 한 번 처리했다고 센다(답하기·건너뛰기·물어보기·그만 묻기). 하루 두 번 처리하면 그날은 카드가 더 뜨지 않는다. 날이 바뀌면 1부터 */
-async function spendQuestion(q: Q, s: Session): Promise<void> {
-  await q(
-    "update profiles set question_count = case when question_day = $2 then least(question_count + 1, 9) else 1 end, question_day = $2 where id = $1",
-    [s.user.id, ymdKey(todayFor(s.profile))],
-  );
-}
-
-/**
- * 오늘의 질문 답: 내가 등록한 그 사람의 기록 한 칸에 넣는다(내 사람만, 이미 적힌 칸은 그 위에 더하거나 바꾼다).
- * 끝나면 홈으로 돌아간다(오늘 두 번을 다 쓰지 않았으면 다음 질문이 뜬다)
- */
-export async function answerAbout(form: FormData): Promise<void> {
-  const contactId = String(form.get("contactId") ?? "");
-  const id = String(form.get("id")) as DailyQuestion["id"];
-  const value = String(form.get("value") ?? "").trim();
-  if (!isUuid(contactId) || !QUESTIONS.some((x) => x.id === id) || !value) return;
-  const s = await requireSession();
-  // 이 사람 한 명의 기록만 읽는다(전체를 풀지 않는다)
-  const person = await readPerson(s, contactId);
-  if (!person) redirect("/home");
-  await s.tx(async (q) => {
-    for (const [section, data] of Object.entries(applyAnswer(person.card, id, value, s.profile.locale))) {
-      if (isSection(section)) await writeContactSection(q, s.user.id, contactId, section, data);
-    }
-    await spendQuestion(q, s);
-  });
-  track("daily_answer", { userId: s.user.id, source: id.toLowerCase().replace(/[^a-z_]/g, "_").slice(0, 20) });
-  // 오늘 한 질문 목록(홈의 '다 했어요' 체크 목록)에 적는다: 보기에서 골랐으면 그 보기의 이름으로
-  const picked = QUESTIONS.find((x) => x.id === id)?.options.find((o) => o.value === value);
-  await addQuestionLog(ymdKey(todayFor(s.profile)), { c: contactId, q: id, o: "a", v: picked ? picked.label[s.profile.locale] : value });
-  revalidatePeople(contactId);
-  redirect("/home?answered=1");
-}
-
-/** 오늘의 질문 건너뛰기: 모르는 건 넘어간다(오늘 한 번 쓴 것으로 센다) */
-export async function skipAbout(form?: FormData): Promise<void> {
-  const s = await requireSession();
-  await s.tx((q) => spendQuestion(q, s));
-  track("daily_skip", { userId: s.user.id });
-  const contactId = String(form?.get("contactId") ?? "");
-  const id = String(form?.get("id") ?? "");
-  if (isUuid(contactId) && QUESTIONS.some((x) => x.id === id)) await addQuestionLog(ymdKey(todayFor(s.profile)), { c: contactId, q: id, o: "k" });
-  revalidatePath("/home");
-  redirect("/home");
-}
-
-/** 오늘의 질문 대신 그 사람에게 직접 물어보기: 그 사람을 고른 채, 그 질문 하나만 묻는 물어보기 화면으로(?q=질문 id) */
-export async function askAbout(form: FormData): Promise<void> {
-  const contactId = String(form.get("contactId") ?? "");
-  const id = String(form.get("id")) as DailyQuestion["id"];
-  const { s } = await ownContact(contactId);
-  const known = QUESTIONS.some((x) => x.id === id);
-  await s.tx((q) => spendQuestion(q, s));
-  track("daily_ask", { userId: s.user.id, source: id.toLowerCase().replace(/[^a-z_]/g, "_").slice(0, 20) });
-  if (QUESTIONS.some((x) => x.id === id)) await addQuestionLog(ymdKey(todayFor(s.profile)), { c: contactId, q: id, o: "w" });
-  revalidatePath("/home");
-  redirect(`/request?to=${contactId}${known ? `&q=${id}` : ""}`);
-}
-
-/** 이 사람에 대해 다시 묻지 않기: 오늘의 질문에서 뺀다(사람 화면에서 다시 켤 수 있다) */
-export async function muteAbout(form: FormData): Promise<void> {
-  const contactId = String(form.get("contactId") ?? "");
-  const { s } = await ownContact(contactId);
-  await s.tx(async (q) => {
-    await q("update contacts set ask_off = true where id = $1::uuid", [contactId]);
-    await spendQuestion(q, s);
-  });
-  track("daily_mute", { userId: s.user.id });
-  const id = String(form.get("id") ?? "");
-  if (QUESTIONS.some((x) => x.id === id)) await addQuestionLog(ymdKey(todayFor(s.profile)), { c: contactId, q: id, o: "m" });
-  revalidatePeople(contactId);
-  redirect("/home?muted=1");
-}
-
-/** 사람 화면에서 오늘의 질문을 다시 켜고 끄기 */
-export async function setAskOff(contactId: string, off: boolean): Promise<{ ok: boolean }> {
-  const s = await requireSession();
-  if (!isUuid(contactId)) return { ok: false };
-  const row = await s.tx((q) => q.one<{ id: string }>("update contacts set ask_off = $2 where id = $1::uuid returning id", [contactId, off === true]));
-  revalidatePeople(contactId);
-  return { ok: !!row };
 }
 
 /** 사람 상세 화면을 열었다고 센다(하루에 한 번만): 자주 보는 사람에게만 질문하려고. 화면이 열린 뒤 브라우저가 부른다(미리 불러오기에는 세지 않는다) */

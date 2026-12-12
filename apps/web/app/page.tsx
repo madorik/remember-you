@@ -44,7 +44,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
   const faq = START_FAQ;
 
   return (
-    <main className="screen">
+    <main className="screen lg:!max-w-[1080px]">
       <JsonLd
         data={[
           // 눈에 보이는 질문과 같은 글(웹일 때만: 앱 안에서는 그리지 않으니 구조화 데이터도 내지 않는다)
@@ -68,32 +68,34 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
         ]}
       />
       {/* 큰 로고의 U 위 점이 글줄 위로 5px쯤 나온다. 상태바·화면 위 끝에 붙어 잘리지 않게 위를 비워 둔다 */}
-      <div className="flex items-center justify-between pl-5 pr-2 pt-4">
+      <div className="flex items-center justify-between pl-5 pr-2 pt-4 lg:px-10 lg:pt-6">
         <Wordmark size={24} locale={locale} />
       </div>
 
-      {/* 컨닝페이퍼와 흘끔 보는 눈(로그인 화면과 같은 그림). 키 작은 휴대폰에서는 조금 줄인다 */}
-      <div className="flex flex-1 items-center px-6 py-4 [@media(max-height:860px)]:py-2 [@media(max-height:860px)]:[zoom:0.9] [@media(max-height:720px)]:[zoom:0.78]">
-        <LoginHero t={t} />
-      </div>
+      {/* 폰: 그림 → 제목·소개 → 단추를 세로로. 넓은 화면(PC): 왼쪽에 제목·소개·단추, 오른쪽에 그림(같은 순서를 두고 자리만 옮긴다) */}
+      <div className="flex flex-1 flex-col lg:grid lg:flex-none lg:grid-cols-2 lg:items-center lg:gap-x-20 lg:px-10 lg:pb-10 lg:pt-6">
+        <div className="flex flex-1 items-center px-6 pb-6 pt-3 [@media(max-height:760px)]:pb-3 [@media(max-height:760px)]:pt-1 max-lg:[@media(max-height:760px)]:[zoom:0.9] max-lg:[@media(max-height:680px)]:[zoom:0.78] lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:flex-none lg:justify-center lg:px-0 lg:py-0 lg:[zoom:1.3]">
+          <LoginHero t={t} />
+        </div>
 
-      <section className="relative flex flex-col gap-3 px-6">
-        <HeroHeadline text={t("start.headline")} />
-        <p className="hero-rise whitespace-pre-line text-[13.5px] leading-[1.6]" style={{ animationDelay: "0.3s" }}>
-          {t("start.body")}
-        </p>
-      </section>
+        <section className="relative flex flex-col gap-3 px-6 lg:col-start-1 lg:row-start-1 lg:self-end lg:px-0 lg:pb-4">
+          <HeroHeadline text={t("start.headline")} className="lg:text-[56px]" />
+          <p className="hero-rise whitespace-pre-line text-[16px] font-medium leading-[1.55] text-muted lg:text-[19px]" style={{ animationDelay: "0.3s" }}>
+            {t("start.body")}
+          </p>
+        </section>
 
-      <div className="px-6 pt-7">
-        <AuthButtons locale={locale} next={next} google={PROVIDERS.google} apple={PROVIDERS.apple} demo={demoEnabled()} />
-        <StartLegal />
+        <div className="px-6 pt-6 lg:col-start-1 lg:row-start-2 lg:self-start lg:px-0 lg:pt-4">
+          <AuthButtons locale={locale} next={next} google={PROVIDERS.google} apple={PROVIDERS.apple} demo={demoEnabled()} />
+          <StartLegal className="justify-start" />
+        </div>
       </div>
 
       {web ? (
-        <>
+        <div className="lg:mx-auto lg:w-full lg:max-w-[760px] lg:px-6">
           <FaqList id="start-faq" title="자주 묻는 질문" items={faq} lang={locale} />
-          <nav aria-label="선물 가이드" className="flex flex-col gap-3 px-4 pt-[34.2px]">
-            <h2 className="ml-1 text-[20.3px]">선물 가이드</h2>
+          <nav aria-label="선물 가이드" className="flex flex-col gap-3 px-4 pt-10">
+            <h2 className="ml-1 text-[17px] leading-none">선물 가이드</h2>
             <div className="flex flex-wrap gap-2">
               {GUIDES.map((g) => (
                 <Link key={g.slug} href={`/gifts/${g.slug}`} className="chip">
@@ -106,7 +108,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
             </div>
           </nav>
           <div className="page-end" />
-        </>
+        </div>
       ) : null}
     </main>
   );

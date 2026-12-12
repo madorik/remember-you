@@ -202,7 +202,7 @@ export function useDragToFolder({
     <div
       ref={ghost}
       aria-hidden="true"
-      className="pointer-events-none fixed left-0 top-0 z-50 max-w-[60vw] truncate rounded-xl bg-white px-3.5 py-2.5 text-[15.3px] shadow-[0_0_0_2px_var(--color-sky),0_10px_28px_rgba(31,35,64,0.2)]"
+      className="pointer-events-none fixed left-0 top-0 z-50 max-w-[60vw] truncate rounded-2xl bg-white px-3.5 py-2.5 text-[15px] font-bold shadow-[0_0_0_2px_var(--color-violet),0_10px_28px_rgba(76,62,180,0.22)]"
       style={{ transform: `translate(${dragging.x - 28}px, ${dragging.y - 34}px)` }}
     >
       {dragging.name}

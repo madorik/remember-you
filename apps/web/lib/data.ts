@@ -27,7 +27,6 @@ import { getAuth } from "./auth";
 import { aad, open, seal, sealSection } from "./crypto";
 import { isLockedPayload } from "./data-core";
 import { packNote, unpackNote, type NoteContent } from "./note-core";
-import { isUuid } from "./uuid";
 import { asUser, type Q, type Row } from "./db";
 import type { T } from "./i18n";
 import { isFolderColor, isFolderIcon, type FolderColor, type FolderIcon, type FolderView } from "./folders";
@@ -40,14 +39,8 @@ export interface Profile {
   timeZone: string;
   avatar: AvatarConfig;
   reminderOffsets: ReminderOffset[];
-  appLock: boolean;
-  /** 설정 > 알림 받기 */
+  /** 설정 > 알림 받기: 생일·기념일과 명절·챙기는 날(설날·추석·크리스마스 …) 알림 전부를 이 하나가 켜고 끈다 */
   pushEnabled: boolean;
-  /** 설정 > 명절·챙기는 날 알림(설날·추석·크리스마스 …) */
-  holidayReminders: boolean;
-  /** 오늘의 질문 카드를 처리한 날(그 사람 시간대 YYYY-MM-DD)과 그날 처리한 횟수 */
-  questionDay: string | null;
-  questionCount: number;
   isDemo: boolean;
   onboardedAt: string | null;
 }
@@ -65,11 +58,7 @@ function toProfile(row: Row): Profile {
     timeZone: String(row.time_zone ?? "Asia/Seoul"),
     avatar: sanitizeAvatar(row.avatar),
     reminderOffsets: Array.isArray(row.reminder_offsets) ? sanitizeOffsets(row.reminder_offsets) : DEFAULT_OFFSETS,
-    appLock: row.app_lock === true,
     pushEnabled: row.push_enabled !== false,
-    holidayReminders: row.holiday_reminders !== false,
-    questionDay: typeof row.question_day === "string" ? row.question_day : null,
-    questionCount: typeof row.question_count === "number" ? row.question_count : 0,
     isDemo: row.is_demo === true,
     onboardedAt: iso(row.onboarded_at),
   };
@@ -233,14 +222,10 @@ export interface Person {
   folderIds: string[];
   /** 즐겨찾기(사람들 맨 위에 고정) */
   favorite: boolean;
-  /** '이 사람에 대해 다시 묻지 않기'(오늘의 질문에서 뺀다) */
-  askOff: boolean;
   /** 사람 상세 화면을 연 날 수 */
   viewDays: number;
   /** 사람 상세 화면을 마지막으로 연 날('YYYY-MM-DD', 연 적 없으면 null). 홈 연말 카드가 '최근 본 사람'을 고르는 데 쓴다 */
   viewedOn: string | null;
-  /** 주소록에 더한 때(ISO). 방금 더한 사람을 오늘의 질문에 올리는 데 쓴다 */
-  createdAt: string;
 }
 
 /** 사람 한 줄(주소록 + 이어진 사람 프로필 + 내 기록 + 가장 최근 물어보기 + 든 폴더) */
@@ -249,10 +234,8 @@ type PersonRow = {
   person_id: string | null;
   nickname: string;
   favorite: boolean;
-  ask_off: boolean;
   view_days: number;
   viewed_on: string | null;
-  created_at: Date;
   avatar: unknown;
   p_id: string | null;
   p_display_name: string | null;
@@ -277,7 +260,7 @@ async function loadPeople(q: Q, me: string, opts: { contactId?: string; cards?: 
   // 한 클라이언트(트랜잭션)에서 Promise.all로 여러 쿼리를 보내도 pg가 줄 세워 하나씩 보내므로, 왕복 한 번짜리 쿼리 하나로 모은다.
   // 물어보기는 사람마다 가장 최근 한 줄, 폴더는 들어간 순서대로. RLS는 조인한 표마다 그대로 적용된다
   const rows = await q<PersonRow>(
-    `select c.id, c.person_id, c.nickname, c.favorite, c.ask_off, c.view_days, to_char(c.viewed_on, 'YYYY-MM-DD') as viewed_on, c.created_at, c.avatar,
+    `select c.id, c.person_id, c.nickname, c.favorite, c.view_days, to_char(c.viewed_on, 'YYYY-MM-DD') as viewed_on, c.avatar,
             p.id as p_id, p.display_name as p_display_name, p.avatar as p_avatar,
             ${withCards ? "cc.sections" : "null::jsonb"} as cc_sections, cc.answered as cc_answered, cc.updated_at as cc_updated_at,
             a.id as a_id, a.sections as a_sections, a.created_at as a_created_at, a.expires_at as a_expires_at, a.used_at as a_used_at, a.canceled_at as a_canceled_at,
@@ -320,10 +303,8 @@ async function loadPeople(q: Q, me: string, opts: { contactId?: string; cards?: 
         : null,
       folderIds: c.folder_ids ?? [],
       favorite: c.favorite === true,
-      askOff: c.ask_off === true,
       viewDays: Number(c.view_days) || 0,
       viewedOn: c.viewed_on ? String(c.viewed_on) : null,
-      createdAt: iso(c.created_at) ?? new Date(0).toISOString(),
     };
   });
 }
@@ -333,15 +314,9 @@ export const listPeople = cache((s: Session) => s.tx((q) => loadPeople(q, s.user
 
 /**
  * 사람 목록인데 기록(card)을 안 푼 것(card는 늘 {}): 이름으로 사람을 찾거나 누구인지만 알면 되는 곳(말로 적기 대상 찾기 등)에서, 모든 사람의 기록을 복호화하는 비용을 아낀다.
- * 기록이 필요하면 readPerson·readContactCard로 필요한 사람만 읽는다
+ * 기록이 필요하면 readContactCard로 필요한 사람만 읽는다
  */
 export const listPeopleLite = cache((s: Session) => s.tx((q) => loadPeople(q, s.user.id, { cards: false })));
-
-/** 사람 한 명(기록까지). 내 사람이 아니면 null. contactId는 uuid 모양이어야 한다 */
-export async function readPerson(s: Session, contactId: string): Promise<Person | null> {
-  if (!isUuid(contactId)) return null;
-  return (await s.tx((q) => loadPeople(q, s.user.id, { contactId })))[0] ?? null;
-}
 
 /** 내 사람 한 명의 기록만(풀어서). lock이면 다른 쓰기가 끝날 때까지 기다리고 그 사이 못 고치게 잠근다(읽고 합쳐 쓰는 저장 때). 없으면 빈 기록 */
 export async function readContactCard(q: Q, me: string, contactId: string, lock = false): Promise<PartialCard> {

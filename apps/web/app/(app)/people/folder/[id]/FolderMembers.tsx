@@ -5,7 +5,7 @@ import Link from "@/components/AppLink";
 import { useOptimistic, useRef, useState, useTransition } from "react";
 import { addToFolder, removeFromFolder } from "@/app/actions/people";
 import { Icon } from "@/components/marks";
-import { RowBody, type PersonRow } from "@/components/PersonRow";
+import { ROW_LINE, RowBody, type PersonRow } from "@/components/PersonRow";
 import { ROW_MENU_CLASS, usePersonRowMenu } from "@/components/PersonRowMenu";
 import { useUndoToast } from "@/components/UndoToast";
 
@@ -81,34 +81,34 @@ export function FolderMembers({
     <>
       <ul className="flex flex-col">
         {shown.map((r) => (
-          <li key={r.contactId} {...rowMenu.rowProps({ contactId: r.contactId, name: r.name })} className={`${ROW_MENU_CLASS} flex items-center border-t border-dashed border-ink/30 first-of-type:border-t-0`}>
-            <Link href={`/people/${r.contactId}?back=${encodeURIComponent(here)}`} className="flex min-h-[50.4px] min-w-0 flex-1 items-center gap-2.5">
+          <li key={r.contactId} {...rowMenu.rowProps({ contactId: r.contactId, name: r.name })} className={`${ROW_MENU_CLASS} ${ROW_LINE} flex items-center`}>
+            <Link href={`/people/${r.contactId}?back=${encodeURIComponent(here)}`} className="flex min-h-14 min-w-0 flex-1 items-center gap-[11px]">
               <RowBody row={r} />
             </Link>
             <button
               type="button"
               aria-label={labels.remove.replace("{name}", r.name)}
               onClick={() => remove(r)}
-              // 보이는 동그라미는 19.8px 그대로, 누르는 자리는 44×44(카드 안쪽 여백만큼 오른쪽으로 내밀어 동그라미 자리는 같고, 날짜와는 12px 떨어진다)
-              className="-mr-[12.6px] flex h-[44px] w-[44px] shrink-0 items-center justify-center text-ink active:bg-fill"
+              // 보이는 동그라미는 22px, 누르는 자리는 44×44(노트 안쪽 오른쪽 여백만큼 내밀어 동그라미는 줄 오른쪽 끝에 맞고, 날짜 알약과는 11px 떨어진다)
+              className="-mr-3 flex h-[44px] w-[44px] shrink-0 items-center justify-center text-subtle active:opacity-60"
             >
-              <span className="flex h-[19.8px] w-[19.8px] items-center justify-center rounded-full border border-edge">
+              <span className="flex h-[22px] w-[22px] items-center justify-center rounded-full bg-violet-pale">
                 <Icon name="close" size={11} strokeWidth={2.4} />
               </span>
             </button>
           </li>
         ))}
-        <li className="border-t border-dashed border-ink/30 first-of-type:border-t-0">
-          <Link href={`${here}${here.includes("?") ? "&" : "?"}add=1`} scroll={false} className="flex min-h-[48.6px] items-center gap-2.5 text-muted">
-            <span className="flex h-10 w-10 relative before:absolute before:-inset-[3.6px] shrink-0 items-center justify-center rounded-full border border-dashed border-ink/30 text-muted">
-              <Icon name="plus" size={18} strokeWidth={1.8} />
+        <li className={ROW_LINE}>
+          <Link href={`${here}${here.includes("?") ? "&" : "?"}add=1`} scroll={false} className="flex min-h-14 items-center gap-[11px] text-[15px] font-bold text-violet-ink">
+            <span aria-hidden="true" className="relative flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-dashed border-[#B9AFEE] text-violet before:absolute before:-inset-1 before:content-['']">
+              <Icon name="plus" size={20} strokeWidth={2} />
             </span>
-            <span className="text-[13.5px] leading-[1.35]">{labels.addPeople}</span>
+            {labels.addPeople}
           </Link>
         </li>
       </ul>
       {failed ? (
-        <p role="alert" className="pb-3 text-[14.4px] text-red">
+        <p role="alert" className="pb-3 pt-2 text-[14px] font-semibold text-red">
           {labels.error}
         </p>
       ) : null}

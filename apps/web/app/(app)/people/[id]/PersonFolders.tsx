@@ -83,7 +83,7 @@ export function PersonFoldersSheet({
       footer={
         <>
           {failed ? (
-            <p role="alert" className="pb-1 text-[14.4px] text-red">
+            <p role="alert" className="pb-1 text-[13.5px] font-semibold text-red">
               {labels.error}
             </p>
           ) : null}
@@ -98,10 +98,10 @@ export function PersonFoldersSheet({
           const on = picked.includes(f.id);
           return (
             <li key={f.id} className="border-t border-rule first:border-t-0">
-              <button type="button" aria-pressed={on} onClick={() => toggle(f.id)} className="flex min-h-[55.8px] w-full items-center gap-3.5 text-left">
+              <button type="button" aria-pressed={on} onClick={() => toggle(f.id)} className="flex min-h-14 w-full items-center gap-3.5 text-left">
                 <FolderArt icon={f.icon} color={f.color} size={44} />
-                <span className="hand min-w-0 flex-1 truncate text-[17.8px]">{f.name}</span>
-                <span className="text-[11.7px] text-muted">{labels.count.replace("{n}", String(f.memberIds.length))}</span>
+                <span className="min-w-0 flex-1 truncate text-[16px] font-bold">{f.name}</span>
+                <span className="text-[12.5px] font-semibold text-subtle">{labels.count.replace("{n}", String(f.memberIds.length))}</span>
                 <DrawnCheck on={on} />
               </button>
             </li>
@@ -125,16 +125,16 @@ export function PersonFoldersSheet({
                 aria-label={labels.namePlaceholder}
                 className="field min-w-0 flex-1"
               />
-              <button disabled={busy || !newName.trim()} className="btn-primary !min-h-12 shrink-0 px-5">
+              <button disabled={busy || !newName.trim()} className="btn-primary btn-sm !min-h-12 shrink-0">
                 {labels.create}
               </button>
             </form>
           ) : (
-            <button type="button" onClick={() => setMaking(true)} className="flex min-h-[55.8px] w-full items-center gap-3.5 text-left text-accent">
-              <span className="flex h-[27.9px] w-10 items-center justify-center rounded-[8.1px] shadow-[inset_0_0_0_2px_var(--color-mango-edge)]">
+            <button type="button" onClick={() => setMaking(true)} className="flex min-h-14 w-full items-center gap-3.5 text-left text-violet-ink">
+              <span className="flex h-7 w-10 items-center justify-center rounded-lg border-[1.5px] border-dashed border-dash">
                 <Icon name="plus" size={18} strokeWidth={2.4} />
               </span>
-              <span className="text-[17.1px]">{labels.newFolder}</span>
+              <span className="text-[16px] font-bold">{labels.newFolder}</span>
             </button>
           )}
         </li>

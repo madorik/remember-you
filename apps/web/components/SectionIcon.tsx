@@ -1,20 +1,20 @@
 import type { Section } from "@readme/core";
 import { u } from "@/lib/ui-scale";
 
-// 항목 아이콘(플래너 시안): 남색 가는 선 그림을 연한 색 타일(남색 1.5px 선, 모서리 둥근 네모) 위에
-const INK = "#1F2340";
+// 항목 아이콘: 진한 먹색(#25233A) 가는 선 그림을 연한 색 타일(모서리 둥근 네모, 선 없음) 위에
+const INK = "#25233A";
 
 /** 항목마다 연한 색 타일(받은 항목 목록의 칸 바탕도 같은 색) */
 export const SECTION_TILE: Record<Section, string> = {
-  dates: "#FFF4D6",
-  safety: "#FDE3E5",
-  taste: "#FFF4D6",
-  gifts: "#FBE1E8",
-  sizes: "#E4ECFA",
-  favorites: "#F1ECFD",
-  culture: "#E3F4EC",
-  life: "#FFF4D6",
-  pets: "#E3F4EC",
+  dates: "#FFF3CF",
+  safety: "#FFE6EE",
+  taste: "#FFF3CF",
+  gifts: "#FFE6EE",
+  sizes: "#E3EEFF",
+  favorites: "#EEEBFF",
+  culture: "#E3F6EA",
+  life: "#FFF3CF",
+  pets: "#E3F6EA",
 };
 
 /** 케이크 한 조각(사람 화면 시안의 생일 그림): 프로필 카드 생일 줄과 '생일과 기념일' 항목 타일이 같이 쓴다 */
@@ -131,7 +131,7 @@ export function SectionIcon({ section, size: sizeIn = 44, round = false, bare = 
   return (
     <span
       aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center border border-edge ${round ? "rounded-full" : ""}`}
+      className={`flex shrink-0 items-center justify-center ${round ? "rounded-full" : ""}`}
       style={{ width: size, height: size, background: SECTION_TILE[section], borderRadius: round ? undefined : Math.round(size * 0.28) }}
     >
       {art}

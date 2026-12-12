@@ -1,11 +1,10 @@
 import type { HolidayId } from "@readme/core";
-import { Polaroid } from "@/components/diary";
 import { u } from "@/lib/ui-scale";
 
-// 홈 '다가오는 날' 왼쪽 그림(명절·챙기는 날): 폴라로이드 사진 칸에 손으로 그린 듯한 그림 하나.
-// 남색 선 + 망고·분홍·하늘·민트 채움으로, 다이어리의 별·하트와 같은 결. 모두 장식이라 aria-hidden(이름은 옆 글자가 읽어 준다).
+// 명절·챙기는 날의 그림(홈 보라 카드 윗줄·달력 목록): 손으로 그린 듯한 그림 하나.
+// 짙은 선 + 노랑·분홍·하늘·민트 채움. 모두 장식이라 aria-hidden(이름은 옆 글자가 읽어 준다).
 
-const INK = "#1F2340";
+const INK = "#25233A";
 const MANGO = "#FFC23D";
 const MANGO_DEEP = "#E09A12";
 const PINK = "#F59BAE";
@@ -225,16 +224,5 @@ export function HolidayArt({ id, size: sizeIn = 70 }: { id: HolidayId; size?: nu
     <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden="true" className="block" fill="none" stroke={INK} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <Art />
     </svg>
-  );
-}
-
-/** 다가오는 날 카드의 주인공(명절): 폴라로이드에 그날의 그림. 사람 얼굴 대신이라 누르는 곳은 아니다 */
-export function HolidayPortrait({ id }: { id: HolidayId }) {
-  return (
-    <span aria-hidden="true" className="block shrink-0 py-2 pl-1 pr-2">
-      <Polaroid rotate={-4}>
-        <HolidayArt id={id} />
-      </Polaroid>
-    </span>
   );
 }

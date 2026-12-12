@@ -100,8 +100,8 @@ export function SectionForm<S extends Section>({
   };
 
   const editors = (
-    <div className={inline ? "pt-1" : `card relative mx-4 mt-5 px-3.5 pb-3.5 ${section === "safety" || section === "dates" ? "pt-0.5" : "pt-3"}`}>
-      {section === "safety" ? <SafetyEditor value={value as CardData["safety"]} onChange={change} locale={locale} /> : null}
+    <div className={inline ? "pt-1" : `card relative mx-4 mt-5 px-4 pb-4 ${section === "safety" || section === "dates" ? "pt-1" : "pt-4"}`}>
+      {section === "safety" ? <SafetyEditor value={value as CardData["safety"]} onChange={change} locale={locale} flush={!inline} /> : null}
       {section === "taste" ? <TasteEditor value={value as CardData["taste"]} onChange={change} locale={locale} /> : null}
       {section === "sizes" ? <SizesEditor value={value as CardData["sizes"]} onChange={change} locale={locale} /> : null}
       {section === "gifts" ? <GiftsEditor value={value as CardData["gifts"]} onChange={change} locale={locale} forOther={!!contactId} /> : null}
@@ -119,11 +119,11 @@ export function SectionForm<S extends Section>({
         {editors}
         {/* 저장 상태는 저장 중·저장됨·실패일 때만. 쓰는 법 설명은 두지 않는다 */}
         <div className={`sticky z-10 min-h-11 items-center justify-center bg-paper pb-3 pt-3 ${status === "idle" ? "hidden" : "flex"}`} style={{ bottom: stickTo }}>
-          <p role="status" aria-live="polite" className={`flex items-center gap-1 text-[10.8px] ${status === "error" ? "text-red" : "text-muted"}`}>
+          <p role="status" aria-live="polite" className={`flex items-center gap-1 text-[12.5px] font-semibold ${status === "error" ? "text-red" : "text-muted"}`}>
             {status === "saving" ? t("me.saving") : null}
             {status === "saved" ? (
               <>
-                <Icon name="check" size={14} strokeWidth={2.4} className="text-[#5DBB9A]" />
+                <Icon name="check" size={14} strokeWidth={2.4} className="text-ok" />
                 {t("me.saved")}
               </>
             ) : null}
@@ -136,7 +136,7 @@ export function SectionForm<S extends Section>({
                 unsaved.current = true;
                 flush.current();
               }}
-              className="ml-3 flex min-h-11 items-center px-2 text-[12.6px] text-accent"
+              className="ml-3 flex min-h-11 items-center px-2 text-[13px] font-bold text-violet-ink"
             >
               {t("me.retry")}
             </button>
@@ -162,13 +162,13 @@ export function SectionForm<S extends Section>({
       {header ? (
         <div className="page-end flex min-h-11 flex-col items-center justify-center gap-1 pt-3">
           {state.saved && !dirty ? (
-            <p role="status" className="flex items-center gap-1 text-[10.8px] text-muted">
-              <Icon name="check" size={14} strokeWidth={2.4} className="text-[#5DBB9A]" />
+            <p role="status" className="flex items-center gap-1 text-[12.5px] font-semibold text-muted">
+              <Icon name="check" size={14} strokeWidth={2.4} className="text-ok" />
               {t("me.saved")}
             </p>
           ) : null}
           {state.error ? (
-            <p role="alert" className="text-[11.7px] text-red">
+            <p role="alert" className="text-[12.5px] font-semibold text-red">
               {t("common.error")}
             </p>
           ) : null}
@@ -179,12 +179,12 @@ export function SectionForm<S extends Section>({
           style={inline ? { bottom: stickTo } : undefined}
         >
           {state.saved && !dirty ? (
-            <p role="status" className="text-[13.5px] text-ok">
+            <p role="status" className="text-[13.5px] font-semibold text-ok">
               {t("me.saved")}
             </p>
           ) : null}
           {state.error ? (
-            <p role="alert" className="text-[13.5px] text-red">
+            <p role="alert" className="text-[13.5px] font-semibold text-red">
               {t("common.error")}
             </p>
           ) : null}

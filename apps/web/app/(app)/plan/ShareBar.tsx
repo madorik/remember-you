@@ -10,9 +10,9 @@ export function ShareBar({ plain, named, label, doneLabel, namesLabel }: { plain
   return (
     <div className="bottom-bar mt-auto flex items-center justify-between gap-3 bg-bg/95 px-4 pt-3 backdrop-blur">
       {named && namesLabel ? (
-        <button type="button" aria-pressed={withNames} onClick={() => setWithNames(!withNames)} className="flex min-h-11 shrink-0 items-center gap-2 text-[11.7px]">
-          <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-[4.5px] border border-edge ${withNames ? "bg-sky" : "bg-white"}`}>
-            {withNames ? <Icon name="check" size={12} strokeWidth={2.6} /> : null}
+        <button type="button" aria-pressed={withNames} onClick={() => setWithNames(!withNames)} className="flex min-h-11 shrink-0 items-center gap-2 text-[14px] font-semibold">
+          <span aria-hidden="true" className={`flex h-5 w-5 items-center justify-center rounded-md text-white transition-colors ${withNames ? "bg-violet" : "border-[1.8px] border-edge-strong bg-white"}`}>
+            {withNames ? <Icon name="check" size={13} strokeWidth={3} /> : null}
           </span>
           {namesLabel}
         </button>
@@ -24,8 +24,8 @@ export function ShareBar({ plain, named, label, doneLabel, namesLabel }: { plain
         text={withNames && named ? named : plain}
         label={label}
         doneLabel={doneLabel}
-        icon={<Icon name="share" size={17} strokeWidth={1.7} />}
-        className="inline-flex h-11 items-center gap-1.5 rounded-full border border-edge bg-sky pl-3 pr-4 text-[13.5px]"
+        icon={<Icon name="share" size={17} strokeWidth={1.8} />}
+        className="inline-flex h-10 items-center gap-1.5 rounded-full bg-violet pl-3.5 pr-4 text-[14px] font-bold text-white"
       />
     </div>
   );

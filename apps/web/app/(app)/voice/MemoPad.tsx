@@ -1,6 +1,6 @@
 "use client";
 
-import { IMAGE_MAX_COUNT, weekday, weekdayLong, weekdayNames, type AvatarConfig, type Locale, type YMD } from "@readme/core";
+import { IMAGE_MAX_COUNT, weekday, weekdayLong, weekdayNames, type AvatarBg, type AvatarConfig, type Locale, type YMD } from "@readme/core";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { organizeSaved, saveFirstMemo, saveMemo, type OrganizeSavedResult } from "@/app/actions/capture";
@@ -9,11 +9,12 @@ import { revertNoteEffects } from "@/app/actions/notes";
 import { skipOnboarding } from "@/app/actions/onboarding";
 import AppLink from "@/components/AppLink";
 import { Avatar } from "@/components/Avatar";
-import { BinderPage, RULE, RULE_AT, ruledLines } from "@/components/Binder";
+import { Notebook, RULE, RULE_AT, ruledLines } from "@/components/Binder";
 import { Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
 import { readClipboardText } from "@/components/native";
 import { markSaved } from "@/components/ReviewAsk";
+import { Pill } from "@/components/ui";
 import { prepareImage, type PrepProblem } from "@/lib/image-prep";
 import { appendBlock } from "@/lib/memo-append";
 import { clearDraft, draftKey, readDraft, tabStore, writeDraft } from "@/lib/memo-draft";
@@ -24,7 +25,6 @@ import { decideNameCommit, NAME_BLUR_MS } from "@/lib/name-commit";
 import { groupResults, personHref, type OrganizeState, type PersonResult, type SavedPerson } from "@/lib/save-result";
 import { matchesPerson } from "@/lib/search";
 import { nativeSpeech, startDictation, webCtor, type Dictation, type WebRecognition } from "@/lib/speech";
-import { u } from "@/lib/ui-scale";
 import { ImportMenu, type ImportMenuLabels } from "./ImportMenu";
 import { PastePill, usePasteOffer } from "./PastePill";
 import { SaveCard, type SaveCardLabels } from "./SaveCard";
@@ -120,7 +120,22 @@ const AT_LIST = 5;
 const MAX = 1000;
 /** 앱의 '공유 받기'가 받은 글을 넘겨 두는 곳(sessionStorage) */
 const SHARED_KEY = "rm_shared_memo";
-const INK = "#1F2340";
+const INK = "#25233A";
+
+/** 사람 색 연한 칩(시안 M1의 이름 칩): 얼굴 배경색에 맞춰 분홍·초록·파랑·노랑, 그 밖은 연보라 */
+const CHIP_TINT: Record<AvatarBg, string> = {
+  rose: "#FFE6EE",
+  water: "#E3F6EA",
+  ocean: "#E3EEFF",
+  sky: "#FFF3CF",
+  pale: "#FFF3CF",
+  lilac: "#FFF3CF",
+  peach: "#FFF3CF",
+  violet: "#EEEBFF",
+  gray: "#F3F1FF",
+  white: "#F3F1FF",
+};
+const chipTint = (p: MemoPerson | null) => (p?.avatar ? CHIP_TINT[p.avatar.bg] : "#EEEBFF");
 
 /** 글 두 덩이를 이을 때 사이에 띄어쓰기 하나(앞이 비었거나 이미 공백으로 끝나면 그대로) */
 function join(a: string, b: string): string {
@@ -159,71 +174,69 @@ const ORGANIZE_WAIT_MS = 20_000;
 /** 사진에서 글을 읽는 동안 돌아가는 작은 고리(움직임 줄이기면 멈춘 채) */
 function Spinner() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width={u(17)} height={u(17)} fill="none" strokeWidth="2.6" strokeLinecap="round" className="shrink-0 motion-safe:animate-spin">
-      <circle cx="12" cy="12" r="8.5" stroke={INK} strokeOpacity=".16" />
-      <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke="#E09A12" />
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={17} height={17} fill="none" strokeWidth="2.6" strokeLinecap="round" className="shrink-0 motion-safe:animate-spin">
+      <circle cx="12" cy="12" r="8.5" stroke={INK} strokeOpacity=".14" />
+      <path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5" stroke="#5B4BD6" />
     </svg>
   );
 }
 
+/** 메모 가져오기(받는 트레이) */
 const IMPORT_ICON = (
   <>
-    <rect x="5" y="4.5" width="14" height="16" rx="2.5" />
-    <path d="M9 4.5V3.5h6v1M12 9v6.5M9 13l3 3 3-3" />
+    <path d="M12 3.5v10.5M8 10l4 4 4-4" />
+    <path d="M4.5 14v3.5A2.5 2.5 0 0 0 7 20h10a2.5 2.5 0 0 0 2.5-2.5V14" />
   </>
 );
 
-function Svg({ size, strokeWidth = 1.7, children }: { size: number; strokeWidth?: number; children: React.ReactNode }) {
+function Svg({ size, strokeWidth = 1.7, stroke = INK, children }: { size: number; strokeWidth?: number; stroke?: string; children: React.ReactNode }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 24 24" width={u(size)} height={u(size)} fill="none" stroke={INK} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+    <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
       {children}
     </svg>
   );
 }
 
-/** 오늘 요일을 손으로 동그라미 친 월~일 줄(토 파랑 · 일 빨강) */
+/** 이번 주 월~일 줄(시안 M1): 오늘은 보라 동그라미에 흰 글자, 일요일은 분홍빛 빨강 */
 function WeekStrip({ today, locale }: { today: YMD; locale: Locale }) {
   const names = weekdayNames(locale);
   const now = weekday(today);
   return (
-    <div aria-label={weekdayLong(today, locale)} className="flex gap-px">
-      {[1, 2, 3, 4, 5, 6, 0].map((d) => (
-        <span
-          key={d}
-          className={`relative flex items-center justify-center text-[11.25px] ${d === now ? "text-ink" : d === 6 ? "text-sat" : d === 0 ? "text-red" : "text-muted"}`}
-          style={{ width: u(24), height: u(28) }}
-        >
-          {d === now ? (
-            <svg aria-hidden="true" viewBox="0 0 30 30" width={u(30)} height={u(30)} className="absolute" style={{ left: -u(3), top: -u(1) }}>
-              <path d="M15 3.5c7 0 11.5 4.6 11 11.2-.5 6.4-5.6 11-12 10.6C7.6 24.9 3.4 20.6 4 14.2 4.6 8.4 9.5 4 16.5 4.2" fill="none" stroke="#F2A7B5" strokeWidth="2" strokeLinecap="round" />
-            </svg>
-          ) : null}
-          <span className="relative">{names[d]}</span>
-        </span>
-      ))}
+    <div aria-label={weekdayLong(today, locale)} className="flex items-center text-[13px] font-semibold text-subtle">
+      {[1, 2, 3, 4, 5, 6, 0].map((d) =>
+        d === now ? (
+          <span key={d} className="grid h-[27px] w-[27px] place-items-center rounded-full bg-violet font-extrabold text-white">
+            {names[d]}
+          </span>
+        ) : (
+          <span key={d} className={`w-6 text-center ${d === 0 ? "text-[#E0527E]" : ""}`}>
+            {names[d]}
+          </span>
+        ),
+      )}
     </div>
   );
 }
 
-/** 이름 칩 안의 얼굴 + 손글씨 이름 */
+/** 이름 칩 안의 얼굴 */
 function Face({ p }: { p: MemoPerson }) {
-  return <Avatar config={p.avatar} size={24} label={nameOf(p)} decorative />;
+  return <Avatar config={p.avatar} size={28} label={nameOf(p)} decorative />;
 }
 
 /** 새로 더할 사람의 자리표시 얼굴: 동그라미에 이름 첫 글자(얼굴은 나중에 사람 화면에서) */
-function NewFace({ name, size = 24, dashed = false }: { name: string; size?: number; dashed?: boolean }) {
+function NewFace({ name, size = 28, dashed = false }: { name: string; size?: number; dashed?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`hand flex shrink-0 items-center justify-center rounded-full bg-[#FFF7E6] leading-none text-accent ${dashed ? "border-[1.1px] border-dashed border-ink/40" : "border border-edge"}`}
-      style={{ width: u(size), height: u(size), fontSize: u(size * 0.54) }}
+      className={`flex shrink-0 items-center justify-center rounded-full bg-violet-soft font-bold leading-none text-violet-ink ${dashed ? "border-[1.5px] border-dashed border-[#B9AFEE]" : ""}`}
+      style={{ width: size, height: size, fontSize: size * 0.5 }}
     >
       {name.trim().slice(0, 1)}
     </span>
   );
 }
 
-const PLUS = <path d="M12 6v12M6 12h12" />;
+const PLUS = <path d="M12 5v14M5 12h14" />;
 
 /** 이름을 치면 뜨는 목록(이름 칸 밑·본문 @ 밑이 같이 쓴다): 맞는 내 사람들, 맨 끝에 '새로 추가'(같은 이름이 있어도 새 사람으로 더할 수 있다) */
 function OptionList({
@@ -234,6 +247,7 @@ function OptionList({
   newOption,
   onPick,
   onPress,
+  className = "",
   style,
   innerRef,
 }: {
@@ -245,11 +259,12 @@ function OptionList({
   onPick: (o: Option) => void;
   /** 항목을 누르기 시작했다(손가락·마우스가 내려간 때): 이름 칸이 포커스를 잃어도 치다 만 글을 칩으로 만들지 않게 알린다 */
   onPress?: () => void;
-  style: React.CSSProperties;
+  className?: string;
+  style?: React.CSSProperties;
   innerRef?: React.Ref<HTMLDivElement>;
 }) {
   return (
-    <div ref={innerRef} id={id} role="listbox" aria-label={label} className="relative z-[3] border border-edge bg-white" style={style}>
+    <div ref={innerRef} id={id} role="listbox" aria-label={label} className={`relative z-[3] w-[248px] max-w-full rounded-2xl bg-white p-1.5 shadow-[0_14px_34px_rgba(76,62,180,0.18)] ${className}`} style={style}>
       {options.map((o, i) => (
         <div
           key={o.kind === "person" ? o.p.id : "new"}
@@ -260,12 +275,11 @@ function OptionList({
           onPointerDown={onPress}
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => onPick(o)}
-          className={`flex cursor-pointer items-center gap-[8.1px] ${i === current ? "bg-sky-soft" : ""}`}
-          style={{ height: u(44), padding: `0 ${u(8)}px`, borderRadius: u(10) }}
+          className={`flex h-11 cursor-pointer items-center gap-2 rounded-xl px-2 ${i === current ? "bg-violet-pale" : ""}`}
         >
           {o.kind === "person" ? <Avatar config={o.p.avatar} size={28} label={nameOf(o.p)} decorative /> : <NewFace name={o.name} size={28} dashed />}
-          <span className="hand text-[18px] leading-none">{o.kind === "person" ? nameOf(o.p) : newOption.replace("{name}", o.name)}</span>
-          {o.kind === "person" && (o.p.hint || o.p.tag) ? <span className="truncate text-[10.8px] text-muted">{o.p.hint || o.p.tag}</span> : null}
+          <span className="text-[15px] font-bold leading-none">{o.kind === "person" ? nameOf(o.p) : newOption.replace("{name}", o.name)}</span>
+          {o.kind === "person" && (o.p.hint || o.p.tag) ? <span className="truncate text-[12px] font-medium text-muted">{o.p.hint || o.p.tag}</span> : null}
         </div>
       ))}
     </div>
@@ -336,46 +350,47 @@ function ListenPill({ measure }: { measure: boolean }) {
     };
   }, [measure]);
   return (
-    <div
-      role="status"
-      className="absolute z-[5] flex items-center gap-[9px] rounded-full border border-edge bg-white shadow-[0_7.2px_12.6px_-9px_rgb(31_35_64/0.4)]"
-      style={{ right: u(114), bottom: u(13), height: u(40), padding: `0 ${u(14)}px 0 ${u(12)}px` }}
-    >
-      <span aria-hidden="true" className="flex items-center gap-[2.7px]" style={{ height: u(26) }}>
+    <div role="status" className="absolute bottom-[11px] right-[90px] z-[5] flex h-10 items-center gap-2.5 rounded-full bg-white pl-3 pr-3.5 shadow-[0_8px_20px_rgba(76,62,180,0.18)]">
+      <span aria-hidden="true" className="flex h-[26px] items-center gap-[3px]">
         {BAR_BASE.map((h, i) => (
-          <span key={i} ref={(el) => void (bars.current[i] = el)} className="block origin-center rounded-[1.8px] bg-[#FF7A8A]" style={{ width: u(4), height: u(h), transform: "scaleY(0.6)" }} />
+          <span key={i} ref={(el) => void (bars.current[i] = el)} className="block w-1 origin-center rounded-[2px] bg-violet" style={{ height: h, transform: "scaleY(0.6)" }} />
         ))}
       </span>
-      <span className="hand text-[18px] leading-none">
+      <span className="text-[15px] font-bold leading-none tabular-nums">
         {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, "0")}
       </span>
     </div>
   );
 }
 
-/** 오른쪽 위 망고 저장 알약 */
+/** 오른쪽 위 저장 알약(시안 M1: 높이 40, 보라 바탕 흰 글자, 앞에 체크) */
 function SaveButton({ onClick, disabled, label }: { onClick: () => void; disabled: boolean; label: string }) {
   return (
-    <button type="button" onClick={onClick} disabled={disabled} className="hand inline-flex items-center gap-[4.5px] rounded-full border border-edge bg-sky text-[17.1px] leading-none disabled:opacity-60" style={{ height: u(36), padding: `0 ${u(15)}px 0 ${u(11)}px` }}>
-      <Svg size={16} strokeWidth={2.2}>
+    <Pill onClick={onClick} disabled={disabled} className="!h-10 !gap-1.5 !pl-3.5 !pr-[17px] !text-[15px] shadow-[0_6px_14px_rgba(91,75,214,0.28)]">
+      <Svg size={15} strokeWidth={2.8} stroke="#FFFFFF">
         <path d="M5 12.5l4.5 4.5L19 7.5" />
       </Svg>
       {label}
-    </button>
+    </Pill>
   );
 }
 
-/** 위에서 잠깐 떴다 사라지는 알림 줄(하단 메뉴 위). 오류는 role=alert */
-function Toast({ text, error }: { text: string; error: boolean }) {
+/** 위에서 잠깐 떴다 사라지는 알림 줄(하단 메뉴 위, 온보딩은 메뉴가 없어 바닥 가까이). 오류는 role=alert */
+function Toast({ text, error, onboarding }: { text: string; error: boolean; onboarding: boolean }) {
   return (
-    <div role={error ? "alert" : "status"} aria-live={error ? undefined : "polite"} className="pointer-events-none fixed inset-x-0 z-[90] flex justify-center px-4" style={{ bottom: "calc(max(var(--pb), var(--kb, 0px)) + 72px)" }}>
-      <div className="pointer-events-auto flex min-h-12 w-full max-w-[378px] items-center rounded-2xl bg-ink px-4 text-[15.3px] text-white shadow-[0_8px_24px_rgba(31,35,64,0.28)]">{text}</div>
+    <div
+      role={error ? "alert" : "status"}
+      aria-live={error ? undefined : "polite"}
+      className="pointer-events-none fixed inset-x-0 z-[90] flex justify-center px-4"
+      style={{ bottom: onboarding ? "calc(max(var(--pb), var(--kb, 0px)) + 72px)" : "calc(var(--above-tab) + 12px)" }}
+    >
+      <div className="pointer-events-auto flex min-h-12 w-full max-w-[378px] items-center rounded-2xl bg-ink px-4 text-[14.5px] font-semibold text-white shadow-nav">{text}</div>
     </div>
   );
 }
 
 /**
- * 메모 쓰기(하단 가운데 메모 단추): 바인더 속지 한 장에 날짜 머리 · @ 사람 칩 · 손글씨 본문. 말로 적으면(오른쪽 아래 마이크) 받아 쓴 말이 그대로 본문에 들어간다.
+ * 메모 쓰기(하단 가운데 메모 단추): 스프링 메모장 한 장에 날짜 머리 · @ 사람 칩 · 줄 위의 본문. 말로 적으면(오른쪽 아래 마이크) 받아 쓴 말이 그대로 본문에 들어간다.
  * 저장하면 고른 사람마다 메모로 남고(saveMemo), 이어서 AI가 그 사람의 기억해 둔 것으로 정리하는 과정을 카드로 보이며 끝까지 기다린다(organizeSaved, SaveCard).
  * 카드에서 그 사람 화면으로 가거나(보기) 정리한 것을 되돌리거나 계속 쓴다
  */
@@ -1001,27 +1016,34 @@ export function MemoPad({
   const placeholder = onboarding ? onboarding.labels.example : chosen.length === 1 && chosen[0]!.person ? labels.placeholderOf.replace("{name}", nameOf(chosen[0]!.person)) : labels.placeholder;
   const [month, day, weekdayName] = [labels.month, today.d, weekdayLong(today, locale)];
 
+  // 시안 M1: 흰 종이가 아래 메뉴 윗면보다 46px 위에서 끝나고(키보드가 떠 있으면 메뉴가 접히니 18px), 마이크는 종이 오른쪽 아래 모서리 안쪽(오른쪽 16 · 아래 18)에 뜬다.
+  // 온보딩은 메뉴가 없어 아래 안전 영역 위 28px에서 끝낸다
+  const bottomGap = onboarding ? "mb-[max(calc(var(--sab)+12px),28px)]" : "mb-[calc(var(--nav-top)+46px)]";
+  const micBottom = onboarding ? "bottom-[calc(max(calc(var(--sab)+12px),28px)+18px)]" : "bottom-[calc(var(--nav-top)+64px)]";
+  const saveButton = <SaveButton onClick={save} disabled={saving || skipping || !hasText} label={labels.save} />;
+
   return (
     <div className="flex flex-1 flex-col">
-      {/* 위 줄: 닫기 · (글이 없으면) 메모 가져오기 알약 / (글이 있으면) 가져오기 아이콘 + 저장.
-          온보딩(첫 메모)은 닫기 대신 손글씨 제목, 오른쪽에 건너뛰기와(글이 있으면) 저장 */}
-      {onboarding ? (
-        <div className="flex h-12 shrink-0 items-center justify-between pl-[18px] pr-[10.8px]">
-          <h1 className="text-[23.4px] leading-none">{onboarding.labels.title}</h1>
-          <div className="flex items-center gap-[3.6px]">
-            <button type="button" onClick={skip} disabled={skipping || saving} className="flex min-h-11 items-center px-[9px] text-[12.6px] text-muted disabled:opacity-60">
-              {onboarding.labels.skip}
-            </button>
-            {hasText ? <SaveButton onClick={save} disabled={saving || skipping} label={labels.save} /> : null}
+      {/* 위 줄(시안 M1): 닫기 · 가져오기 아이콘 · 저장 알약(글이 없으면 흐리게).
+          온보딩(첫 메모)은 닫기 대신 제목, 오른쪽에 건너뛰기와(글이 있으면) 저장.
+          긴 글을 쓰며 화면이 내려가도 저장이 손 닿는 곳에 있게 위에 붙는다(화면 윗 여백까지 덮어 글이 비치지 않게) */}
+      <div className="sticky top-0 z-30 -mt-[max(var(--sat),11px)] shrink-0 bg-bg pt-[max(var(--sat),11px)]">
+        {onboarding ? (
+          <div className="flex h-11 shrink-0 items-center justify-between pl-[18px] pr-4">
+            <h1 className="text-[20px] font-extrabold tracking-[-0.045em]">{onboarding.labels.title}</h1>
+            <div className="flex items-center gap-1.5">
+              <button type="button" onClick={skip} disabled={skipping || saving} className="flex min-h-11 items-center px-2.5 text-[14px] font-semibold text-muted disabled:opacity-60">
+                {onboarding.labels.skip}
+              </button>
+              {hasText ? saveButton : null}
+            </div>
           </div>
-        </div>
-      ) : (
-        <div className="flex h-12 shrink-0 items-center justify-between pl-1.5 pr-3">
-          <AppLink href={fixed ? `/people/${fixed.id}` : "/home"} aria-label={labels.close} className="relative flex h-11 w-11 items-center justify-center before:absolute before:-inset-[2.2px]">
-            <Icon name="close" size={22} strokeWidth={1.8} />
-          </AppLink>
-          {hasText ? (
-            <div className="flex items-center gap-1">
+        ) : (
+          <div className="flex h-11 shrink-0 items-center gap-1.5 pl-2.5 pr-4">
+            <AppLink href={fixed ? `/people/${fixed.id}` : "/home"} aria-label={labels.close} className="relative grid h-11 w-11 place-items-center">
+              <Icon name="close" size={22} strokeWidth={2} />
+            </AppLink>
+            <div className="ml-auto flex items-center gap-1.5">
               <ImportMenu
                 labels={labels.menu}
                 disabled={busy || saving || reading}
@@ -1029,87 +1051,75 @@ export function MemoPad({
                 onPhoto={() => photoInput.current?.click()}
                 onOpenNotes={paste.hop}
                 triggerLabel={labels.importNotes}
-                className="relative flex h-11 w-11 items-center justify-center rounded-full before:absolute before:-inset-[2.2px]"
+                className="relative grid h-11 w-11 place-items-center rounded-full"
               >
-                <Svg size={21}>{IMPORT_ICON}</Svg>
+                <Svg size={22} strokeWidth={1.8}>
+                  {IMPORT_ICON}
+                </Svg>
               </ImportMenu>
-              <SaveButton onClick={save} disabled={saving} label={labels.save} />
+              {saveButton}
             </div>
-          ) : (
-            <ImportMenu
-              labels={labels.menu}
-              disabled={busy || saving || reading}
-              autoOpen={importNow}
-              onPhoto={() => photoInput.current?.click()}
-              onOpenNotes={paste.hop}
-              className="inline-flex items-center gap-[4.5px] whitespace-nowrap rounded-full border border-edge bg-white text-[12.15px]"
-              style={{ height: u(34), padding: `0 ${u(13)}px 0 ${u(10)}px` }}
-            >
-              <Svg size={17}>{IMPORT_ICON}</Svg>
-              {labels.importNotes}
-            </ImportMenu>
-          )}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
 
-      <div className="relative ml-[21.6px] mr-[14.4px] flex flex-1 flex-col" style={onboarding ? { marginTop: u(62), marginBottom: "max(calc(var(--sab) + 12px), 46.8px)" } : { marginTop: u(16), marginBottom: u(18) }}>
+      <div className={`relative ml-6 mr-4 flex flex-1 flex-col [html[data-kb]_&]:mb-[18px] ${bottomGap}`} style={{ marginTop: onboarding ? 58 : 54 }}>
         {onboarding ? (
           <>
             {/* 캐릭터(아직 이야기할 사람이 없으면 책 읽는 모습, 사람을 고르고 글을 적었으면 하트) + 말풍선 한 줄 */}
-            <div aria-hidden="true" className="absolute z-[5] flex items-end" style={{ right: u(10), top: -u(56), height: u(53.5) }}>
+            <div aria-hidden="true" className="absolute right-2.5 z-[5] flex items-end" style={{ top: -50, height: 48.4 }}>
               <Mascot pose={chosen.length && hasText ? 4 : 7} size={48.4} />
             </div>
             {!chosen.length || hasText ? (
-              <div
-                className="hand absolute z-[5] break-keep rounded-[14.4px] border border-edge bg-white text-[17.1px] leading-[1.25] shadow-[0_7.2px_12.6px_-9px_rgb(31_35_64/0.4)]"
-                style={{ right: u(92), top: -u(54), maxWidth: u(250), padding: `${u(9)}px ${u(14)}px ${u(10)}px` }}
-              >
+              <div className="absolute right-[92px] z-[5] max-w-[250px] break-keep rounded-2xl bg-white px-3.5 py-2 text-[14.5px] font-bold leading-[1.3] shadow-soft" style={{ top: -50 }}>
                 {chosen.length ? onboarding.labels.saveEnd : onboarding.labels.askWho}
-                <svg aria-hidden="true" viewBox="0 0 18 12" className="absolute" width={u(18)} height={u(12)} style={{ right: -u(11), bottom: u(10), transform: "rotate(-90deg)" }}>
-                  <path d="M1 0 L9 11 L17 0" fill="#FFFFFF" stroke="rgb(31 35 64 / 0.28)" strokeWidth="1" />
-                  <path d="M1.5 -0.6 H16.5" stroke="#FFFFFF" strokeWidth="2" />
+                <svg aria-hidden="true" viewBox="0 0 12 18" className="absolute -right-[7px] bottom-2.5" width={8} height={14}>
+                  <path d="M0 0 L12 9 L0 18 Z" fill="#FFFFFF" />
                 </svg>
               </div>
             ) : null}
           </>
         ) : (
-          /* 모서리에 붙은 해 스티커 */
-          <svg aria-hidden="true" viewBox="0 0 40 40" className="absolute z-[4]" width={u(38)} height={u(38)} style={{ right: u(14), top: -u(16), transform: "rotate(10deg)" }}>
-            <circle cx="20" cy="20" r="8" fill="#FFD978" stroke={INK} strokeWidth="1.4" />
-            <path d="M20 4v5M20 31v5M4 20h5M31 20h5M8.7 8.7l3.5 3.5M27.8 27.8l3.5 3.5M8.7 31.3l3.5-3.5M27.8 12.2l3.5-3.5" stroke={INK} strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
+          /* 노트 위로 빼꼼 내민 캐릭터(손이 종이 윗선에 걸친다) */
+          <Mascot pose={2} size={55} className="absolute right-5 z-[4]" style={{ top: -48 }} />
         )}
-        <BinderPage margin className="flex flex-1 flex-col" pageClassName="flex flex-1 flex-col">
+        <Notebook ringsTop={70} ringsBottom={69} className="flex flex-1 flex-col" pageClassName="flex flex-1 flex-col">
           {/* 날짜 머리 */}
-          <div className="flex items-end justify-between border-b-[1.35px] border-dashed border-ink/30" style={{ padding: `${u(20)}px 0 ${u(12)}px` }}>
-            <div className="flex items-end gap-[7.2px]">
-              <span className="hand text-[54px] leading-[.82]">{day}</span>
-              <span className="flex flex-col gap-[2.7px] pb-[1.8px]">
-                <span className="text-[11.25px] text-muted">{month}</span>
-                <span className="hand text-[18px] leading-none">{weekdayName}</span>
+          <div className="-mr-0.5 flex items-end justify-between pt-[22px]">
+            <div className="flex items-end gap-2">
+              <span className="text-[54px] font-extrabold leading-[0.9] tracking-[-0.05em]">{day}</span>
+              <span className="flex flex-col">
+                <span className="text-[13px] font-semibold text-muted">{month}</span>
+                <span className="text-[17px] font-bold leading-[1.3]">{weekdayName}</span>
               </span>
             </div>
             <WeekStrip today={today} locale={locale} />
           </div>
+          <div aria-hidden="true" className="mt-4 border-t-[1.5px] border-dashed border-dash" />
 
           {/* @ 이야기의 주인공: 고른 사람 칩 · 이름 칸 / + · (고르는 목록) */}
-          <div className="-mr-[14.4px] flex items-center gap-[6.3px] overflow-x-auto overflow-y-hidden [-webkit-mask-image:linear-gradient(90deg,#000_80%,transparent)] [mask-image:linear-gradient(90deg,#000_80%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={{ height: u(starting ? 54 : 52) }}>
-            <span aria-hidden="true" className="hand shrink-0 pr-[0.9px] text-[24.3px] leading-none text-mango-deep">
+          <div
+            className="-mr-4 mt-[3px] -mb-[6px] flex shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden py-[6px] [-webkit-mask-image:linear-gradient(90deg,#000_88%,transparent)] [mask-image:linear-gradient(90deg,#000_88%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            // 위아래 6px 여백: 가로로 넘기는 줄이 칩의 커진 누르는 자리(44~48px)를 잘라 먹지 않게(보이는 자리는 그대로)
+            style={{ height: starting ? 58 : 54 }}
+          >
+            <span aria-hidden="true" className="shrink-0 text-[22px] font-extrabold leading-none text-violet">
               @
             </span>
             {chosen.map((c) => {
               const label = c.person ? nameOf(c.person) : c.name;
               return (
-                <span key={c.key} className="inline-flex shrink-0 items-center gap-[5.4px] rounded-full border border-edge bg-sky-soft pl-[2.7px] pr-[2.7px]" style={{ height: u(30) }}>
+                <span key={c.key} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-1" style={{ background: chipTint(c.person) }}>
                   {c.person ? <Face p={c.person} /> : <NewFace name={label} />}
-                  <span className="hand text-[18px] leading-none">{label}</span>
-                  {c.person ? null : (
-                    <span className="inline-flex items-center rounded-full border border-edge bg-white text-accent" style={{ height: u(18), padding: `0 ${u(6)}px`, fontSize: u(10.5) }}>
-                      {labels.newBadge}
-                    </span>
-                  )}
-                  <button type="button" aria-label={labels.removeTag.replace("{name}", label)} onClick={() => dropTag(c.key)} className="relative flex items-center justify-center rounded-full before:absolute before:-inset-x-[6px] before:-inset-y-[11.2px]" style={{ width: u(24), height: u(24) }}>
-                    <svg aria-hidden="true" viewBox="0 0 24 24" width={u(12)} height={u(12)} fill="none" stroke="#5B5F78" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <span className="text-[15px] font-bold leading-none">{label}</span>
+                  {c.person ? null : <span className="inline-flex h-[18px] items-center rounded-full bg-white px-1.5 text-[11px] font-bold leading-none text-violet-ink">{labels.newBadge}</span>}
+                  <button
+                    type="button"
+                    aria-label={labels.removeTag.replace("{name}", label)}
+                    onClick={() => dropTag(c.key)}
+                    className="relative grid h-[26px] w-[26px] place-items-center rounded-full before:absolute before:-inset-x-[6px] before:-inset-y-[9px]"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="#6E6A86" strokeWidth="3" strokeLinecap="round">
                       <path d="M6 6l12 12M18 6L6 18" />
                     </svg>
                   </button>
@@ -1117,10 +1127,13 @@ export function MemoPad({
               );
             })}
             {naming ? (
-              <label className="relative inline-flex shrink-0 items-center rounded-full border-[1.35px] border-sky bg-white shadow-[0_0_0_2.7px_rgb(255_194_61/0.22)] before:absolute before:-inset-y-[7px] before:inset-x-0" style={{ height: u(34), minWidth: u(starting ? 168 : 118), padding: `0 ${u(12)}px` }}>
+              <label
+                className="relative inline-flex h-9 shrink-0 items-center rounded-full bg-white px-3.5 shadow-[inset_0_0_0_1.5px_#5B4BD6,0_0_0_3px_rgba(91,75,214,0.14)] before:absolute before:-inset-y-[7px] before:inset-x-0"
+                style={{ minWidth: starting ? 168 : 118 }}
+              >
                 {/* 글자 수만큼 넓어지는 입력 칸: 같은 칸에 겹친 보이지 않는 글자가 폭을 정한다 */}
                 <span className="inline-grid">
-                  <span aria-hidden="true" className="hand invisible col-start-1 row-start-1 whitespace-pre text-[18px] leading-none">
+                  <span aria-hidden="true" className="invisible col-start-1 row-start-1 whitespace-pre text-[15px] font-semibold leading-none">
                     {query || labels.name}
                   </span>
                   <input
@@ -1165,7 +1178,7 @@ export function MemoPad({
                     autoCorrect="off"
                     spellCheck={false}
                     enterKeyHint="done"
-                    className="hand col-start-1 row-start-1 w-full min-w-0 border-0 bg-transparent p-0 text-[18px] leading-none caret-mango-deep outline-none placeholder:text-ink/65"
+                    className="col-start-1 row-start-1 w-0 min-w-full border-0 bg-transparent p-0 text-[15px] font-semibold leading-none caret-violet outline-none placeholder:text-faint"
                   />
                 </span>
               </label>
@@ -1174,19 +1187,23 @@ export function MemoPad({
                 type="button"
                 aria-label={labels.addPerson}
                 onClick={openNaming}
-                className={`relative flex shrink-0 items-center justify-center rounded-full border border-dashed border-ink/40 before:absolute before:-inset-[8.5px] ${picking ? "bg-sky-soft" : ""}`}
-                style={{ width: u(30), height: u(30) }}
+                className={`relative grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full border-[1.5px] border-dashed border-[#B9AFEE] before:absolute before:-inset-[6.5px] ${picking ? "bg-violet-soft" : ""}`}
               >
-                <Svg size={14} strokeWidth={2}>
+                <Svg size={14} strokeWidth={2.6} stroke="#5B4BD6">
                   {PLUS}
                 </Svg>
               </button>
             )}
             {listOpen
               ? rest.map((p) => (
-                  <button key={p.id} type="button" onClick={() => addTag({ kind: "person", id: p.id })} className="relative inline-flex shrink-0 items-center gap-[5.4px] rounded-full border border-edge bg-white pl-[2.7px] pr-[9.9px] before:absolute before:-inset-y-[8.5px] before:inset-x-0" style={{ height: u(30) }}>
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => addTag({ kind: "person", id: p.id })}
+                    className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-white pl-1 pr-3.5 shadow-[inset_0_0_0_1.5px_#E6E1FB] before:absolute before:-inset-y-[6px] before:inset-x-0"
+                  >
                     <Face p={p} />
-                    <span className="hand text-[18px] leading-none">{nameOf(p)}</span>
+                    <span className="text-[15px] font-bold leading-none">{nameOf(p)}</span>
                   </button>
                 ))
               : null}
@@ -1204,55 +1221,55 @@ export function MemoPad({
               onPress={() => {
                 optionPress.current = Date.now() + 700;
               }}
-              style={{ margin: `-${u(2)}px 0 ${u(10)}px ${u(22)}px`, width: u(248), padding: u(6), borderRadius: u(14), boxShadow: `0 ${u(14)}px ${u(22)}px -${u(16)}px rgb(31 35 64 / 0.55)` }}
+              className="ml-[22px] mt-0.5"
             />
           ) : null}
 
           {/* 온보딩의 처음: 바로 고르는 이름들(고르면 그 이름의 새 사람) */}
           {starting ? (
-            <div className="flex flex-wrap pb-[10.8px] pt-[1.8px]" style={{ gap: u(7) }}>
+            <div className="flex flex-wrap gap-2 pt-1">
               {onboarding!.labels.quick.map((name) => (
                 <button
                   key={name}
                   type="button"
                   onClick={() => addTag({ kind: "new", name })}
-                  className="hand relative inline-flex shrink-0 items-center gap-[4.5px] rounded-full border border-dashed border-ink/40 bg-white text-[17.1px] leading-none before:absolute before:-inset-y-[7.6px] before:inset-x-0"
-                  style={{ height: u(32), padding: `0 ${u(12)}px 0 ${u(8)}px` }}
+                  className="relative inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border-[1.5px] border-dashed border-[#B9AFEE] bg-white pl-3 pr-3.5 text-[15px] font-bold leading-none text-violet-ink before:absolute before:-inset-y-[5.5px] before:inset-x-0"
                 >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width={u(13)} height={u(13)} fill="none" stroke="#E09A12" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                  <Svg size={13} strokeWidth={2.6} stroke="#5B4BD6">
                     {PLUS}
-                  </svg>
+                  </Svg>
                   {name}
                 </button>
               ))}
             </div>
           ) : null}
 
-          {/* 본문: 라인 노트 줄 위에 손글씨로(줄이 본문 칸에서 시작해 글줄 높이 RULE마다 되풀이되니 글이 줄 위에 앉고, 글이 늘면 줄도 같이 늘어난다. 속지 양 끝까지 닿게 안쪽 여백만큼 밖으로 펼친다).
-              듣는 동안은 받아 적는 말(아직 바뀔 수 있는 부분은 연하게 + 망고 밑줄)이 보이는 글로 */}
-          <div
-            className="relative flex-1 cursor-text pb-[28px]"
-            style={{ marginLeft: -u(40), marginRight: -u(16), paddingLeft: u(40), paddingRight: u(16), ...ruledLines(RULE_AT) }}
-            onClick={() => box.current?.focus()}
-          >
+          {/* 본문: 줄 위에 적는다(줄이 본문 칸에서 시작해 글줄 높이 RULE마다 되풀이되니 글이 줄 위에 앉고, 글이 늘면 줄도 같이 늘어난다. 속지 양 끝까지 닿게 안쪽 여백만큼 밖으로 펼친다).
+              듣는 동안은 받아 적는 말(아직 바뀔 수 있는 부분은 연하게 + 보라 밑줄)이 보이는 글로 */}
+          <div className="relative -ml-10 -mr-4 mt-[7px] flex-1 cursor-text pb-20 pl-10 pr-[18px]" style={ruledLines(RULE_AT)} onClick={() => box.current?.focus()}>
             {/* 메모 앱에서 복사하고 돌아왔을 때 */}
             {paste.shown && !busy && !reading ? <PastePill label={labels.paste} onPaste={pasteCopied} /> : null}
             {reading ? (
               // 글줄 한 칸(RULE) 높이를 차지해 밑의 글이 줄 위에 그대로 앉는다
-              <div className="flex items-start" style={{ height: RULE }}>
-                <div role="status" className="hand inline-flex items-center gap-[7px] rounded-full border border-edge bg-white text-[17.1px] leading-none" style={{ height: u(32), padding: `0 ${u(14)}px 0 ${u(11)}px` }}>
+              <div className="flex items-center" style={{ height: RULE }}>
+                <div role="status" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-violet-soft pl-3 pr-3.5 text-[14px] font-bold leading-none text-violet-ink">
                   <Spinner />
                   {labels.photoReading}
                 </div>
               </div>
             ) : null}
+            {micError ? (
+              <p role="alert" className="flex items-center text-[13.5px] font-semibold text-danger" style={{ height: RULE }}>
+                {labels.micError}
+              </p>
+            ) : null}
             {listening || settling ? (
-              <div className="hand-written whitespace-pre-wrap text-[20.7px] leading-[30.6px]">
+              <div className="whitespace-pre-wrap text-[18px] font-medium tracking-[-0.025em]" style={{ lineHeight: `${RULE}px` }}>
                 {settled}
                 {heard.interim ? (
-                  <span style={{ color: "rgb(31 35 64 / 0.55)", backgroundImage: "linear-gradient(transparent 62%, rgb(255 194 61 / 0.45) 62%, rgb(255 194 61 / 0.45) 90%, transparent 90%)" }}>{join(settled, heard.interim).slice(settled.length)}</span>
+                  <span style={{ color: "rgb(37 35 58 / 0.55)", backgroundImage: "linear-gradient(transparent 62%, rgb(91 75 214 / 0.2) 62%, rgb(91 75 214 / 0.2) 90%, transparent 90%)" }}>{join(settled, heard.interim).slice(settled.length)}</span>
                 ) : null}
-                <span aria-hidden="true" className="inline-block bg-[#FF7A8A] motion-safe:animate-[memo-caret_1s_steps(1)_infinite]" style={{ width: u(2), height: u(25), marginLeft: u(2), verticalAlign: -u(5) }} />
+                <span aria-hidden="true" className="ml-0.5 inline-block h-[21px] w-0.5 rounded-[1px] bg-violet align-[-4px] motion-safe:animate-[memo-caret_1s_steps(1)_infinite]" />
               </div>
             ) : (
               <textarea
@@ -1275,40 +1292,24 @@ export function MemoPad({
                 aria-label={placeholder}
                 aria-controls={atOpen ? atId : undefined}
                 aria-activedescendant={atOpen ? `${atId}-${atCurrent}` : undefined}
-                className="hand-written block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[20.7px] leading-[30.6px] caret-mango-deep outline-none placeholder:text-ink/65"
+                className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[18px] font-medium tracking-[-0.025em] text-ink caret-violet outline-none placeholder:text-faint"
+                style={{ lineHeight: `${RULE}px` }}
               />
             )}
             {/* 본문에서 @를 치면 뜨는 목록: 글 바로 밑(아래 메뉴에 가리지 않게 여유) */}
-            {atOpen ? (
-              <OptionList
-                innerRef={atList}
-                id={atId}
-                label={labels.people}
-                options={atOptions}
-                current={atCurrent}
-                newOption={labels.newOption}
-                onPick={pickAt}
-                style={{ marginTop: u(6), width: u(248), maxWidth: "100%", padding: u(6), borderRadius: u(14), boxShadow: `0 ${u(14)}px ${u(22)}px -${u(16)}px rgb(31 35 64 / 0.55)`, scrollMarginBottom: u(110) }}
-              />
-            ) : null}
+            {atOpen ? <OptionList innerRef={atList} id={atId} label={labels.people} options={atOptions} current={atCurrent} newOption={labels.newOption} onPick={pickAt} className="mt-1.5" style={{ scrollMarginBottom: 110 }} /> : null}
           </div>
-        </BinderPage>
+        </Notebook>
       </div>
 
-      {micError ? (
-        <p role="alert" className="px-6 pb-2 text-center text-[12.2px] text-red">
-          {labels.micError}
-        </p>
-      ) : null}
-
-      {/* 오른쪽 아래 마이크: 하단 메뉴 위로 띄워 둔다(.memo-mic). 높이 0짜리 sticky 줄이라 화면이 길어져도 같은 자리에 있다 */}
+      {/* 오른쪽 아래 마이크(시안 M1: 보라 62px, 종이 오른쪽 아래 모서리 안쪽). 높이 0짜리 sticky 줄이라 화면이 길어져도 같은 자리에 있다(키보드가 떠 있으면 키보드 바로 위) */}
       {canListen ? (
-        <div className="memo-mic sticky z-20 h-0 w-full" data-onboarding={onboarding ? "" : undefined}>
-          <div className="absolute bottom-0" style={{ right: u(22), width: u(66), height: u(66) }}>
+        <div className={`sticky z-20 h-0 w-full [html[data-kb]_&]:bottom-[calc(var(--above-tab)+12px)] ${micBottom}`}>
+          <div className="absolute bottom-0 right-8 h-[62px] w-[62px]">
             {busy ? (
               <>
-                <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 rounded-full bg-[rgb(255_122_138/0.1)] motion-safe:animate-[memo-breathe_1.8s_ease-in-out_infinite]" style={{ width: u(128), height: u(128), transform: "translate(-50%,-50%)" }} />
-                <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 rounded-full bg-[rgb(255_122_138/0.18)] motion-safe:animate-[memo-breathe_1.8s_ease-in-out_0.3s_infinite]" style={{ width: u(98), height: u(98), transform: "translate(-50%,-50%)" }} />
+                <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[124px] w-[124px] rounded-full bg-[rgb(91_75_214/0.08)] motion-safe:animate-[memo-breathe_1.8s_ease-in-out_infinite]" style={{ transform: "translate(-50%,-50%)" }} />
+                <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-24 w-24 rounded-full bg-[rgb(91_75_214/0.14)] motion-safe:animate-[memo-breathe_1.8s_ease-in-out_0.3s_infinite]" style={{ transform: "translate(-50%,-50%)" }} />
               </>
             ) : null}
             <button
@@ -1316,15 +1317,14 @@ export function MemoPad({
               onClick={() => void listen()}
               disabled={saving}
               aria-label={busy ? labels.stopListening : labels.mic}
-              className="relative flex h-full w-full items-center justify-center rounded-full border border-edge transition-colors disabled:opacity-60"
-              style={{ background: busy ? "#FF7A8A" : "#FFC23D", boxShadow: `0 ${u(4)}px 0 ${busy ? "#D9566A" : "#E09A12"}, 0 ${u(16)}px ${u(22)}px -${u(12)}px rgb(31 35 64 / 0.55)` }}
+              className="relative grid h-full w-full place-items-center rounded-full bg-violet shadow-[0_10px_22px_rgba(91,75,214,0.38)] transition-transform active:scale-[0.97] disabled:opacity-60"
             >
               {busy ? (
-                <span aria-hidden="true" className="block bg-ink" style={{ width: u(20), height: u(20), borderRadius: u(5) }} />
+                <span aria-hidden="true" className="block h-5 w-5 rounded-[5px] bg-white" />
               ) : (
-                <Svg size={30} strokeWidth={2}>
-                  <rect x="9" y="3.5" width="6" height="11" rx="3" />
-                  <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" />
+                <Svg size={28} strokeWidth={1.9} stroke="#FFFFFF">
+                  <rect x="9" y="3" width="6" height="11" rx="3" />
+                  <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" />
                 </Svg>
               )}
             </button>
@@ -1352,7 +1352,7 @@ export function MemoPad({
         />
       ) : null}
 
-      {toast ? <Toast key={toast.id} text={toast.text} error={toast.error} /> : null}
+      {toast ? <Toast key={toast.id} text={toast.text} error={toast.error} onboarding={!!onboarding} /> : null}
     </div>
   );
 }

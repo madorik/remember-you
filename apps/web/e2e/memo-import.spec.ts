@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { contactIdOf } from "./db";
 import { fakeOrganize } from "./helpers";
 
 // 메모 쓰기 화면의 '메모 가져오기' 메뉴(app/(app)/voice/ImportMenu.tsx):
@@ -284,9 +285,7 @@ test("메모 가져오기 메뉴(iOS 앱): 새 앱 코드 없이 기본 메모 �
 
 test("메모 앱에서 공유로 돌아오면 쓰던 글·고른 사람이 그대로고 받은 글이 뒤에 붙는다(?to=로 열었어도 그 사람 그대로)", async ({ browser }) => {
   const page = await demo(browser, (p) => fakeNative(p, { platform: "android", apps: ["com.samsung.android.app.notes"] }));
-  await page.goto("/home");
-  const href = await page.getByRole("link", { name: /^엄마/ }).first().getAttribute("href");
-  const id = href!.split("/").pop()!;
+  const id = await contactIdOf(await page.context().cookies(), "엄마");
   await page.goto(`/voice?to=${id}`);
   const field = page.getByRole("textbox", { name: "엄마에 대해 기억해 둘 것" });
   await field.fill("엄마 생신 선물 고민");
@@ -316,9 +315,7 @@ test("메모 앱에서 공유로 돌아오면 쓰던 글·고른 사람이 그�
 
 test("사람 화면 ··· 메뉴의 '메모 가져오기': 그 사람으로 메모 화면이 열리고 가져오기 메뉴가 열려 있으며, 주소에서 import=1이 지워져 새로고침하면 닫혀 있다", async ({ browser }) => {
   const page = await demo(browser);
-  await page.goto("/home");
-  const href = await page.getByRole("link", { name: /^엄마/ }).first().getAttribute("href");
-  const id = href!.split("/").pop()!;
+  const id = await contactIdOf(await page.context().cookies(), "엄마");
   await page.goto(`/people/${id}`);
 
   await page.getByRole("button", { name: "더 보기" }).click();

@@ -15,7 +15,7 @@ type Phase = "init" | "loading" | "finale" | "done" | "plain";
 // 한 화면에 장면은 하나만(여러 사람 화면에서 WebGL이 여럿 뜨지 않게). 나머지는 그림 자리만 보인다
 let live = 0;
 
-export function PicksStage({ children, lines, shout, compact }: { children: React.ReactNode; lines: string[]; shout: string; compact?: boolean }) {
+export function PicksStage({ children, lines, shout, compact, className = "" }: { children: React.ReactNode; lines: string[]; shout: string; compact?: boolean; /** 틀 바깥 여백 등(장면 자리가 놓이는 폭을 부르는 쪽이 정한다) */ className?: string }) {
   const root = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [phase, setPhase] = useState<Phase>("init");
@@ -127,20 +127,20 @@ export function PicksStage({ children, lines, shout, compact }: { children: Reac
   }, []);
 
   return (
-    <div ref={root} data-phase={phase} data-scene={on ? "on" : "off"} className="picks-stage group/stage flex flex-col">
+    <div ref={root} data-phase={phase} data-scene={on ? "on" : "off"} className={`picks-stage group/stage flex flex-col ${className}`}>
       {!gone ? (
         <div
           role="status"
-          className="picks-scene relative mx-4 mt-3 overflow-hidden rounded-[25.2px]"
-          style={{ "--picks-h": compact ? "310px" : "410px", height: "var(--picks-h)", background: "linear-gradient(140deg, #fff6dd 0%, #ffe7a6 55%, #ffd36b 100%)" } as React.CSSProperties}
+          className="picks-scene relative mt-3 overflow-hidden rounded-[24px]"
+          style={{ "--picks-h": compact ? "310px" : "410px", height: "var(--picks-h)", background: "linear-gradient(140deg, #F6F4FF 0%, #E4DFFF 55%, #CFC7F8 100%)" } as React.CSSProperties}
         >
-          <span aria-hidden="true" className="absolute -right-16 top-6 size-56 rounded-full bg-white/30" />
+          <span aria-hidden="true" className="absolute -right-16 top-6 size-56 rounded-full bg-white/40" />
           {/* 장면이 뜨기 전(또는 WebGL이 안 될 때) 자리를 지키는 구슬 */}
           {/* (깜빡이는 건 안쪽 span: 바깥이 흐려지는 것과 겹치면 장면 뒤로 비친다) */}
           <span aria-hidden="true" className="absolute left-1/2 top-[58%] size-32 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-300 group-data-[scene=on]/stage:opacity-0">
             <span
               className="block size-full rounded-full motion-safe:animate-pulse"
-              style={{ background: "radial-gradient(circle at 36% 30%, #fff 0, #dff0fd 42%, #8cc8f0 100%)", boxShadow: "0 0 0 3px #1f2340, 0 0 56px 18px rgba(255,255,255,0.65)" }}
+              style={{ background: "radial-gradient(circle at 36% 30%, #fff 0, #EEEBFF 42%, #B9AEF2 100%)", boxShadow: "0 0 0 3px #5B4BD6, 0 0 56px 18px rgba(255,255,255,0.65)" }}
             />
           </span>
           <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 block h-full w-full opacity-0 transition-opacity duration-300 group-data-[scene=on]/stage:opacity-100" />
@@ -148,10 +148,10 @@ export function PicksStage({ children, lines, shout, compact }: { children: Reac
           <div aria-live="polite" className="pointer-events-none absolute left-3 top-3 max-w-[46%] opacity-0 transition-opacity duration-300 group-data-[scene=on]/stage:opacity-100">
             <p
               key={yap ? "yap" : line}
-              className={`relative rounded-2xl rounded-bl-md border-2 border-ink bg-white px-3 py-2 leading-[1.3] text-ink motion-safe:animate-[picks-pop_360ms_cubic-bezier(.3,1.5,.5,1)] ${yap ? "hand text-[24.3px]" : "hand-written text-[17.8px]"}`}
+              className={`relative rounded-2xl rounded-bl-md bg-white px-3 py-2 text-ink shadow-soft motion-safe:animate-[picks-pop_360ms_cubic-bezier(.3,1.5,.5,1)] ${yap ? "text-[22px] font-extrabold leading-[1.2] text-violet-ink" : "text-[14.5px] font-bold leading-[1.4]"}`}
             >
               {yap ? shout : lines[line]}
-              <span aria-hidden="true" className="absolute -bottom-[6.3px] right-7 size-3 rotate-45 border-b-2 border-r-2 border-ink bg-white" />
+              <span aria-hidden="true" className="absolute -bottom-1.5 right-7 size-3 rotate-45 bg-white" />
             </p>
           </div>
         </div>

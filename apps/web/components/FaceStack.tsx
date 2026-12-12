@@ -22,7 +22,7 @@ export function FaceStack({ faces, size: sizeIn }: { faces: { key: string; avata
             .slice(shown.length)
             .map((f) => f.label)
             .join(", ")}
-          className="num flex items-center justify-center rounded-full bg-ink text-white shadow-[0_0_0_1.5px_#fff]"
+          className="num flex items-center justify-center rounded-full bg-violet text-white shadow-[0_0_0_1.5px_#fff]"
           style={{ width: size, height: size, marginLeft: -size * 0.36, fontSize: Math.round(size * 0.42) }}
         >
           +{rest}

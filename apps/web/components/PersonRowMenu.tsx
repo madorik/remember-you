@@ -21,8 +21,12 @@ export interface RowMenuTarget {
 /** 줄(li)에 붙일 클래스: iOS가 꾹 누르면 띄우는 링크 미리보기·글자 선택을 줄에서만 끈다 */
 export const ROW_MENU_CLASS = "select-none [-webkit-touch-callout:none]";
 
-/** 아래 탭 막대(--tab-h 70 + --pb-tab 20 안팎)에 메뉴가 가리지 않게 비워 두는 높이 */
-const BOTTOM_INSET = 96;
+/** 아래 메뉴(떠 있는 흰 판, 가운데 메모 단추는 판 위로 30px 솟는다)에 가리지 않게 비워 두는 높이: 판 윗면 + 36px. 판이 없으면(고르기 막대로 바뀐 때) 기본값 */
+const BOTTOM_INSET = 120;
+function bottomInset(): number {
+  const bar = document.querySelector("nav.app-tabbar")?.getBoundingClientRect();
+  return bar && bar.height > 0 ? Math.max(BOTTOM_INSET, window.innerHeight - bar.top + 36) : BOTTOM_INSET;
+}
 /** 뗀 직후 따라오는 클릭을 막아 두는 시간 */
 const SWALLOW_MS = 400;
 
@@ -76,7 +80,7 @@ export function usePersonRowMenu({ locale, optimistic }: { locale: Locale; optim
   const open = useCallback((target: RowMenuTarget, row: HTMLElement, x: number | null) => {
     if (openId.current === target.contactId) return; // 이미 열려 있다(꾹 누르기와 contextmenu가 같이 올 때)
     const r = row.getBoundingClientRect();
-    const at = placeMenu({ x: x ?? r.left + 56, row: r, view: { w: window.innerWidth, h: window.innerHeight }, bottomInset: BOTTOM_INSET });
+    const at = placeMenu({ x: x ?? r.left + 56, row: r, view: { w: window.innerWidth, h: window.innerHeight }, bottomInset: bottomInset() });
     const next: Open = { target, left: at.left, top: at.top, back: row.querySelector<HTMLElement>("a[href]") };
     openId.current = target.contactId;
     shown.current = next;
@@ -204,12 +208,12 @@ export function usePersonRowMenu({ locale, optimistic }: { locale: Locale; optim
             </div>
           }
         >
-          <p className="px-6 pb-3 pt-1 text-[16.2px] leading-[1.6]">{t("person.removeBody", { name: confirm.target.name })}</p>
+          <p className="px-6 pb-3 pt-1 text-[15px] font-medium leading-[1.6]">{t("person.removeBody", { name: confirm.target.name })}</p>
         </Sheet>
       ) : null}
       {/* 지운 결과·오류: 아래 막대 위에 잠깐. 알림 영역은 늘 달아 둔다(스크린리더가 읽게) */}
-      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-4" style={{ bottom: "calc(var(--tab-h) + var(--pb-tab) + 12px)" }}>
-        {msg ? <span className={`card px-4 py-2 text-[14.4px] ${msg.error ? "text-red" : ""}`}>{msg.text}</span> : null}
+      <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-4" style={{ bottom: "calc(var(--above-tab) + 12px)" }}>
+        {msg ? <span className={`card px-4 py-2 text-[14px] font-semibold ${msg.error ? "text-red" : ""}`}>{msg.text}</span> : null}
       </div>
     </>
   );
@@ -272,7 +276,7 @@ function RowMenuPopover({ open, label, onPick, onClose }: { open: Open; label: s
           onClose(true);
         }
       }}
-      className="fixed z-[55] rounded-[12.6px] border border-edge bg-white py-1.5 shadow-[0_14px_28px_-12px_rgb(31_35_64/0.45)]"
+      className="fixed z-[55] rounded-2xl bg-white py-1.5 shadow-[0_14px_34px_rgba(76,62,180,0.22),0_0_0_1px_rgba(221,215,247,0.8)]"
       style={{ left: open.left, top: open.top, width: ROW_MENU_W }}
     >
       <button
@@ -280,7 +284,7 @@ function RowMenuPopover({ open, label, onPick, onClose }: { open: Open; label: s
         role="menuitem"
         aria-haspopup="dialog"
         onClick={onPick}
-        className="flex h-11 w-full items-center gap-2.5 px-3.5 text-left text-[13.5px] text-red outline-none active:bg-fill focus-visible:bg-sky-soft"
+        className="flex h-11 w-full items-center gap-2.5 px-3.5 text-left text-[14px] font-bold text-red outline-none active:bg-violet-pale focus-visible:bg-violet-soft"
       >
         <Icon name="trash" size={19} strokeWidth={1.7} />
         {label}

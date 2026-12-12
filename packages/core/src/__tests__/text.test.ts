@@ -38,7 +38,7 @@ test("카드 정리: 길이 한도에 이모지가 걸려도 저장할 수 있�
   assert.equal(sanitizeSection("favorites", { scent: "우디\ud83d" }).scent, "우디");
 });
 
-test("말로 적기·오늘의 질문: 이모지가 한도에 걸려도 저장 모양이 멀쩡하다", () => {
+test("말로 적기·질문 답: 이모지가 한도에 걸려도 저장 모양이 멀쩡하다", () => {
   const out = mergeCapture(captureField("taste.drinks")!, emptySection("taste"), { text: "라".repeat(119) + "🍵🍵" }) as TasteData | null;
   assert.ok(out);
   assert.equal(out.drinks, "라".repeat(119) + "🍵");

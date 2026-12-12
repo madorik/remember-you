@@ -7,7 +7,7 @@ import { Icon } from "./marks";
 // 지운 뒤 5초 동안 '되돌리기'를 띄우는 아래 토스트. 한 번에 하나만 뜨고, 새로 지우면 앞의 것은 그대로 확정된다.
 //  - onUndo: 되돌리기를 눌렀을 때
 //  - onCommit: 되돌리지 않고 끝났을 때(시간이 지남·새 토스트로 바뀜·화면을 떠남·앱이 가려짐). 지연 삭제는 여기서 보낸다
-// 위치: 휴대폰 아래 막대(--pb)와 키보드(--kb) 위, 떠 있는 탭 막대 위
+// 위치: 떠 있는 아래 메뉴 위(--above-tab: 메뉴 윗면 + 20px, 키보드가 뜨면 키보드 위) 12px
 
 const SHOW_MS = 5000;
 
@@ -82,7 +82,7 @@ export function useUndoToast(locale?: Locale): { show: (offer: UndoOffer) => voi
       role="status"
       aria-live="polite"
       className="pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-4"
-      style={{ bottom: "calc(max(var(--pb), var(--kb, 0px)) + 72px)" }}
+      style={{ bottom: "calc(var(--above-tab) + 12px)" }}
     >
       {shown ? <UndoToast key={shown.id} text={shown.text} undoLabel={shown.undo} onUndo={undo} /> : null}
     </div>
@@ -99,12 +99,12 @@ function UndoToast({ text, undoLabel, onUndo }: { text: string; undoLabel: strin
   }, []);
   return (
     <div
-      className={`pointer-events-auto flex min-h-12 w-full max-w-[378px] items-center gap-2 rounded-2xl bg-ink pl-4 pr-1 text-white shadow-[0_8px_24px_rgba(31,35,64,0.28)] motion-safe:transition-[opacity,transform] motion-safe:duration-200 ${
+      className={`pointer-events-auto flex min-h-12 w-full max-w-[378px] items-center gap-2 rounded-[18px] bg-ink pl-4 pr-1 text-white shadow-[0_8px_24px_rgba(37,35,58,0.28)] motion-safe:transition-[opacity,transform] motion-safe:duration-200 ${
         on ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
       }`}
     >
-      <span className="min-w-0 flex-1 text-[15.3px]">{text}</span>
-      <button type="button" onClick={onUndo} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[15.3px] text-sky active:opacity-70">
+      <span className="min-w-0 flex-1 text-[15px] font-semibold">{text}</span>
+      <button type="button" onClick={onUndo} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl px-3 text-[15px] font-bold text-[#CFC8FF] active:opacity-70">
         <Icon name="undo" size={16} strokeWidth={2} />
         {undoLabel}
       </button>

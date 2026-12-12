@@ -107,14 +107,20 @@ async function newPerson(page: Page, name: string) {
 /** 누를 자리의 최소 크기(44px, 소수 계산 오차를 허용) */
 const MIN_TAP = 43.9;
 
-/** 누를 자리의 크기: 보이는 크기에 ::before로 넓힌 만큼을 더한다(앱의 작은 단추는 ::before로 44px 이상을 맞춘다) */
+/** 누를 자리의 크기: 보이는 크기에 ::before·::after로 넓힌 만큼을 더한다(앱의 작은 단추는 ::before 또는 .chip의 ::after로 44px 이상을 맞춘다) */
 async function tapSize(l: Locator): Promise<{ w: number; h: number }> {
   return l.evaluate((el) => {
     const r = el.getBoundingClientRect();
-    const b = getComputedStyle(el, "::before");
     const n = (v: string) => (Number.isFinite(parseFloat(v)) ? parseFloat(v) : 0);
-    const wide = b.content !== "none" && b.position === "absolute";
-    return { w: wide ? r.width - n(b.left) - n(b.right) : r.width, h: wide ? r.height - n(b.top) - n(b.bottom) : r.height };
+    let w = r.width;
+    let h = r.height;
+    for (const which of ["::before", "::after"]) {
+      const b = getComputedStyle(el, which);
+      if (b.content === "none" || b.position !== "absolute") continue;
+      w = Math.max(w, r.width - n(b.left) - n(b.right));
+      h = Math.max(h, r.height - n(b.top) - n(b.bottom));
+    }
+    return { w, h };
   });
 }
 

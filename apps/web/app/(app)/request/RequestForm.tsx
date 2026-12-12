@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { createRequest, type InviteState } from "@/app/actions/request";
 import { useT } from "@/components/editors/shared";
 import { Avatar } from "@/components/Avatar";
-import { TornTape } from "@/components/TornTape";
 import { CheckGlyph, Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
 import { CuteTopicIcon } from "@/components/CuteTopicIcon";
@@ -13,11 +12,9 @@ import { SectionIcon } from "@/components/SectionIcon";
 import { TagChip } from "@/components/PersonRow";
 import { ReplyAlert } from "@/components/ReplyAlert";
 import { canShare, shareLink } from "@/components/ShareButtons";
-import { Star } from "@/components/diary";
-import { u } from "@/lib/ui-scale";
 import { matchesPerson } from "@/lib/search";
 import { AskShareSheet } from "./AskShareSheet";
-import { FacePolaroid, SpeechBubble } from "./RequestParts";
+import { FaceBadge, SpeechBubble } from "./RequestParts";
 
 const INITIAL: InviteState = { url: null, text: "", error: null };
 
@@ -61,7 +58,7 @@ export function RequestForm({
   defaults: Section[];
   xmas?: boolean;
   focus?: Section | null;
-  /** 오늘의 질문 하나만 묻는다(?q=) */
+  /** 질문 하나만 묻는다(?q=) */
   question?: DailyQuestion["id"] | null;
   webPushKey?: string | null;
 }) {
@@ -224,19 +221,18 @@ export function RequestForm({
     <div className="pointer-events-none fixed inset-x-0 z-[60] flex flex-col items-center gap-2 px-4" style={{ bottom: "calc(var(--above-tab) + 8px)" }}>
       <div role="status" aria-live="polite" className="max-w-full">
         {toast ? (
-          <span className="flex min-h-10 items-center gap-1.5 rounded-2xl bg-ink px-3.5 py-1.5 text-[14px] text-white shadow-[0_8px_24px_rgba(31,35,64,0.28)]">
-            {toast.kind === "asked" ? <Icon name="check" size={16} strokeWidth={2.2} className="shrink-0 text-sky" /> : null}
+          <span className="flex min-h-10 items-center gap-1.5 rounded-2xl bg-ink px-3.5 py-1.5 text-[14px] font-semibold text-white shadow-[0_8px_24px_rgba(37,35,58,0.28)]">
+            {toast.kind === "asked" ? <Icon name="check" size={16} strokeWidth={2.4} className="shrink-0 text-violet-soft" /> : null}
             {toast.kind === "asked" ? t("request.asked") : toast.text}
           </span>
         ) : null}
       </div>
-      {alertOffer ? <ReplyAlert locale={locale} publicKey={webPushKey} className="pointer-events-auto shadow-[0_8px_24px_rgba(31,35,64,0.18)]" /> : null}
+      {alertOffer ? <ReplyAlert locale={locale} publicKey={webPushKey} className="pointer-events-auto shadow-[0_8px_24px_rgba(37,35,58,0.18)]" /> : null}
     </div>
   );
 
-  const chip = "flex h-9 items-center gap-1.5 rounded-full border border-edge bg-white pl-[4.5px] pr-3.5 text-[12.6px]";
-  const h2 = "hand scribble text-[19.4px] leading-none";
-  const mint = { "--scribble": "#5dbb9a" } as React.CSSProperties;
+  const chip = "flex h-10 items-center gap-1.5 rounded-full bg-violet-pale pl-1 pr-3.5 text-[13.5px] font-bold text-violet-ink";
+  const h2 = "text-[17px] leading-[1.3] tracking-[-0.035em]";
   // 물어볼 항목: 처음 골라 두는 것(그 사람에게 아직 안 적힌 것부터 3개)은 큰 카드로, 나머지는 '더 물어볼 것' 칩으로. 고르고 끄는 건 둘 다 같은 토글
   const suggested = SECTIONS_BY_IMPORTANCE.filter((x) => topicsFor(target?.kind === "person" ? target.person : null).includes(x));
   const more = SECTIONS_BY_IMPORTANCE.filter((x) => !suggested.includes(x));
@@ -250,15 +246,14 @@ export function RequestForm({
       {target?.kind === "person" ? <input type="hidden" name="to" value={target.person.id} /> : null}
       <input type="hidden" name="name" value={name} />
 
-      {/* 받는 사람: 폴라로이드 + 이름 + 편지 든 캐릭터의 한마디. 정해져 있지 않으면 아래에서 찾아 고른다 */}
-      <section className="card relative mx-4 mt-6 px-3.5 pb-3.5 pt-4">
-        <TornTape color="pink" w={66} h={21} rotate={-38} className="-left-[15px] top-[8px]" />
+      {/* 받는 사람: 얼굴 + 이름 + 편지 든 캐릭터의 한마디. 정해져 있지 않으면 아래에서 찾아 고른다 */}
+      <section className="card relative mx-4 mt-3 px-4 pb-4 pt-4">
         <div className="flex items-center gap-3.5">
-          <FacePolaroid who={who0} photo={72} rotate={-4} />
+          <FaceBadge who={who0} size={72} />
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             {name ? (
-              <div className="flex min-h-[27px] items-center gap-1.5 pr-8">
-                <span className="hand-written min-w-0 truncate text-[24px] leading-[1.15]">{name}</span>
+              <div className="flex min-h-7 items-center gap-1.5 pr-8">
+                <span className="min-w-0 truncate text-[20px] font-extrabold leading-[1.2] tracking-[-0.035em]">{name}</span>
                 {target?.kind === "new" ? <TagChip>{t("voice.newPerson")}</TagChip> : null}
               </div>
             ) : null}
@@ -277,20 +272,20 @@ export function RequestForm({
               setQuery("");
               setTopics(topicsFor(null));
             }}
-            className="absolute right-0.5 top-0.5 flex h-11 w-11 items-center justify-center"
+            className="absolute right-1 top-1 grid h-11 w-11 place-items-center text-muted"
           >
-            <Icon name="close" size={15} strokeWidth={2.2} />
+            <Icon name="close" size={16} strokeWidth={2.2} />
           </button>
         ) : null}
         {fixed || who ? null : (
-          <div className="mt-3.5 border-t border-dashed border-edge pt-2.5">
-            <div className="flex min-h-[30.6px] items-center">
-              <label htmlFor="request-who" className={h2} style={mint}>
+          <div className="mt-4 border-t-[1.5px] border-dashed border-dash pt-3.5">
+            <div className="flex min-h-8 items-center">
+              <label htmlFor="request-who" className={`${h2} font-extrabold`}>
                 {t("request.who")}
               </label>
             </div>
             <div className="relative mt-2.5">
-              <svg aria-hidden="true" viewBox="0 0 24 24" width="16.2" height="16.2" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" className="pointer-events-none absolute left-[13.5px] top-[15.3px] text-muted">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" className="pointer-events-none absolute left-4 top-[17px] text-subtle">
                 <circle cx="11" cy="11" r="7" />
                 <path d="M20 20l-4-4" />
               </svg>
@@ -304,14 +299,14 @@ export function RequestForm({
                 maxLength={40}
                 enterKeyHint="go"
                 placeholder={t(people.length ? "people.search" : "request.whoPlaceholder")}
-                className="field !pl-[37.8px] [&::-webkit-search-cancel-button]:appearance-none"
+                className="field !pl-11 [&::-webkit-search-cancel-button]:appearance-none"
               />
             </div>
             {matches.length || (q && !exact) ? (
               <div className="mt-3 flex flex-wrap gap-2">
                 {matches.map((p) => (
                   <button key={p.id} type="button" onClick={() => choose(p)} className={chip}>
-                    <Avatar config={p.avatar} size={26} label={p.label} />
+                    <Avatar config={p.avatar} size={32} label={p.label} />
                     {p.label}
                   </button>
                 ))}
@@ -319,9 +314,9 @@ export function RequestForm({
                   <button
                     type="button"
                     onClick={chooseNew}
-                    className={`flex h-9 items-center gap-1.5 rounded-full border pl-3 pr-3.5 text-[12.6px] ${typedNew ? "border-edge bg-sky text-ink" : "border-dashed border-edge text-accent"}`}
+                    className={`flex h-10 items-center gap-1.5 rounded-full pl-3 pr-3.5 text-[13.5px] font-bold ${typedNew ? "bg-violet text-white" : "border-[1.5px] border-dashed border-dash text-violet-ink"}`}
                   >
-                    <Icon name="personAdd" size={15} strokeWidth={2} />
+                    <Icon name="personAdd" size={16} strokeWidth={2} />
                     {q}
                     <TagChip>{t("voice.newPerson")}</TagChip>
                   </button>
@@ -332,40 +327,41 @@ export function RequestForm({
         )}
       </section>
 
-      <section className="card relative mx-4 mt-3.5 px-3.5 pb-3.5 pt-2.5">
-        <div className="flex min-h-[30.6px] items-center justify-between gap-2">
-          <h2 className={h2} style={mint}>
-            {t("request.topics")}
-          </h2>
+      <section className="card relative mx-4 mt-3.5 px-4 pb-4 pt-3.5">
+        <div className="flex min-h-10 items-center justify-between gap-2">
+          <h2 className={h2}>{t("request.topics")}</h2>
           <span className="flex items-center gap-2">
             {/* 많이 고르면 받는 사람이 드는 시간만 슬쩍 보여 준다(기본 3개 안쪽에서는 숨김) */}
-            {!question && topics.length > ASK_DEFAULT_TOPICS ? <span className="text-[11.7px] text-muted">{t("request.burden", { n: askMinutes(topics) })}</span> : null}
+            {!question && topics.length > ASK_DEFAULT_TOPICS ? <span className="text-[12.5px] font-medium text-muted">{t("request.burden", { n: askMinutes(topics) })}</span> : null}
             {/* 보내는 단 하나의 길(주 동작): 링크를 만들어(한 번만) 공유창을 연다. 아직 못 보내면 눌렀을 때 까닭을 알린다 */}
             <button
               type="button"
               aria-label={t("request.share")}
               aria-busy={pending}
               onClick={onShare}
-              className={`-my-[7px] -mr-2.5 flex h-[44px] w-[44px] shrink-0 items-center justify-center ${reason || pending ? "opacity-60" : ""}`}
+              className={`-my-[2px] -mr-1 flex h-11 w-11 shrink-0 items-center justify-center ${reason || pending ? "opacity-60" : ""}`}
             >
-              <span className="flex h-[40px] w-[40px] items-center justify-center rounded-full border border-edge bg-sky">
-                <Icon name="share" size={21} strokeWidth={1.8} />
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-violet shadow-violet">
+                <Icon name="share" size={20} strokeWidth={1.9} />
               </span>
             </button>
           </span>
         </div>
         {question ? (
-          // 오늘의 질문 하나만 묻는 물어보기: 항목 대신 그 질문 하나(눈에 띄는 카드)
-          <div className="relative mt-3 flex items-center gap-3 rounded-[14px] border-[2.5px] border-ink bg-[#e4ecfa] px-3.5 py-4">
-            <Star size={22} rotate={14} className="-right-2 -top-3" />
+          // 질문 하나만 묻는 물어보기: 항목 대신 그 질문 하나(눈에 띄는 카드)
+          <div className="relative mt-3 flex items-center gap-3 rounded-[20px] bg-violet-wash px-4 py-4">
             <SectionIcon section={QUESTION_SECTION[question]} size={46} outline />
-            <span className="min-w-0 flex-1 text-[15px] leading-[1.45]">{aboutPrompt(question, name, locale)}</span>
+            <span className="min-w-0 flex-1 text-[16px] font-semibold leading-[1.45]">{aboutPrompt(question, name, locale)}</span>
           </div>
         ) : (
           <>
-            <div className="mt-2.5 mb-2 flex items-center gap-2">
-              <h3 className="hand text-[16.2px] leading-none">{t(suggested.length === ASK_DEFAULT_TOPICS ? "request.first3" : "request.first")}</h3>
-              {name.trim() ? <span className="inline-flex h-5.5 max-w-[60%] items-center -rotate-3 rounded-full bg-[#FDE6EB] px-2 text-[9.9px] leading-none text-red"><span className="truncate">{t("request.fitFor", { name: name.trim() })}</span></span> : null}
+            <div className="mb-2.5 mt-3 flex items-center gap-2">
+              <h3 className="text-[14px] font-extrabold leading-none tracking-[-0.03em] text-muted">{t(suggested.length === ASK_DEFAULT_TOPICS ? "request.first3" : "request.first")}</h3>
+              {name.trim() ? (
+                <span className="inline-flex h-[22px] max-w-[60%] items-center rounded-full bg-[#FFE6EE] px-2 text-[12px] font-bold leading-none text-[#B8336A]">
+                  <span className="truncate">{t("request.fitFor", { name: name.trim() })}</span>
+                </span>
+              ) : null}
             </div>
             <ul className="flex flex-col gap-2">
               {suggested.map((x) => {
@@ -378,16 +374,16 @@ export function RequestForm({
                       aria-label={topicLabel(x)}
                       aria-describedby={`topic-eg-${x}`}
                       onClick={() => toggle(x)}
-                      className={`flex min-h-15 w-full items-center gap-3 rounded-[12.6px] border border-edge py-2 pr-3 pl-2.5 text-left ${on ? "bg-sky-soft" : "bg-white"}`}
+                      className={`flex min-h-16 w-full items-center gap-3 rounded-[18px] py-2 pl-3 pr-3.5 text-left transition-colors ${on ? "bg-violet-soft" : "bg-white shadow-[inset_0_0_0_1.5px_#ECE8FB]"}`}
                     >
                       <CuteTopicIcon section={x} size={40} />
-                      <span className="flex min-w-0 flex-1 flex-col gap-[2.7px]">
-                        <span className={`hand text-[19.8px] leading-[1.05] ${x === "safety" ? "text-red" : ""}`}>{topicLabel(x)}</span>
-                        <span id={`topic-eg-${x}`} className="text-[10.8px] leading-[1.3] text-muted">
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className={`text-[17px] font-extrabold leading-[1.2] tracking-[-0.035em] ${x === "safety" ? "text-red" : ""}`}>{topicLabel(x)}</span>
+                        <span id={`topic-eg-${x}`} className="text-[12.5px] font-medium leading-[1.3] text-muted">
                           {topicEg(x)}
                         </span>
                       </span>
-                      <span aria-hidden="true" className={`flex h-[23.4px] w-[23.4px] shrink-0 items-center justify-center rounded-full border border-edge ${on ? "bg-sky text-ink" : "bg-white"}`}>
+                      <span aria-hidden="true" className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white ${on ? "bg-violet" : "border-[1.8px] border-edge-strong bg-white"}`}>
                         {on ? <CheckGlyph size={14} /> : null}
                       </span>
                     </button>
@@ -397,9 +393,9 @@ export function RequestForm({
             </ul>
             {more.length ? (
               <>
-                <div className="mt-4 mb-2 flex items-center gap-2">
-                  <h3 className="hand text-[16.2px] leading-none">{t("request.more")}</h3>
-                  <span aria-hidden="true" className="h-0 flex-1 border-t border-dashed border-edge" />
+                <div className="mb-2.5 mt-5 flex items-center gap-2">
+                  <h3 className="text-[14px] font-extrabold leading-none tracking-[-0.03em] text-muted">{t("request.more")}</h3>
+                  <span aria-hidden="true" className="h-0 flex-1 border-t-[1.5px] border-dashed border-dash" />
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {more.map((x) => {
@@ -410,14 +406,14 @@ export function RequestForm({
                         type="button"
                         aria-pressed={on}
                         onClick={() => toggle(x)}
-                        className={`inline-flex h-9.5 items-center gap-1.5 rounded-full border border-edge pr-3 pl-2 text-[12.2px] leading-none ${on ? "bg-sky-soft" : "bg-white"}`}
+                        className={`relative inline-flex h-10 items-center gap-1.5 rounded-full pl-1.5 pr-3 text-[13.5px] font-bold leading-none before:absolute before:-inset-y-0.5 before:inset-x-0 before:content-[''] ${on ? "bg-violet text-white" : "bg-violet-pale text-violet-ink"}`}
                       >
-                        <CuteTopicIcon section={x} size={24} />
+                        <CuteTopicIcon section={x} size={28} />
                         {topicLabel(x)}
                         {on ? (
-                          <CheckGlyph size={13} />
+                          <CheckGlyph size={14} />
                         ) : (
-                          <svg aria-hidden="true" width={u(13)} height={u(13)} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="text-muted">
+                          <svg aria-hidden="true" width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" className="text-subtle">
                             <path d="M12 5v14M5 12h14" />
                           </svg>
                         )}

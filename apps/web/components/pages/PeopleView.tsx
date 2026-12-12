@@ -21,7 +21,7 @@ export function PeopleView({ locale, rows, recent, folders, meAvatar, initialPic
         initialXmas={initialXmas}
         sheet={folderSheetLabels(t)}
         labels={{
-          title: t("home.people"),
+          title: t("nav.people"),
           summary: t("people.summary", { n: "{n}", f: "{f}" }),
           bannerTitle: t("people.bannerTitle"),
           bannerCta: t("home.ask"),

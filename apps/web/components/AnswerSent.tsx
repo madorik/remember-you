@@ -6,11 +6,12 @@ import { AnswerDone } from "@/components/AnswerDone";
 import { useT } from "@/components/editors/shared";
 import { GetAppLink } from "@/components/GetAppLink";
 import { useIsNative } from "@/components/native";
+import { Pill } from "@/components/ui";
 
 /** 편지 봉투(나도 물어보기 단추) */
 function Envelope() {
   return (
-    <svg aria-hidden="true" width="18.9" height="18.9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+    <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
       <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" />
       <path d="M4.5 7.5l7.5 5.5 7.5-5.5" />
     </svg>
@@ -44,22 +45,21 @@ export function AnswerSent({ locale, from, topics, signedIn, savedMine }: { loca
       }
     >
       {inApp ? (
-        <Link href={here} className="btn-primary w-full">
-          <Envelope />
+        <Pill href={here} icon={<Envelope />} className="!px-5">
           {t("answer.askBack")}
-        </Link>
+        </Pill>
       ) : (
-        <GetAppLink href={`/get?from=answer&next=${encodeURIComponent(here)}`} appPath={askBack} className="btn-primary w-full">
+        <GetAppLink href={`/get?from=answer&next=${encodeURIComponent(here)}`} appPath={askBack} className="inline-flex h-[38px] shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-violet px-5 text-[14px] font-bold text-white transition-transform active:scale-[0.97]">
           <Envelope />
           {t("answer.askBackApp")}
         </GetAppLink>
       )}
       {savedMine ? (
-        <Link href="/me" className="flex min-h-11 items-center justify-center text-[12.6px] text-muted">
+        <Link href="/me" className="flex min-h-11 items-center justify-center text-[13px] font-semibold text-muted">
           {t("answer.openApp")}
         </Link>
       ) : signedIn ? null : (
-        <Link href={`/?next=${encodeURIComponent("/home")}`} className="flex min-h-11 items-center justify-center text-[12.6px] text-muted underline decoration-[1.5px] underline-offset-4">
+        <Link href={`/?next=${encodeURIComponent("/home")}`} className="flex min-h-11 items-center justify-center text-[13px] font-semibold text-muted underline decoration-[1.5px] underline-offset-4">
           {t("answer.signInDone")}
         </Link>
       )}

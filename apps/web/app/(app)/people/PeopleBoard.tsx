@@ -5,14 +5,14 @@ import Link from "@/components/AppLink";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { addToFolder, removeContacts, setFolderMembers } from "@/app/actions/people";
 import { Avatar } from "@/components/Avatar";
-import { FolderArt, FolderMini } from "@/components/FolderArt";
+import { FaceStack, FOLDER_TILE, FolderMini } from "@/components/FolderArt";
 import { FolderSheet } from "@/components/FolderSheet";
+import { Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
-import { DrawnCheck, Icon } from "@/components/marks";
-import { RowBody, type PersonRow } from "@/components/PersonRow";
+import { ListNotebook, ROW_LINE, RowBody, type PersonRow } from "@/components/PersonRow";
 import { ROW_MENU_CLASS, usePersonRowMenu } from "@/components/PersonRowMenu";
 import { Sheet } from "@/components/Sheet";
-import { TornTape } from "@/components/TornTape";
+import { Pill } from "@/components/ui";
 import type { FolderSheetLabels, FolderView } from "@/lib/folders";
 import { matchesPerson } from "@/lib/search";
 import { useDragToFolder } from "./useDragToFolder";
@@ -114,10 +114,9 @@ function sortRows(rows: PersonRow[], sort: Sort | null): PersonRow[] {
 /** 찾는 사람이 없을 때: 찾던 이름으로 새 사람 적기 */
 function NewNamed({ href, label }: { href: string; label: string }) {
   return (
-    <Link href={href} className="btn-outline !h-12 min-w-0 px-4">
-      <Icon name="personAdd" size={18} strokeWidth={2} />
+    <Pill href={href} tone="soft" icon={<Icon name="personAdd" size={18} strokeWidth={2} />} className="max-w-full self-start">
       <span className="min-w-0 truncate">{label}</span>
-    </Link>
+    </Pill>
   );
 }
 
@@ -125,9 +124,9 @@ function NewNamed({ href, label }: { href: string; label: string }) {
 const LONG_LIST = 40;
 /** 이 수 이하면 사람을 폴더 칸 위에 모두 보인다 */
 const FEW_PEOPLE = 3;
-/** 폴더 칸을 살짝씩 다르게 기울인 종이 */
-const FOLDER_TILT = ["-rotate-[1.5deg]", "rotate-1", "-rotate-[0.5deg]", "rotate-[0.8deg]"];
 const LAZY_ROW = "[content-visibility:auto] [contain-intrinsic-size:auto_57px]";
+/** 구역 사이 점선(시안 P1: 위 12·아래 4) */
+const DIVIDER = "mb-1 mt-3 border-t-[1.5px] border-dashed border-dash";
 
 /**
  * 내 사람들: 맨 위에 즐겨찾기한 사람(어느 폴더에 있든 모아서, 제목을 눌러 접고 편다), 그 아래 폴더 칸(누르면 그 폴더, 맨 끝은 새 폴더), 아래에 아직 폴더에 없는 사람(즐겨찾기 먼저).
@@ -326,7 +325,7 @@ export function PeopleBoard({
   const favCount = rows.filter((r) => r.favorite).length;
   // 정렬 칩(이름순 · 생일 가까운 순 · 최근 추가순). 즐겨찾기는 늘 맨 위
   const sortChips = (
-    <div role="group" aria-label={labels.sort} className="flex flex-wrap gap-2 pb-2.5">
+    <div role="group" aria-label={labels.sort} className="flex flex-wrap gap-1.5 pb-2">
       {(
         [
           ["name", labels.sortName],
@@ -334,7 +333,7 @@ export function PeopleBoard({
           ["recent", labels.sortRecent],
         ] as const
       ).map(([key, label]) => (
-        <button key={key} type="button" aria-pressed={sort === key} onClick={() => setSort(sort === key ? null : key)} className="chip !min-h-9 !px-3.5 !text-[12.6px]">
+        <button key={key} type="button" aria-pressed={sort === key} onClick={() => setSort(sort === key ? null : key)} className="chip !min-h-[30px] !px-3 !text-[12.5px]">
           {label}
         </button>
       ))}
@@ -343,7 +342,7 @@ export function PeopleBoard({
   const filled = folders.filter((f) => f.memberIds.some((id) => byId.has(id)));
 
   // 사람 한 줄(눌러 사람 화면, 꾹 눌러 끌면 폴더 칸에 넣고, 끌지 않고 가만히 꾹 누르면 지우기 메뉴)
-  const dragRow = (r: PersonRow) => {
+  const dragRow = (r: PersonRow, hideHeart = false) => {
     const menu = rowMenu.rowProps({ contactId: r.contactId, name: r.name }, { press: false, ignore: () => !!drag.dragging });
     return (
       <li
@@ -351,114 +350,204 @@ export function PeopleBoard({
         onPointerDown={(e) => drag.onPointerDown(e, r.contactId, r.name, "list")}
         onContextMenu={menu.onContextMenu}
         onKeyDown={menu.onKeyDown}
-        className={`${ROW_MENU_CLASS} border-t border-dashed border-ink/30 first:border-t-0 ${lazyRow} ${drag.dragging?.id === r.contactId ? "opacity-40" : ""}`}
+        className={`${ROW_MENU_CLASS} ${ROW_LINE} ${lazyRow} ${drag.dragging?.id === r.contactId ? "opacity-40" : ""}`}
       >
-        <Link href={`/people/${r.contactId}`} draggable={false} className="flex min-h-[50.4px] items-center gap-2.5">
-          <RowBody row={r} avatarLabel={labels.avatarOf.replace("{name}", r.name)} />
+        <Link href={`/people/${r.contactId}`} draggable={false} className="flex min-h-14 items-center gap-[11px]">
+          <RowBody row={r} hideHeart={hideHeart} />
         </Link>
       </li>
     );
   };
+  // 구역 제목 한 줄(시안: 높이 40, 16/800 + 개수 13/700)
+  const count = (n: number) => <span className="text-[13px] font-bold text-subtle">{n}</span>;
+
+  // 최근 본 사람: 둥근 얼굴 + 짧은 이름 한 줄(가로로 밀린다). 누르면 그 사람 화면. 고르는 중·찾는 중에는 숨긴다
+  const recentSection =
+    picking || searching || recentRows.length < 2 ? null : (
+      <section aria-label={labels.recent}>
+        <h2 className="flex h-10 items-center text-[16px] font-extrabold">{labels.recent}</h2>
+        <ul className="-mr-4 flex gap-1 overflow-x-auto pb-1 pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {recentRows.map((r) => (
+            <li key={r.contactId} className="w-14 shrink-0">
+              <Link href={`/people/${r.contactId}`} className="flex min-h-[72px] flex-col items-center gap-1 pt-1 active:opacity-70">
+                <Avatar config={r.avatar} size={44} label={r.name} decorative />
+                <span className="w-full truncate text-center text-[12.5px] font-bold leading-[1.2]">{r.name}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    );
   // 즐겨찾기: 어느 폴더에 있든 한곳에 모아 바로 본다. 제목을 누르면 접힌다
   const favSection = favRows.length ? (
-    <section aria-label={labels.favorites} className="relative">
-      <h2 className="px-6 pt-5">
-        <button type="button" aria-expanded={favOpen} aria-controls="people-fav" onClick={() => setFavOpen(!favOpen)} className="flex min-h-11 w-full items-baseline gap-1.5 text-left">
-          <span className="text-[23.4px] leading-none">
-            {labels.favorites}
-            {/* 사람 줄의 즐겨찾기 표시와 같은 분홍 하트(글자 줄 안에) */}
-            <svg aria-hidden="true" width="15.3" height="15.3" viewBox="0 0 24 24" fill="#E8627C" className="ml-1 inline-block align-[-1px]">
-              <path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" />
-            </svg>
-          </span>
-          <span className="font-sans text-[12.6px] font-normal text-muted">{favRows.length}</span>
-          <Icon name="chevron" size={18} strokeWidth={2} className={`ml-auto self-center text-muted transition-transform ${favOpen ? "rotate-90" : ""}`} />
+    <section aria-label={labels.favorites}>
+      <h2>
+        <button type="button" aria-expanded={favOpen} aria-controls="people-fav" onClick={() => setFavOpen(!favOpen)} className="flex h-10 w-full items-center gap-1.5 text-left">
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="#E8627C" className="shrink-0">
+            <path d="M12 21s-8-4.9-8-11a4.6 4.6 0 0 1 8-3.1A4.6 4.6 0 0 1 20 10c0 6.1-8 11-8 11z" />
+          </svg>
+          <span className="text-[16px] font-extrabold">{labels.favorites}</span>
+          {count(favRows.length)}
+          <Icon name="chevron" size={18} strokeWidth={2} className={`ml-auto text-faint transition-transform ${favOpen ? "rotate-90" : ""}`} />
         </button>
       </h2>
       {favOpen ? (
-        <div id="people-fav" className="card relative mx-4 px-3.5">
-          <ul className="flex flex-col">{favRows.map(dragRow)}</ul>
-        </div>
+        <ul id="people-fav" className="flex flex-col">
+          {favRows.map((r) => dragRow(r, true))}
+        </ul>
       ) : null}
     </section>
   ) : null;
   // 폴더 없음: 폴더에도 없고 즐겨찾기도 아닌 사람. 다 넣었으면 이 칸은 없다. 몇 명 안 되면 끝에 사람 추가하기 줄
   const unfiledSection = unfiled.length ? (
-    <section aria-label={labels.unfiled} className="relative">
-      <h2 className="flex items-baseline gap-1.5 px-6 pb-2 pt-5">
-        <span className="text-[23.4px] leading-none">{labels.unfiled}</span>
-        <span className="font-sans text-[12.6px] font-normal text-muted">{unfiled.length}</span>
+    <section aria-label={labels.unfiled}>
+      <h2 className="flex h-10 items-center gap-1.5">
+        <span className="text-[16px] font-extrabold">{labels.unfiled}</span>
+        {count(unfiled.length)}
       </h2>
-      {unfiled.length > 1 && !few ? <div className="px-4">{sortChips}</div> : null}
-      <div className="card relative mx-4 px-3.5">
-        <TornTape color="pink" w={50} h={15} rotate={-30} className="-left-1.5 -top-[8.1px]" />
-        <ul className="flex flex-col">
-          {unfiled.map(dragRow)}
-          {few ? (
-            <li className="border-t border-dashed border-ink/30">
-              <Link href="/people/new" className="flex min-h-[50.4px] items-center gap-2.5 text-[15.3px] text-accent">
-                <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-dashed border-edge text-ink">
-                  <Icon name="personAdd" size={20} strokeWidth={1.8} />
-                </span>
-                {labels.addRow}
-              </Link>
-            </li>
-          ) : null}
-        </ul>
-      </div>
+      {unfiled.length > 1 && !few ? sortChips : null}
+      <ul className="flex flex-col">
+        {unfiled.map((r) => dragRow(r))}
+        {few ? (
+          <li className={ROW_LINE}>
+            <Link href="/people/new" className="flex min-h-14 items-center gap-[11px] text-[15px] font-bold text-violet-ink">
+              <span aria-hidden="true" className="flex h-[38px] w-[38px] shrink-0 items-center justify-center rounded-full border-[1.5px] border-dashed border-[#B9AFEE] text-violet">
+                <Icon name="personAdd" size={20} strokeWidth={1.8} />
+              </span>
+              {labels.addRow}
+            </Link>
+          </li>
+        ) : null}
+      </ul>
     </section>
   ) : null;
+  // 폴더: 칸마다 폴더 색 바탕에 든 사람 얼굴 겹침 + 이름·인원. 끄는 중 손가락 아래 칸은 보라 테두리로
+  const foldersSection = (
+    <section aria-label={labels.folders}>
+      <div className="flex h-10 items-center gap-1.5">
+        <h2 className="flex items-center gap-1.5">
+          <span className="text-[16px] font-extrabold">{labels.folders}</span>
+          {count(folders.length)}
+        </h2>
+        {/* 새 폴더: 글자 없이 아이콘만, 제목 줄 오른쪽 끝 */}
+        <button
+          type="button"
+          aria-label={labels.newFolder}
+          aria-haspopup="dialog"
+          onClick={() => setMaking(true)}
+          className="relative ml-auto grid h-9 w-9 shrink-0 place-items-center rounded-full border-[1.5px] border-dashed border-[#B9AFEE] text-violet transition-transform before:absolute before:-inset-1 before:content-[''] active:scale-95"
+        >
+          <Icon name="plus" size={20} strokeWidth={2} />
+        </button>
+      </div>
+      <div className="mt-1.5 grid grid-cols-3 gap-2">
+        {folders.map((f) => {
+          const target = !!drag.dragging && drag.over === f.id;
+          const tile = FOLDER_TILE[f.color];
+          const n = membersOf(f).length;
+          return (
+            <Link
+              key={f.id}
+              href={`/people/folder/${f.id}`}
+              data-drop={f.id}
+              className={`flex h-[98px] min-w-0 flex-col items-center justify-center gap-[7px] rounded-[18px] px-1 transition-[transform,box-shadow] active:scale-[0.97] ${target ? "scale-[1.04]" : ""}`}
+              style={{ background: tile.bg, boxShadow: target ? "inset 0 0 0 2px #5B4BD6" : `inset 0 0 0 1.5px ${tile.ring}` }}
+            >
+              <FaceStack faces={facesOf(f)} total={n} ring={tile.bg} />
+              <span className="w-full truncate text-center">
+                <span className="text-[14px] font-extrabold">{f.name}</span> <span aria-hidden="true" className="text-[12px] font-bold text-subtle">{n}</span>
+                <span className="sr-only">{labels.count.replace("{n}", String(n))}</span>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+    </section>
+  );
+  // 물어보기: 노트 맨 아래 한 줄(카드 전체를 누른다). 점선 카드 + 편지 든 캐릭터 + 한 줄 + 물어보기 알약. 찾는 중·선택 중에는 숨긴다
+  const banner =
+    picking || searching || !rows.length ? null : (
+      <Link href="/request" className="mt-5 flex items-center gap-2.5 rounded-2xl border-[1.5px] border-dashed border-dash bg-white py-2 pl-2.5 pr-3 transition-transform active:scale-[0.99]">
+        <span aria-hidden="true" className="flex h-10 w-10 shrink-0 items-end justify-center">
+          <Mascot pose={6} size={36} />
+        </span>
+        <span className="min-w-0 flex-1 text-balance text-[14px] font-bold leading-[1.3]">{labels.bannerTitle}</span>
+        <span className="inline-flex h-[34px] shrink-0 items-center gap-[5px] whitespace-nowrap rounded-full bg-violet-soft pl-2.5 pr-3.5 text-[13px] font-bold text-violet-ink">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+            <rect x="3" y="6" width="18" height="13" rx="2.5" />
+            <path d="M3.8 7.5l8.2 6 8.2-6" />
+          </svg>
+          {labels.bannerCta}
+        </span>
+      </Link>
+    );
+
+  // 평소 화면: 최근 본 사람 · 즐겨찾기 · 폴더 · 폴더 없음(몇 명 안 되면 폴더 없음이 폴더 칸 위) 사이를 점선으로 나눈다
+  const sections = [recentSection, favSection, few ? unfiledSection : null, foldersSection, few ? null : unfiledSection].filter((x): x is React.ReactElement => !!x);
+  const emptyHint = rows.length ? null : (
+    <section className="flex flex-col gap-3 pb-2 pt-3">
+      <p className="text-[15px] font-medium leading-[1.5] text-muted">{labels.empty}</p>
+      <div className="flex flex-wrap gap-2">
+        <Pill href="/people/new" tone="soft">
+          {labels.add}
+        </Pill>
+        <Pill href="/request">{labels.bannerCta}</Pill>
+      </div>
+    </section>
+  );
+  const notFound = (
+    <div className="flex flex-col gap-3 pt-4">
+      <p className="text-[14px] font-medium text-muted">{labels.searchEmpty}</p>
+      {newName ? <NewNamed href={`/people/new?name=${encodeURIComponent(newName)}`} label={labels.addNamed.replace("{name}", newName)} /> : null}
+    </div>
+  );
 
   return (
     <>
       {picking ? (
-        <div className="relative flex items-center gap-2.5 pl-3.5 pr-4 pt-4">
+        <header className="relative flex items-center gap-2.5 pl-3 pr-4 pt-[9px]">
           <button
             type="button"
             aria-label={labels.cancel}
             onClick={() => setPicking(false)}
-            className="relative flex h-11 w-11 before:absolute before:-inset-[2.2px] shrink-0 items-center justify-center rounded-full border border-edge bg-white transition-transform active:scale-95"
+            className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white shadow-soft transition-transform active:scale-95"
           >
             <Icon name="close" size={22} strokeWidth={2} />
           </button>
-          <h1 aria-live="polite" className="min-w-0 flex-1 truncate text-[25.9px] leading-[1.1]">
+          <h1 aria-live="polite" className="min-w-0 flex-1 truncate text-[28px] font-extrabold leading-[1.15] tracking-[-0.045em]">
             <span className="hl">{pickedHead}</span>
             {pickedRest ? ` ${pickedRest}` : ""}
           </h1>
-          <button type="button" onClick={toggleAll} className="pill relative shrink-0 !h-10 !bg-sky-soft !px-3.5 !text-[13.5px]">
+          <button type="button" onClick={toggleAll} className="pill relative shrink-0 !h-10 !px-[15px] before:absolute before:-inset-y-0.5 before:inset-x-0 before:content-['']">
             {allOn ? labels.selectNone : labels.selectAll}
           </button>
-        </div>
+        </header>
       ) : (
-        <div className="relative flex items-end justify-between gap-2 pl-5 pr-4 pt-4">
+        <header className="relative flex items-end justify-between gap-2 pl-[22px] pr-4 pt-[9px]">
           <div className="flex min-w-0 flex-col">
-            <h1 className="scribble self-start text-[30.8px] leading-none">{labels.title}</h1>
-            {rows.length ? <span className="mt-3.5 text-[12.6px] text-muted">{labels.summary.replace("{n}", String(rows.length)).replace("{f}", String(favCount))}</span> : null}
+            <h1 className="text-[28px] font-extrabold leading-[1.15] tracking-[-0.045em]">{labels.title}</h1>
+            {rows.length ? <p className="mt-1 text-[13px] font-semibold leading-[1.2] text-muted">{labels.summary.replace("{n}", String(rows.length)).replace("{f}", String(favCount))}</p> : null}
           </div>
           <div className="flex shrink-0 items-center gap-2">
             {/* 직접 적기: 사람 아이콘 + */}
-            <Link
-              href="/people/new"
-              aria-label={labels.add}
-              className="relative flex h-11 w-11 before:absolute before:-inset-[2.2px] items-center justify-center rounded-full border border-edge bg-white transition-transform active:scale-95"
-            >
+            <Link href="/people/new" aria-label={labels.add} className="relative grid h-11 w-11 place-items-center rounded-full bg-white shadow-soft transition-transform active:scale-95">
               <Icon name="personAdd" size={22} strokeWidth={1.8} />
             </Link>
             {canPick ? (
-              <button type="button" onClick={() => setPicking(true)} className="pill relative shrink-0 !h-10 !gap-[4.5px] !bg-sky-soft !pl-2.5 !pr-3.5 !text-[13.5px]">
-                <Icon name="check" size={17} strokeWidth={1.7} />
+              <button type="button" onClick={() => setPicking(true)} className="pill relative shrink-0 !gap-[5px] !pl-3 !pr-[15px] before:absolute before:-inset-y-0.5 before:inset-x-0 before:content-['']">
+                <Icon name="check" size={16} strokeWidth={2.4} />
                 {labels.pick}
               </button>
             ) : null}
           </div>
-        </div>
+        </header>
       )}
 
       {rows.length ? (
-        <div className="relative px-4 pt-5">
-          <svg aria-hidden="true" viewBox="0 0 24 24" width="16.2" height="16.2" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" className="pointer-events-none absolute left-[27.9px] top-[30.6px] text-muted">
-            <circle cx="11" cy="11" r="7" />
-            <path d="M20 20l-4-4" />
+        <div className="mx-4 mt-3.5 flex h-[46px] items-center gap-[9px] rounded-2xl bg-white pl-3.5 pr-1 shadow-[0_2px_8px_rgba(76,62,180,0.05)] focus-within:ring-2 focus-within:ring-violet">
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="pointer-events-none shrink-0 text-subtle">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="M16 16l4 4" />
           </svg>
           <input
             type="search"
@@ -467,232 +556,137 @@ export function PeopleBoard({
             placeholder={labels.search}
             aria-label={labels.search}
             enterKeyHint="search"
-            className="h-[41.4px] w-full rounded-[12.6px] border border-edge bg-white pl-[39.6px] pr-12 text-[16px] outline-none placeholder:text-muted focus:border-mango-deep [&::-webkit-search-cancel-button]:appearance-none"
+            className="h-full min-w-0 flex-1 bg-transparent text-[16px] font-medium outline-none placeholder:text-[#9A96B0] [&::-webkit-search-cancel-button]:appearance-none"
           />
           {find ? (
-            <button type="button" aria-label={labels.clear} onClick={() => setFind("")} className="absolute right-5 top-[18.9px] flex h-11 w-11 before:absolute before:-inset-[2.2px] items-center justify-center text-muted">
+            <button type="button" aria-label={labels.clear} onClick={() => setFind("")} className="grid h-11 w-11 shrink-0 place-items-center text-subtle">
               <Icon name="close" size={18} strokeWidth={2} />
             </button>
           ) : null}
         </div>
       ) : null}
 
-      {/* 최근 본 사람: 둥근 얼굴 + 짧은 이름 한 줄(가로로 밀린다). 누르면 그 사람 화면 */}
-      {picking || searching || recentRows.length < 2 ? null : (
-        <section aria-label={labels.recent} className="relative pt-4">
-          <h2 className="hand px-5 text-[16.2px] leading-none">{labels.recent}</h2>
-          <ul className="mt-1.5 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            {recentRows.map((r) => (
-              <li key={r.contactId} className="w-[54px] shrink-0">
-                <Link href={`/people/${r.contactId}`} className="flex min-h-[72px] flex-col items-center gap-1 pt-1.5 active:opacity-70">
-                  <Avatar config={r.avatar} size={44} label={r.name} decorative />
-                  <span className="hand w-full truncate text-center text-[15.3px] leading-[1.1]">{r.name}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {/* 물어보기: 찾기 칸 밑 한 줄(카드 전체를 누른다). 점선 카드 + 편지 든 캐릭터 + 고르게 두 줄 + 물어보기 알약. 찾는 중·선택 중에는 숨긴다 */}
-      {picking || searching || !rows.length ? null : (
-        <Link
-          href="/request"
-          className="relative mx-4 mt-5 flex items-center gap-2.5 rounded-2xl border border-dashed border-ink/30 bg-white py-1.5 pl-2 pr-3 transition-transform active:scale-[0.99]"
-        >
-          <TornTape color="mint" w={60} h={18} rotate={5} className="-top-2.5 right-[23.4px]" />
-          <span className="flex h-[46.8px] w-[46.8px] shrink-0 items-end justify-center">
-            <Mascot pose={6} size={42} />
-          </span>
-          <span className="hand-written min-w-0 flex-1 text-balance text-[18.6px] leading-[1.15]">{labels.bannerTitle}</span>
-          <span className="flex h-[30.6px] shrink-0 items-center gap-[4.5px] whitespace-nowrap rounded-full border border-edge bg-sky-soft pl-2.5 pr-3.5 text-[12.6px]">
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="15.3" height="15.3" fill="none" stroke="#1F2340" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
-              <rect x="3" y="6" width="18" height="13" rx="2" fill="#F9CBD5" />
-              <path d="M3.8 7l8.2 6.2L20.2 7" />
-            </svg>
-            {labels.bannerCta}
-          </span>
-        </Link>
-      )}
-
-      {picking ? (
-        <div className="flex flex-col px-4">
-          {/* 빠른 고르기 칩 한 줄: 나도 같이(켜고 끈다) + 폴더 모두 선택. 정렬 칩은 고르는 동안 뺀다 */}
-          <div role="group" aria-label={labels.folders} className="-mx-4 -mb-[2.7px] flex gap-2 overflow-x-auto px-4 pb-[2.7px] pt-3 [scrollbar-width:none]">
-            <button
-              type="button"
-              aria-pressed={withMe}
-              onClick={() => setWithMe(!withMe)}
-              className={`relative flex h-[34.2px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pl-2 pr-3.5 text-[15.3px] before:absolute before:-inset-y-[3px] before:inset-x-0 before:content-[''] ${withMe ? "chip-on" : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]"}`}
-            >
-              <Avatar config={meAvatar} size={24} label={labels.meName} decorative />
-              {labels.withMe}
-            </button>
-            {filled.map((f) => {
-              const ids = f.memberIds.filter((id) => byId.has(id));
-              const all = ids.every((id) => picked.includes(id));
-              return (
-                <button
-                  key={f.id}
-                  type="button"
-                  aria-pressed={all}
-                  aria-label={labels.pickFolder.replace("{name}", f.name)}
-                  onClick={() => toggleMany(ids, !all)}
-                  className={`relative flex h-[34.2px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pl-3 pr-3.5 text-[15.3px] before:absolute before:-inset-y-[3px] before:inset-x-0 before:content-[''] ${all ? "chip-on" : "bg-white shadow-[inset_0_0_0_1px_var(--color-edge)]"}`}
-                >
-                  <FolderMini color={f.color} size={18} />
-                  {f.name}
-                  <span className={`num text-[12.8px] ${all ? "text-ink-2" : "text-muted"}`}>{ids.length}</span>
-                </button>
-              );
-            })}
-          </div>
-          {searching && !found.length ? (
-            <div className="flex flex-col gap-3 px-2 pt-5">
-              <p className="text-[14.4px] text-muted">{labels.searchEmpty}</p>
-              {newName ? <NewNamed href={`/people/new?name=${encodeURIComponent(newName)}`} label={labels.addNamed.replace("{name}", newName)} /> : null}
+      <ListNotebook roomy={!rows.length}>
+        {picking ? (
+          <div className="flex flex-col">
+            {/* 빠른 고르기 칩 한 줄: 나도 같이(켜고 끈다) + 폴더 모두 선택. 정렬 칩은 고르는 동안 뺀다 */}
+            <div role="group" aria-label={labels.folders} className="-mr-4 flex gap-2 overflow-x-auto py-3 pr-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              <button type="button" aria-pressed={withMe} onClick={() => setWithMe(!withMe)} className="chip shrink-0 !pl-1.5 !pr-3.5 !text-[14px]">
+                <Avatar config={meAvatar} size={24} label={labels.meName} decorative />
+                {labels.withMe}
+              </button>
+              {filled.map((f) => {
+                const ids = f.memberIds.filter((id) => byId.has(id));
+                const all = ids.every((id) => picked.includes(id));
+                return (
+                  <button key={f.id} type="button" aria-pressed={all} aria-label={labels.pickFolder.replace("{name}", f.name)} onClick={() => toggleMany(ids, !all)} className="chip shrink-0 !pl-3 !pr-3.5 !text-[14px]">
+                    <FolderMini color={f.color} size={18} />
+                    {f.name}
+                    <span className="text-[12.5px] opacity-70">{ids.length}</span>
+                  </button>
+                );
+              })}
             </div>
-          ) : null}
-          {/* 체크는 왼쪽, 줄 어디를 눌러도 고른다. 고른 줄은 연한 망고 */}
-          <div className={`card relative mt-5 ${found.length ? "" : "hidden"}`}>
-            <TornTape color="pink" w={50} h={15} rotate={-30} className="-left-1.5 -top-[8.1px]" />
-            <ul className="flex flex-col">
+            {searching && !found.length ? notFound : null}
+            {/* 체크는 왼쪽 여백선 위, 줄 어디를 눌러도 고른다. 고른 줄은 연보라 띠 */}
+            <ul className={`flex flex-col ${found.length ? "" : "hidden"}`}>
               {found.map((r) => {
                 const on = picked.includes(r.contactId);
                 return (
-                  <li key={r.contactId} className={`border-t border-dashed border-ink/30 first:rounded-t-[14.4px] first:border-t-0 last:rounded-b-[14.4px] ${on ? "bg-sky-soft" : ""} ${lazyRow}`}>
+                  <li key={r.contactId} className={`relative ${ROW_LINE} ${lazyRow}`}>
                     <button
                       type="button"
                       aria-pressed={on}
                       aria-label={labels.pickOne.replace("{name}", r.tag ? `${r.name} ${r.tag}` : r.name)}
                       onClick={() => toggle(r.contactId)}
-                      className="flex min-h-[50.4px] w-full items-center gap-2.5 px-3.5 text-left"
+                      className={`-ml-6 -mr-4 flex min-h-14 w-[calc(100%+40px)] items-center gap-[11px] pl-6 pr-4 text-left transition-colors ${on ? "bg-violet/[0.07]" : ""}`}
                     >
-                      <DrawnCheck on={on} />
-                      <RowBody row={r} avatarLabel={labels.avatarOf.replace("{name}", r.name)} />
+                      <RowBody row={r} />
                     </button>
+                    <span
+                      aria-hidden="true"
+                      className={`pointer-events-none absolute -left-[22px] top-1/2 z-[1] grid h-5 w-5 -translate-y-1/2 place-items-center rounded-md transition-colors ${
+                        on ? "bg-violet text-white" : "border-[1.8px] border-edge-strong bg-white"
+                      }`}
+                    >
+                      {on ? (
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M5 12.5l4.5 4.5L19 7.5" />
+                        </svg>
+                      ) : null}
+                    </span>
                   </li>
                 );
               })}
             </ul>
           </div>
-        </div>
-      ) : searching ? (
-        found.length ? (
-          <ul className="card mx-4 mt-3.5 flex flex-col px-3.5">
-            {found.map((r) => (
-              <li key={r.contactId} {...rowMenu.rowProps({ contactId: r.contactId, name: r.name })} className={`${ROW_MENU_CLASS} border-t border-dashed border-ink/30 first:border-t-0 ${lazyRow}`}>
-                <Link href={`/people/${r.contactId}`} className="flex min-h-[50.4px] items-center gap-2.5">
-                  <RowBody row={r} avatarLabel={labels.avatarOf.replace("{name}", r.name)} />
-                </Link>
-              </li>
-            ))}
-          </ul>
+        ) : searching ? (
+          found.length ? (
+            <ul className="flex flex-col pt-1">
+              {found.map((r) => (
+                <li key={r.contactId} {...rowMenu.rowProps({ contactId: r.contactId, name: r.name })} className={`${ROW_MENU_CLASS} ${ROW_LINE} ${lazyRow}`}>
+                  <Link href={`/people/${r.contactId}`} className="flex min-h-14 items-center gap-[11px]">
+                    <RowBody row={r} />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            notFound
+          )
         ) : (
-          <div className="flex flex-col gap-3 px-6 pt-6">
-            <p className="text-[14.4px] text-muted">{labels.searchEmpty}</p>
-            {newName ? <NewNamed href={`/people/new?name=${encodeURIComponent(newName)}`} label={labels.addNamed.replace("{name}", newName)} /> : null}
-          </div>
-        )
-      ) : (
-        <div onClickCapture={drag.onClickCapture}>
-          {/* 아직 아무도 없으면 홈 빈 화면과 같은 두 가지로 시작한다 */}
-          {rows.length ? null : (
-            <section className="card mx-4 mt-4 flex flex-col gap-3 px-4 pb-4 pt-5">
-              <p className="px-1.5 text-[15.3px] leading-[1.5] text-muted">{labels.empty}</p>
-              <div className="grid grid-cols-2 gap-2.5">
-                <Link href="/people/new" className="btn-outline">
-                  {labels.add}
-                </Link>
-                <Link href="/request" className="btn-primary">
-                  {labels.bannerCta}
-                </Link>
+          <div onClickCapture={drag.onClickCapture}>
+            {/* 아직 아무도 없으면 홈 빈 화면과 같은 두 가지로 시작한다 */}
+            {emptyHint}
+            {emptyHint ? <div aria-hidden="true" className={DIVIDER} /> : null}
+            {sections.map((section, i) => (
+              <div key={section.key ?? i}>
+                {i > 0 ? <div aria-hidden="true" className={DIVIDER} /> : null}
+                {section}
               </div>
-            </section>
-          )}
-          {/* 즐겨찾기 맨 위. 몇 명 안 되면 폴더 없음도 폴더 칸 위에(빈 기본 폴더 칸이 화면을 먼저 차지하지 않게) */}
-          {favSection}
-          {few ? unfiledSection : null}
-          <section aria-label={labels.folders} className="relative">
-          <h2 className="flex items-baseline gap-1.5 px-6 pb-2 pt-5">
-            <span className="text-[23.4px] leading-none">{labels.folders}</span>
-            <span className="font-sans text-[12.6px] font-normal text-muted">{folders.length}</span>
-          </h2>
-          <div className="flex items-start gap-2 px-4">
-          <div className="grid min-w-0 flex-1 grid-cols-3 gap-2">
-            {folders.map((f, i) => {
-              // 끄는 중 손가락 아래 폴더는 망고 테두리로
-              const target = !!drag.dragging && drag.over === f.id;
-              return (
-                <Link
-                  key={f.id}
-                  href={`/people/folder/${f.id}`}
-                  data-drop={f.id}
-                  className={`card flex min-w-0 flex-col items-center gap-[2.7px] px-1 pb-2.5 pt-3 transition-[transform,background-color,box-shadow] active:scale-[0.97] ${FOLDER_TILT[i % FOLDER_TILT.length]} ${
-                    target ? "scale-[1.04] !bg-sky-soft !shadow-[inset_0_0_0_2px_var(--color-sky)]" : ""
-                  }`}
-                >
-                  <FolderArt icon={f.icon} color={f.color} size={66} faces={facesOf(f)} />
-                  <span className="hand mt-1 w-full truncate text-center text-[18.6px] leading-none">{f.name}</span>
-                  <span className="text-[10.8px] leading-[1.3] text-muted">{labels.count.replace("{n}", String(membersOf(f).length))}</span>
-                </Link>
-              );
-            })}
+            ))}
+            {banner}
           </div>
-          {/* 새 폴더: 글자 없이 아이콘만, 폴더들 바로 옆(첫 줄 폴더의 가운데 높이) */}
-          <button
-            type="button"
-            aria-label={labels.newFolder}
-            aria-haspopup="dialog"
-            onClick={() => setMaking(true)}
-            className="mt-10 flex h-10 w-10 relative before:absolute before:-inset-[3.6px] shrink-0 items-center justify-center rounded-full border border-dashed border-edge text-ink transition-transform active:scale-95"
-          >
-            <Icon name="plus" size={18} strokeWidth={1.8} />
-          </button>
-          </div>
-          </section>
-
-          {few ? null : unfiledSection}
-        </div>
-      )}
+        )}
+      </ListNotebook>
 
       {/* 고른 사람을 폴더에 넣은 결과·오류(막대 위에 잠깐, 다음에 사람을 누르면 사라진다) */}
       {picking && putMsg ? (
-        <div className="sticky z-20 flex justify-center px-5 py-2" style={{ bottom: "calc(var(--tab-h) + var(--pb-tab))" }}>
-          <span role="status" className={`card px-4 py-2 text-[14.4px] ${putMsg.error ? "text-red" : ""}`}>
+        <div className="pointer-events-none fixed inset-x-0 z-[70] flex justify-center px-4" style={{ bottom: "calc(var(--nav-top) + 10px)" }}>
+          <span role="status" className={`card pointer-events-auto px-4 py-2 text-[14px] font-semibold ${putMsg.error ? "text-red" : ""}`}>
             {putMsg.text}
           </span>
         </div>
       ) : null}
-      <div className="h-5" />
-      {/* 한 명이라도 고르면 하단 메뉴(화면 틀에 있다)를 숨기고 그 자리에 동작 막대가 들어선다: 지우기(작은 빨간 단추) · 폴더에 넣기 · 메뉴 고르기(주). 아무도 안 골랐으면 하단 메뉴 그대로 */}
-      {picking && ready ? (
-        <div
-          role="toolbar"
-          aria-label={labels.pick}
-          data-tabbar=""
-          className="sticky bottom-0 z-30 mt-auto bg-paper px-4 pt-2 shadow-[inset_0_1px_0_rgb(31_35_64/0.12)]"
-          style={{ paddingBottom: "var(--pb-tab)" }}
-        >
-          <div className="flex h-[63px] items-center gap-2.5">
+      {/* 한 명이라도 고르면 하단 메뉴(화면 틀에 있다)를 숨기고 같은 자리에 동작 막대가 들어선다: 지우기(빨간 알약) · 폴더에 넣기 · 메뉴 고르기(주). 아무도 안 골랐으면 하단 메뉴 그대로 */}
+      {swapBar ? (
+        <>
+          <div aria-hidden="true" className="pointer-events-none fixed inset-x-0 bottom-0 z-[29]" style={{ height: "calc(120px + var(--sab))", background: "linear-gradient(rgba(245,243,254,0), var(--color-bg) 58%)" }} />
+          <div
+            role="toolbar"
+            aria-label={labels.pick}
+            data-tabbar=""
+            className="fixed z-30 flex h-[70px] items-center gap-2 rounded-[28px] bg-white px-3 shadow-nav"
+            style={{ left: "max(12px, calc(50% - 204px))", right: "max(12px, calc(50% - 204px))", bottom: "var(--pb-tab)" }}
+          >
             <button
               type="button"
               aria-label={labels.remove}
               aria-haspopup="dialog"
               onClick={() => setRemoveOpen(true)}
-              className="flex h-[46.8px] w-14 shrink-0 items-center justify-center rounded-2xl bg-red-soft text-red shadow-[inset_0_0_0_1px_var(--color-red),0_4px_0_rgb(200_40_58/0.3)] transition-transform active:translate-y-0.5"
+              className="flex h-[46px] w-14 shrink-0 items-center justify-center rounded-full bg-red-soft text-red transition-transform active:scale-[0.97]"
             >
-              <Icon name="trash" size={24} strokeWidth={1.9} />
+              <Icon name="trash" size={22} strokeWidth={1.9} />
             </button>
-            <button type="button" onClick={() => setPutOpen(true)} className="btn-outline btn-outline-lift min-w-0 flex-1 whitespace-nowrap !gap-1.5">
-              <FolderMini color="mango" size={22} />
+            <button type="button" onClick={() => setPutOpen(true)} className="flex h-[46px] min-w-0 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-violet-soft text-[15px] font-bold text-violet-ink transition-transform active:scale-[0.97]">
+              <FolderMini color="mango" size={20} />
               {labels.put}
             </button>
-            <Link href={planHref} className="btn-primary min-w-0 flex-1 whitespace-nowrap">
+            <Link href={planHref} className="flex h-[46px] min-w-0 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-violet text-[15px] font-bold text-white transition-transform active:scale-[0.97]">
               {planLabel}
             </Link>
           </div>
-        </div>
+        </>
       ) : null}
       {making ? <FolderSheet labels={sheet} onClose={() => setMaking(false)} /> : null}
       {rowMenu.node}
@@ -714,18 +708,18 @@ export function PeopleBoard({
             </div>
           }
         >
-          <p className="px-6 pb-3 pt-1 text-[15.3px] leading-[1.5]">{labels.removeBody.replace("{n}", String(picked.length))}</p>
+          <p className="px-6 pb-3 pt-1 text-[15px] font-medium leading-[1.5]">{labels.removeBody.replace("{n}", String(picked.length))}</p>
         </Sheet>
       ) : null}
       {putOpen ? (
         <Sheet id="people-put-title" title={labels.put} closeLabel={labels.clear} onClose={() => setPutOpen(false)}>
           <ul className="flex flex-col px-6" style={{ paddingBottom: "max(var(--pb), 16px)" }}>
             {folders.map((f) => (
-              <li key={f.id} className="border-t border-dashed border-ink/30 first:border-t-0">
+              <li key={f.id} className="border-t border-line first:border-t-0">
                 <button type="button" onClick={() => putIn(f)} className="flex min-h-14 w-full items-center gap-3 text-left">
                   <FolderMini color={f.color} size={22} />
-                  <span className="min-w-0 flex-1 truncate text-[17.1px]">{f.name}</span>
-                  <span className="num text-[12.8px] text-muted">{membersOf(f).length}</span>
+                  <span className="min-w-0 flex-1 truncate text-[16px] font-bold">{f.name}</span>
+                  <span className="text-[13px] font-bold text-subtle">{membersOf(f).length}</span>
                 </button>
               </li>
             ))}

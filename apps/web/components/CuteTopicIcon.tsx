@@ -3,7 +3,7 @@ import { u } from "@/lib/ui-scale";
 
 // 물어보기 항목 아이콘(귀여운 스티커 모양): 24 그리드, 남색 1.4 둥근 선 + 파스텔 칠, 연한 동그라미 바탕 위에.
 // 지금은 물어보기 화면(/request)의 '무엇을 물어볼까요?'에서만 쓴다(다른 화면은 SectionIcon)
-const N = "#1F2340";
+const N = "#25233A";
 const S = { stroke: N, strokeWidth: 1.4, strokeLinejoin: "round", strokeLinecap: "round" } as const;
 
 /** 항목마다 연한 동그라미 바탕 */

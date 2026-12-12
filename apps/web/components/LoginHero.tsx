@@ -2,12 +2,11 @@ import { type AvatarConfig, sanitizeAvatar } from "@readme/core";
 import Link from "next/link";
 import type { T } from "@/lib/i18n";
 import { Avatar } from "./Avatar";
-import { Heart } from "./diary";
-import { TornTape } from "./TornTape";
+import { Notebook } from "./Binder";
 import { Icon } from "./marks";
 import { Mascot } from "./Mascot";
 
-// 로그인 그림: 망고 해 앞에 컨닝페이퍼 한 장(꼭 기억할 것 세 줄, 데모 샘플 사람들과 같은 이야기), 옆에서 하트 든 캐릭터가 같이 본다
+// 로그인·시작 그림: 연보라 달 앞에 스프링 노트 한 장(꼭 기억할 것 세 줄, 데모 샘플 사람들과 같은 이야기), 노트 모서리에서 하트 든 캐릭터가 같이 본다
 
 // 데모 샘플(lib/demo.ts)과 같은 얼굴
 const MOM = sanitizeAvatar({ hair: "perm", face: "round", body: "cardigan", item: "earrings", bg: "rose", cloth: "#E7D3B0", hairColor: "#5A4334", skin: "#FFF1E6" });
@@ -16,67 +15,67 @@ const WIFE = sanitizeAvatar({ hair: "wave", face: "vline", body: "turtle", item:
 
 function Row({ face, who, children, first }: { face: AvatarConfig; who: string; children: React.ReactNode; first?: boolean }) {
   return (
-    <div className={`flex items-center gap-2.5 py-[9.9px] ${first ? "" : "border-t border-dashed border-ink/30"}`}>
-      <Avatar config={face} size={27} label={who} />
-      <span className="w-[30.6px] shrink-0 text-[10.8px] leading-none text-muted">{who}</span>
-      <span className="hand-written min-w-0 text-[18.6px] leading-[1.15]">{children}</span>
+    <div className={`flex items-center gap-3 py-2.5 ${first ? "" : "border-t border-line"}`}>
+      <Avatar config={face} size={38} label={who} />
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="text-[12.5px] font-semibold leading-none text-muted">{who}</span>
+        <span className="text-[16px] font-bold leading-[1.2] text-ink">{children}</span>
+      </span>
     </div>
   );
 }
 
 /**
- * 로그인 그림(시안): 망고빛 해 앞에 컨닝페이퍼 카드 한 장(꼭 기억할 것 세 줄), 왼쪽에서 하트 든 캐릭터가 같이 본다.
- * 카드는 흰 바탕 + 남색 선 + 모서리 18, 위에 분홍 테이프
+ * 로그인 그림: 연보라 달 앞에 스프링 노트 한 장(흰 종이 · 분홍 여백선 · 왼쪽 고리), 노트 오른쪽 위에서 하트 든 캐릭터.
+ * 시작 화면(/)과 로그인 화면이 같이 쓴다
  */
 export function LoginHero({ t }: { t: T }) {
   return (
-    <div aria-hidden="true" className="relative mx-auto h-[199.8px] w-full max-w-[307.8px] select-none">
-      <div className="login-sun absolute right-0 top-0 h-[108px] w-[108px] rounded-full bg-[#ffe29a]" />
+    <div aria-hidden="true" className="relative mx-auto w-full max-w-[342px] select-none pb-1 pl-[15px] pt-9">
+      <div className="login-sun absolute right-0 top-0 h-[128px] w-[128px] rounded-full bg-[#E6E1FC]" />
 
-      <div className="login-paper left-[26.1px] top-[20.7px] w-[270px] rounded-[16.2px] border border-edge bg-white px-[16.2px] pb-1 pt-3.5" style={{ "--tilt": "2deg", animationDelay: "0.35s" } as React.CSSProperties}>
-        <TornTape color="pink" w={71} h={23} rotate={-3} className="-top-3 left-[111.6px]" />
-        <span className="hand flex items-center gap-1.5 pb-2 text-[19.4px] leading-[1.1]">
-          <Heart size={22} inline />
-          {t("login.paperTitle")}
-        </span>
-        <div className="flex flex-col border-t border-dashed border-ink/30">
-          <Row face={MOM} who={t("login.noteMom")} first>
-            {t("login.noteFlower")}
-          </Row>
-          <Row face={BESTIE} who={t("login.noteFriend")}>
-            <span className="flex items-center gap-1 text-red">
-              <Icon name="alert" size={18} strokeWidth={2} className="shrink-0" />
-              {t("login.noteAllergy")}
-            </span>
-          </Row>
-          <Row face={WIFE} who={t("login.noteWife")}>
-            {t("login.noteCake")}
-          </Row>
-        </div>
+      <div className="hero-rise relative" style={{ animationDelay: "0.3s" }}>
+        <Notebook ringsTop={28} ringsBottom={26} pageClassName="pb-2 pt-4">
+          <p className="border-b-[1.5px] border-dashed border-dash pb-3 text-[17px] font-extrabold leading-none tracking-[-0.03em]">{t("login.paperTitle")}</p>
+          <div className="flex flex-col pt-1.5">
+            <Row face={MOM} who={t("login.noteMom")} first>
+              {t("login.noteFlower")}
+            </Row>
+            <Row face={BESTIE} who={t("login.noteFriend")}>
+              <span className="inline-flex items-center gap-1 rounded-full bg-red-soft px-2.5 py-1 text-[14.5px] text-red">
+                <Icon name="alert" size={15} strokeWidth={2.4} className="shrink-0" />
+                {t("login.noteAllergy")}
+              </span>
+            </Row>
+            <Row face={WIFE} who={t("login.noteWife")}>
+              {t("login.noteCake")}
+            </Row>
+          </div>
+        </Notebook>
       </div>
 
-      <div className="login-pop absolute -left-[18.9px] top-[66.6px]" style={{ animationDelay: "0.15s" }}>
-        <Mascot pose={4} size={72} />
+      <div className="login-pop absolute right-0 top-0" style={{ animationDelay: "0.15s" }}>
+        <Mascot pose={4} size={78} />
       </div>
     </div>
   );
 }
 
-/** 시작·로그인 화면 아래 약관 · 개인정보 처리방침 · 선물 가이드(시안: 작고 흐린 글, 가운데 점으로 이음) */
-export function StartLegal() {
+/** 시작·로그인 화면 아래 약관 · 개인정보 처리방침 · 선물 가이드(작고 흐린 글, 가운데 점으로 이음) */
+export function StartLegal({ className = "justify-center" }: { className?: string }) {
   const link = "inline-flex min-h-11 items-center";
   return (
-    <p className="flex flex-wrap items-center justify-center pt-1 text-[10.8px] text-muted">
+    <p className={`flex flex-wrap items-center pt-1 text-[12.5px] font-medium text-subtle ${className}`}>
       <a href="/terms" className={link}>
         이용약관
       </a>
-      <span aria-hidden="true" className="px-1.5">
+      <span aria-hidden="true" className="px-2">
         ·
       </span>
       <a href="/privacy-policy" className={link}>
         개인정보 처리방침
       </a>
-      <span aria-hidden="true" className="px-1.5">
+      <span aria-hidden="true" className="px-2">
         ·
       </span>
       <Link href="/gifts" className={link}>
@@ -86,11 +85,11 @@ export function StartLegal() {
   );
 }
 
-/** 시작·로그인 화면 제목: *별표* 사이 낱말에 형광펜(컨닝페이퍼) */
+/** 시작·로그인 화면 제목: *별표* 사이 낱말에 형광펜 */
 export function HeroHeadline({ text, className = "" }: { text: string; className?: string }) {
   const parts = text.split("*");
   return (
-    <h1 className={`hero-rise headline whitespace-pre-line text-[34.8px] leading-[1.15] ${className}`} style={{ animationDelay: "0.2s" }}>
+    <h1 className={`hero-rise whitespace-pre-line text-[34px] font-extrabold leading-[1.22] tracking-[-0.045em] ${className}`} style={{ animationDelay: "0.2s" }}>
       {parts.map((p, i) =>
         i % 2 === 1 ? (
           <span key={i} className="hl">

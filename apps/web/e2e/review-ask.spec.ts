@@ -141,8 +141,8 @@ test("물어본 답장을 확인하면 리뷰 창을 부탁한다", async ({ pag
   test.setTimeout(150_000);
   await fakeApp(page);
   await demo(page);
-  // 홈의 큰 카드 얼굴(이름은 글자가 아니라 읽어 주는 이름)이 그 사람 화면으로 가는 링크
-  const mom = page.getByRole("link", { name: "엄마", exact: true }).first();
+  // 홈 보라 카드의 '메모장' 알약이 가장 가까운 챙길 날(데모는 엄마 칠순)의 그 사람 화면으로 가는 링크
+  const mom = page.getByRole("region", { name: "다가오는 날" }).getByRole("link", { name: "메모장", exact: true });
   const contactId = /\/people\/([0-9a-f-]{36})/.exec((await mom.getAttribute("href")) ?? "")?.[1];
   expect(contactId).toBeTruthy();
   // 그 사람에게서 아직 안 읽은 답장 알림이 온 상태로 만든다

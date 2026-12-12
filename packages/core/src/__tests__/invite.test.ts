@@ -29,7 +29,7 @@ test("링크 기간: 지금은 처리방침대로 7일(제약은 31일까지 풀
   assert.equal(SHARE_TTL_DAYS, 7);
 });
 
-test("질문 id: 오늘의 질문에 있는 것만, 겹치지 않게, 개수 제한", () => {
+test("질문 id: 질문 모음에 있는 것만, 겹치지 않게, 개수 제한", () => {
   assert.deepEqual(sanitizeQuestionIds(["scent"]), ["scent"]);
   assert.deepEqual(sanitizeQuestionIds(["nope", "flowers", "flowers", "scent"]), ["flowers"]);
   assert.deepEqual(sanitizeQuestionIds(["nope", "flowers", "flowers", "scent"], 3), ["flowers", "scent"]);

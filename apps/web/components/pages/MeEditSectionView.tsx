@@ -7,10 +7,7 @@ export function MeEditSectionView({ locale, section, card }: MeEditSectionData) 
   const t = makeT(locale);
   return (
     <div className="flex flex-1 flex-col">
-      <TopBar back={`/me/edit?open=${section}`} label={t("common.back")} />
-      <div className="relative px-6 pt-1.5">
-        <h1 className="scribble text-[29.2px] leading-none">{t(`section.${section}` as "section.safety")}</h1>
-      </div>
+      <TopBar back={`/me/edit?open=${section}`} label={t("common.back")} center={<h1 className="truncate text-center text-base font-bold tracking-[-0.03em]">{t(`section.${section}` as "section.safety")}</h1>} />
       <SectionForm section={section} initial={card[section] ?? null} locale={locale} />
     </div>
   );

@@ -6,8 +6,8 @@ import { RemovePersonSheet, type RemoveLabels } from "@/components/RemovePersonS
 import type { FolderView } from "@/lib/folders";
 import { PersonFoldersSheet, type PersonFolderLabels } from "./PersonFolders";
 
-const ICON = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, className: "shrink-0" } as const;
-const ITEM = "flex h-[41.4px] w-full items-center gap-2.5 px-3.5 text-left text-[13.5px]";
+const ICON = { width: 20, height: 20, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, className: "shrink-0 text-muted" } as const;
+const ITEM = "flex h-11 w-full items-center gap-3 px-4 text-left text-[14.5px] font-semibold";
 
 /**
  * 사람 화면 오른쪽 위 ···: 누르면 단추 밑에 작은 메뉴(물어보기 · 선물 고르기 · 메모 가져오기 · 폴더 · 구분선 · 지우기(빨강))가 열린다.
@@ -72,27 +72,27 @@ export function PersonMenu({
           aria-haspopup="menu"
           aria-expanded={open}
           onClick={() => setOpen(!open)}
-          className={`flex h-11 w-11 relative before:absolute before:-inset-[2.2px] items-center justify-center rounded-full ${open ? "bg-sky-soft" : ""}`}
+          className={`flex h-11 w-11 items-center justify-center rounded-full ${open ? "bg-violet-soft" : ""}`}
         >
-          <svg width="19.8" height="19.8" viewBox="0 0 24 24" aria-hidden="true">
-            <circle cx="5" cy="12" r="1.7" fill="#1F2340" />
-            <circle cx="12" cy="12" r="1.7" fill="#1F2340" />
-            <circle cx="19" cy="12" r="1.7" fill="#1F2340" />
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="#25233A" aria-hidden="true">
+            <circle cx="5" cy="12" r="1.8" />
+            <circle cx="12" cy="12" r="1.8" />
+            <circle cx="19" cy="12" r="1.8" />
           </svg>
         </button>
         {open ? (
-          <div role="menu" aria-label={labels.more} onKeyDown={arrows} className="absolute right-1 top-full z-40 -mt-[2.7px] w-[176.4px] rounded-[12.6px] border border-edge bg-white py-1.5 shadow-[0_14px_28px_-12px_rgb(31_35_64/0.45)]">
+          <div role="menu" aria-label={labels.more} onKeyDown={arrows} className="absolute right-1 top-full z-40 w-[188px] rounded-2xl bg-white py-1.5 shadow-[0_14px_34px_rgba(76,62,180,0.2)]">
             <Link role="menuitem" href={`/request?to=${encodeURIComponent(contactId)}`} className={ITEM}>
-              <svg {...ICON} stroke="#1F2340">
-                <rect x="3" y="6" width="18" height="13" rx="2" fill="#F9CBD5" />
-                <path d="M3.8 7l8.2 6.2L20.2 7" />
+              <svg {...ICON}>
+                <rect x="3" y="6" width="18" height="13" rx="3" />
+                <path d="M3.8 7.5l8.2 6 8.2-6" />
               </svg>
               {labels.ask}
             </Link>
             <Link role="menuitem" href={`/people/${contactId}/reminder`} className={ITEM}>
-              <svg {...ICON} stroke="#1F2340">
-                <rect x="4" y="10.5" width="16" height="10" rx="1.6" fill="#FFFFFF" />
-                <rect x="3" y="7" width="18" height="3.5" rx="1.2" fill="#F9CBD5" />
+              <svg {...ICON}>
+                <rect x="4" y="10.5" width="16" height="10" rx="1.6" />
+                <rect x="3" y="7" width="18" height="3.5" rx="1.2" />
                 <path d="M12 7v13.5" />
                 <path d="M12 7c-1.6-3.2-5.4-3.6-5.4-1.3C6.6 7 9.6 7 12 7zM12 7c1.6-3.2 5.4-3.6 5.4-1.3C17.4 7 14.4 7 12 7z" />
               </svg>
@@ -100,8 +100,8 @@ export function PersonMenu({
             </Link>
             {/* 메모 쓰기 화면을 이 사람으로 열고 '메모 가져오기' 메뉴를 열어 둔다(MemoPad가 import=1을 읽고 주소에서 지운다) */}
             <Link role="menuitem" href={`/voice?to=${encodeURIComponent(contactId)}&import=1`} className={ITEM}>
-              <svg {...ICON} stroke="#1F2340">
-                <rect x="5" y="4.5" width="14" height="16" rx="2.5" fill="#DDF1FA" />
+              <svg {...ICON}>
+                <rect x="5" y="4.5" width="14" height="16" rx="2.5" />
                 <path d="M9 4.5V3.5h6v1M12 9v6.5M9 13l3 3 3-3" />
               </svg>
               {labels.importNotes}
@@ -116,12 +116,12 @@ export function PersonMenu({
               }}
               className={ITEM}
             >
-              <svg {...ICON} stroke="#1F2340">
-                <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="#FFF4D6" />
+              <svg {...ICON}>
+                <path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />
               </svg>
               {labels.folder}
             </button>
-            <div role="separator" className="mx-3 my-1 h-[1.5px] bg-ink/10" />
+            <div role="separator" className="mx-4 my-1 h-px bg-line" />
             <button
               type="button"
               role="menuitem"
@@ -132,7 +132,7 @@ export function PersonMenu({
               }}
               className={`${ITEM} text-red`}
             >
-              <svg {...ICON} stroke="#C8283A">
+              <svg {...ICON} className="shrink-0 text-red">
                 <path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l1 12.5h9l1-12.5" />
               </svg>
               {labels.remove}

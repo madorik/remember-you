@@ -1,5 +1,6 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { mkdirSync } from "node:fs";
+import { contactIdOf } from "./db";
 import { fakeOrganize, signIn } from "./helpers";
 
 // 메모 쓰기·온보딩 첫 메모의 '복사한 글 붙여 넣기' 알약(app/(app)/voice/PastePill.tsx):
@@ -136,9 +137,7 @@ test("복사한 글 붙여 넣기(iOS 앱·예전 빌드): 메모 앱을 열고 
     await fakeNative(p, { platform: "ios" });
     await fakeReadText(p);
   });
-  await page.goto("/home");
-  const href = await page.getByRole("link", { name: /^엄마/ }).first().getAttribute("href");
-  const id = href!.split("/").pop()!;
+  const id = await contactIdOf(await page.context().cookies(), "엄마");
   await page.goto(`/voice?to=${id}`);
   await page.setViewportSize({ width: 390, height: 844 });
   const field = page.getByRole("textbox", { name: "엄마에 대해 기억해 둘 것" });

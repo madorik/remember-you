@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { draftImport, draftImportImages, saveImport, undoCapture, type CaptureDraftLine, type CaptureState, type ImportError, type UndoOp } from "@/app/actions/capture";
 import { Avatar } from "@/components/Avatar";
+import { Notebook, RULE, RULE_AT, ruledLines } from "@/components/Binder";
 import { CaptureBadge } from "@/components/CaptureBadge";
-import { TornTape } from "@/components/TornTape";
 import { DrawnCheck, Icon } from "@/components/marks";
 import { OrganizeScene } from "@/components/OrganizeScene";
+import { Pill } from "@/components/ui";
 import type { CaptureItem } from "@/lib/capture-ai";
 import { nameKey, retarget, sameTarget, whoOf, type CaptureTarget } from "@/lib/capture-target";
 import { prepareImage, type PrepProblem } from "@/lib/image-prep";
@@ -404,25 +405,25 @@ export function ImportMemo({
   };
 
   if (step === "reading") return <OrganizeScene text={method === "image" ? labels.imageChip : text.trim().slice(0, 120)} steps={labels.steps} />;
-
   if (step === "done" && saved) {
     const touched = new Map<string, string>();
     for (const l of saved.lines) if (l.href && !touched.has(l.href)) touched.set(l.href, l.who);
     return (
       <div className="flex flex-1 flex-col">
-        <section className="card relative mx-4 mt-8 px-3.5 pb-3.5 pt-2.5" aria-live="polite">
-          <TornTape color="mint" w={68} h={21} rotate={6} className="-top-3 right-6" />
-          <h2 className="hand scribble mb-4 flex items-center gap-2 text-[19.4px] leading-none" style={{ "--scribble": "#5dbb9a" } as React.CSSProperties}>
-            <Icon name="check" size={20} strokeWidth={2.4} className="text-accent" />
+        <section className="mx-4 mt-6 rounded-3xl bg-white px-5 pb-5 pt-5 shadow-card" aria-live="polite">
+          <h2 className="flex items-center gap-2.5 text-[17px] font-extrabold leading-[1.3] tracking-[-0.03em]">
+            <span aria-hidden="true" className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-violet text-white">
+              <Icon name="check" size={15} strokeWidth={2.8} />
+            </span>
             {undone ? labels.undone : labels.savedN.replace("{n}", String(saved.lines.length))}
           </h2>
           {undone ? null : (
-            <ul className="flex flex-col gap-1.5">
+            <ul className="mt-4 flex flex-wrap gap-2">
               {[...touched].map(([href, who]) => (
                 <li key={href}>
-                  <Link href={href} className="hand-written inline-flex min-h-11 items-center gap-1 text-[17.8px] text-accent underline underline-offset-4">
+                  <Link href={href} className="inline-flex h-10 items-center gap-0.5 rounded-full bg-violet-soft pl-4 pr-3 text-[14.5px] font-bold text-violet-ink">
                     {who}
-                    <Icon name="chevron" size={16} />
+                    <Icon name="chevron" size={16} strokeWidth={2.2} />
                   </Link>
                 </li>
               ))}
@@ -431,18 +432,20 @@ export function ImportMemo({
         </section>
         <div className="bottom-bar mt-auto flex flex-col gap-2 bg-bg px-4 pt-4">
           {error ? (
-            <p role="alert" className="px-1 text-[12.6px] text-red">
+            <p role="alert" className="px-1 text-[13px] font-semibold text-danger">
               {error}
             </p>
           ) : null}
-          {undone ? null : (
-            <button type="button" onClick={undo} disabled={undoing} className="btn-outline btn-outline-lift !min-h-[46.8px] w-full !text-[19.4px] disabled:opacity-60">
-              {labels.undo}
-            </button>
-          )}
-          <button type="button" onClick={leave} className="btn-primary w-full">
-            {labels.done}
-          </button>
+          <div className="flex items-center justify-between gap-2">
+            {undone ? (
+              <span />
+            ) : (
+              <button type="button" onClick={undo} disabled={undoing} className="flex min-h-11 items-center px-2 text-[14px] font-semibold text-muted disabled:opacity-60">
+                {labels.undo}
+              </button>
+            )}
+            <Pill onClick={leave}>{labels.done}</Pill>
+          </div>
         </div>
       </div>
     );
@@ -461,15 +464,15 @@ export function ImportMemo({
     const locked = step === "saving";
     return (
       <div className="flex flex-1 flex-col">
-        <h2 className="px-6 pb-1 pt-3 text-[19.4px] leading-[1.2] [html[data-kb]_&]:hidden">{labels.review}</h2>
-        {skipped > 0 ? <p className="px-6 text-[11.7px] text-muted">{labels.skipped.replace("{n}", String(skipped))}</p> : null}
+        <h2 className="px-6 pb-1 pt-3 text-[22px] font-extrabold leading-[1.25] tracking-[-0.045em] [html[data-kb]_&]:hidden">{labels.review}</h2>
+        {skipped > 0 ? <p className="px-6 text-[12.5px] font-semibold text-muted">{labels.skipped.replace("{n}", String(skipped))}</p> : null}
         {scope.kind === "new" ? (
           <label className="mx-4 mt-2 flex flex-col gap-2 px-2">
-            <span className="text-[13.5px]">{labels.name}</span>
-            <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={40} autoComplete="off" className="field hand-written !text-[19.4px]" aria-invalid={!nameOk || undefined} />
+            <span className="text-[13px] font-bold text-muted">{labels.name}</span>
+            <input value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={40} autoComplete="off" className="field" aria-invalid={!nameOk || undefined} />
           </label>
         ) : null}
-        <div className="mx-4 mt-3 flex flex-col gap-4">
+        <div className="mx-4 mt-3 flex flex-col gap-3">
           {groups.map(({ key, rows: list }) => {
             const first = list[0]!;
             const t = first.target;
@@ -478,13 +481,13 @@ export function ImportMemo({
             const allOn = editable.length > 0 && editable.every((r) => r.on);
             const header = scope.kind === "new" ? newName.trim() || first.line.who : first.line.who;
             return (
-              <section key={key} className="card relative px-3.5 pb-1 pt-2.5">
+              <section key={key} className="relative rounded-3xl bg-white px-4 pb-1 pt-2.5 shadow-card">
                 <div className="flex min-h-11 items-center gap-2.5">
                   {person ? <Avatar config={person.avatar} size={36} label={labels.avatarOf.replace("{name}", person.name)} decorative /> : null}
-                  <h3 className="min-w-0 flex-1 truncate text-[19.4px] leading-[1.1]">{t.kind === "me" ? labels.me : header}</h3>
-                  {first.line.isNew || t.kind === "new" ? <span className="chip-on shrink-0 rounded-full px-2.5 pb-px text-[9.9px]">{labels.newPerson}</span> : null}
+                  <h3 className="min-w-0 flex-1 truncate text-[17px] font-extrabold leading-[1.1] tracking-[-0.03em]">{t.kind === "me" ? labels.me : header}</h3>
+                  {first.line.isNew || t.kind === "new" ? <span className="shrink-0 rounded-full bg-violet-soft px-2.5 py-[3px] text-[12px] font-bold leading-none text-violet-ink">{labels.newPerson}</span> : null}
                   {editable.length > 1 ? (
-                    <button type="button" disabled={locked} aria-pressed={allOn} onClick={() => toggleGroup(key, !allOn)} className="flex h-11 w-11 relative before:absolute before:-inset-[2.2px] shrink-0 items-center justify-center">
+                    <button type="button" disabled={locked} aria-pressed={allOn} onClick={() => toggleGroup(key, !allOn)} className="relative flex h-11 w-11 shrink-0 items-center justify-center before:absolute before:-inset-[2px]">
                       <DrawnCheck on={allOn} />
                     </button>
                   ) : null}
@@ -492,7 +495,7 @@ export function ImportMemo({
                 {/* 같은 이름이 여럿이면 누구인지 고른다(고르기 전에는 저장할 수 없다) */}
                 {t.kind === "pick" ? (
                   <label className="mb-2 flex flex-col gap-1.5">
-                    <span className="text-[11.7px] text-red">{labels.sameName.replace("{n}", String(first.candidates.length))}</span>
+                    <span className="text-[12.5px] font-semibold text-red">{labels.sameName.replace("{n}", String(first.candidates.length))}</span>
                     <select
                       aria-label={labels.pickTitle}
                       defaultValue=""
@@ -519,19 +522,19 @@ export function ImportMemo({
                   {list.map((r) => {
                     const dim = r.line.same || !r.on;
                     return (
-                      <li key={r.key} className="border-t border-dashed border-ink/30 first:border-t-0">
+                      <li key={r.key} className="border-t border-line first:border-t-0">
                         <button
                           type="button"
                           role="checkbox"
                           aria-checked={r.on}
                           disabled={locked || r.line.same || r.target.kind === "pick"}
                           onClick={() => toggle(r.key)}
-                          className={`flex min-h-[46.8px] w-full items-center gap-3 py-2 text-left ${dim ? "opacity-60" : ""}`}
+                          className={`flex min-h-[52px] w-full items-center gap-3 py-2 text-left ${dim ? "opacity-60" : ""}`}
                         >
                           <DrawnCheck on={r.on} />
-                          <span className="flex min-w-0 flex-1 flex-col">
-                            <span className="text-[10.8px] text-muted">{r.line.field}</span>
-                            <span className="hand-written break-words text-[19.4px] leading-[1.15]">{r.line.value}</span>
+                          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                            <span className="text-[12px] font-semibold text-subtle">{r.line.field}</span>
+                            <span className="break-words text-[16px] font-semibold leading-[1.3]">{r.line.value}</span>
                           </span>
                           <CaptureBadge line={{ ...r.line, op: "add", same: r.line.same }} labels={{ same: labels.same, gone: labels.same, changed: "", removed: "" }} />
                         </button>
@@ -545,11 +548,11 @@ export function ImportMemo({
         </div>
         {/* 적지 못한 말(알레르기·못 먹는 것이 줄에서 빠졌을 때): 말을 그대로 보이고 메모로 남기거나 처음으로 돌아가 다시 읽게 한다 */}
         {leftover.length ? (
-          <div role="status" className="mx-4 mt-4 rounded-[12.6px] border border-dashed border-mango-deep bg-sky-soft px-3.5 pb-1.5 pt-2.5">
-            <p className="text-[12.6px] text-red">{labels.leftover}</p>
+          <div role="status" className="mx-4 mt-4 rounded-[20px] bg-red-soft px-4 pb-1.5 pt-3">
+            <p className="text-[13px] font-bold text-red">{labels.leftover}</p>
             <ul className="mt-1 flex flex-col">
               {leftover.map((text, i) => (
-                <li key={i} className="hand-written break-words text-[19.4px] leading-[1.25]">
+                <li key={i} className="break-words text-[15.5px] font-semibold leading-[1.4]">
                   “{text}”
                 </li>
               ))}
@@ -562,39 +565,41 @@ export function ImportMemo({
                   setStep("input");
                   setError("");
                 }}
-                className="flex min-h-11 items-center px-3 text-[13.5px] text-muted disabled:opacity-50"
+                className="flex min-h-11 items-center px-3 text-[13.5px] font-semibold text-muted disabled:opacity-50"
               >
                 {labels.leftoverRetry}
               </button>
               {memoTarget ? (
-                <button type="button" disabled={locked} onClick={keepLeftover} className="inline-flex h-9 items-center rounded-full border border-edge bg-white px-3.5 text-[13.5px] disabled:opacity-50">
+                <Pill size="sm" tone="white" disabled={locked} onClick={keepLeftover}>
                   {labels.leftoverMemo}
-                </button>
+                </Pill>
               ) : null}
             </div>
           </div>
         ) : null}
-        {allSame ? <p className="px-6 pt-4 text-[13.5px] text-muted">{labels.allSame}</p> : null}
+        {allSame ? <p className="px-6 pt-4 text-[14px] font-semibold text-muted">{labels.allSame}</p> : null}
         <div className="bottom-bar mt-auto flex flex-col gap-2 bg-bg px-4 pt-4">
           {error ? (
-            <p role="alert" className="px-1 text-[12.6px] text-red">
+            <p role="alert" className="px-1 text-[13px] font-semibold text-danger">
               {error}
             </p>
           ) : null}
-          <button type="button" onClick={save} disabled={locked || !total} className="btn-primary w-full disabled:opacity-50">
-            {labels.saveN.replace("{n}", String(total))}
-          </button>
-          <button
-            type="button"
-            disabled={locked}
-            onClick={() => {
-              setStep("input");
-              setError("");
-            }}
-            className="min-h-11 text-[12.6px] text-muted"
-          >
-            {labels.again}
-          </button>
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => {
+                setStep("input");
+                setError("");
+              }}
+              className="flex min-h-11 items-center px-2 text-[14px] font-semibold text-muted disabled:opacity-60"
+            >
+              {labels.again}
+            </button>
+            <Pill onClick={save} disabled={locked || !total}>
+              {labels.saveN.replace("{n}", String(total))}
+            </Pill>
+          </div>
         </div>
       </div>
     );
@@ -610,7 +615,7 @@ export function ImportMemo({
   const canRead = method === "image" ? images.length > 0 && !preparing : text.trim().length > 0;
   return (
     <div className="flex flex-1 flex-col">
-      <div role="tablist" aria-label={labels.method} className="mx-4 mt-3 flex rounded-xl border border-edge bg-white p-[2.7px]">
+      <div role="tablist" aria-label={labels.method} className="mx-4 mt-3 flex rounded-full bg-violet-soft p-1">
         {methods.map((m) => (
           <button
             key={m.id}
@@ -622,7 +627,7 @@ export function ImportMemo({
               setMicError("");
               setMethod(m.id);
             }}
-            className={`flex h-[30.6px] flex-1 items-center justify-center rounded-[8.1px] text-[12.6px] ${method === m.id ? "bg-sky" : ""}`}
+            className={`flex h-9 flex-1 items-center justify-center rounded-full text-[14px] font-bold transition-colors ${method === m.id ? "bg-violet text-white shadow-[0_4px_10px_rgba(91,75,214,0.28)]" : "text-violet-ink"}`}
           >
             {m.label}
           </button>
@@ -630,14 +635,14 @@ export function ImportMemo({
       </div>
 
       {method === "image" ? (
-        <div className="mx-4 mt-3 flex flex-col gap-3">
+        <div className="mx-4 mt-4 flex flex-col gap-3">
           <input ref={picker} type="file" accept="image/jpeg,image/png,image/webp" multiple className="sr-only" tabIndex={-1} aria-label={labels.pickImage} onChange={(e) => void pick(e.target.files)} />
           {images.length ? (
             <ul className="flex flex-wrap gap-3 px-1">
               {images.map((im, n) => (
                 <li key={im.id} className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={im.url} alt="" className="h-[93.6px] w-[93.6px] rounded-[10.8px] border border-edge bg-white object-cover" />
+                  <img src={im.url} alt="" className="h-[94px] w-[94px] rounded-2xl bg-white object-cover shadow-soft" />
                   <button
                     type="button"
                     aria-label={`${labels.removeImage} ${n + 1}`}
@@ -645,7 +650,7 @@ export function ImportMemo({
                       URL.revokeObjectURL(im.url);
                       setImages((cur) => cur.filter((x) => x.id !== im.id));
                     }}
-                    className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border border-edge bg-white"
+                    className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full bg-white shadow-soft"
                   >
                     <Icon name="close" size={16} strokeWidth={2.2} />
                   </button>
@@ -658,75 +663,84 @@ export function ImportMemo({
               type="button"
               disabled={preparing}
               onClick={() => picker.current?.click()}
-              className="card relative flex min-h-[86.4px] w-full items-center justify-center gap-2 border-dashed text-[14.4px] disabled:opacity-60"
+              className="relative flex min-h-[88px] w-full items-center justify-center gap-2 rounded-3xl border-[1.5px] border-dashed border-dash bg-white text-[15px] font-bold text-violet-ink disabled:opacity-60"
             >
               <PhotoGlyph />
               {preparing ? labels.preparing : labels.pickImage}
             </button>
           ) : null}
           {imgError ? (
-            <p role="alert" className="px-1 text-[12.6px] text-red">
+            <p role="alert" className="px-1 text-[13px] font-semibold text-danger">
               {imgError}
             </p>
           ) : null}
-          <p className="px-1 text-[11.7px] leading-[1.4] text-muted">{labels.imageNotice}</p>
+          <p className="px-1 text-[12.5px] font-medium leading-[1.45] text-muted">{labels.imageNotice}</p>
         </div>
       ) : (
         <>
-          {/* 말하기: 마이크를 입력 칸 위에 크게(작은 화면에서 아래 단추 줄에 가리지 않게) */}
+          {/* 말하기: 마이크를 입력 칸 위에(작은 화면에서 아래 단추 줄에 가리지 않게) */}
           {method === "speak" ? (
-            <div className="flex flex-col items-center gap-1.5 pt-4">
+            <div className="flex flex-col items-center gap-2 pt-5">
               <button
                 type="button"
                 onClick={() => void listen()}
                 aria-pressed={listening}
-                className={`relative flex h-[75.6px] w-[75.6px] items-center justify-center rounded-full border-[1.8px] border-ink ${listening ? "bg-sky" : "bg-white"}`}
+                className={`relative grid h-[62px] w-[62px] place-items-center rounded-full text-white shadow-[0_10px_22px_rgba(91,75,214,0.38)] transition-colors ${listening ? "bg-ink" : "bg-violet"}`}
               >
-                {listening ? <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full border-2 border-ink/30" /> : null}
-                {listening ? <Icon name="stop" size={30} strokeWidth={2} /> : <MicGlyph />}
+                {listening ? <span aria-hidden="true" className="absolute inset-0 animate-ping rounded-full border-2 border-violet/40" /> : null}
+                {listening ? <Icon name="stop" size={26} strokeWidth={2} /> : <MicGlyph />}
                 <span className="sr-only">{listening ? labels.listening : labels.listen}</span>
               </button>
-              <p className="text-[12.6px] text-muted" aria-live="polite">
+              <p className="text-[13px] font-semibold text-muted" aria-live="polite">
                 {listening ? labels.listening : labels.listen}
               </p>
             </div>
           ) : null}
-          <div className="card relative mx-4 mt-8 px-3.5 pb-2 pt-2.5">
-            <TornTape color="pink" w={72} h={22} rotate={-6} className="-top-3 left-5" />
-            <textarea
-              value={text}
-              onChange={(e) => setText(e.target.value.slice(0, max))}
-              maxLength={max}
-              rows={method === "speak" ? 6 : 7}
-              placeholder={labels.placeholder}
-              aria-label={labels.placeholder}
-              className="hand-written block w-full resize-none border-0 bg-transparent p-0 text-[19.4px] leading-[27px] outline-none [background-image:repeating-linear-gradient(180deg,transparent_0_26px,#d5e1f3_26px_27px)] placeholder:text-muted"
-            />
-            <p className="pt-1 text-right text-[10.8px] text-muted">{labels.count.replace("{n}", String(text.length))}</p>
-          </div>
+          <Notebook className="ml-6 mr-4 mt-5" ringsTop={26} ringsBottom={26}>
+            {/* 줄 위에 적는다(시안 M1의 메모장과 같은 줄 간격) */}
+            <div className="-ml-10 -mr-4 mt-2 pl-10 pr-[18px]" style={ruledLines(RULE_AT)}>
+              <textarea
+                value={text}
+                onChange={(e) => setText(e.target.value.slice(0, max))}
+                maxLength={max}
+                rows={method === "speak" ? 6 : 7}
+                placeholder={labels.placeholder}
+                aria-label={labels.placeholder}
+                className="block w-full resize-none border-0 bg-transparent p-0 text-[18px] font-medium tracking-[-0.025em] text-ink caret-violet outline-none placeholder:text-faint"
+                style={{ lineHeight: `${RULE}px` }}
+              />
+            </div>
+            <p className="pb-3 pt-2 text-right text-[12px] font-semibold text-subtle">{labels.count.replace("{n}", String(text.length))}</p>
+          </Notebook>
         </>
       )}
       <div className="bottom-bar mt-auto flex flex-col items-end gap-2 bg-bg px-4 pt-4">
         {err ? (
-          <p role="alert" className="px-1 text-[12.6px] text-red">
+          <p role="alert" className="px-1 text-[13px] font-semibold text-danger">
             {err}
           </p>
         ) : null}
-        <button type="button" onClick={analyze} disabled={!canRead} className="inline-flex h-[41.4px] items-center gap-1.5 rounded-full border border-edge bg-sky pl-3 pr-3.5 text-[14.4px] disabled:border-ink/[0.22] disabled:bg-[#e8e1cf] disabled:text-[#5a5f78]">
-          <svg aria-hidden="true" width="15.3" height="15.3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 3.5c.6 4.2 2.3 5.9 6.5 6.5-4.2.6-5.9 2.3-6.5 6.5-.6-4.2-2.3-5.9-6.5-6.5 4.2-.6 5.9-2.3 6.5-6.5z" />
-          </svg>
+        <Pill onClick={analyze} disabled={!canRead} icon={<SparkGlyph />}>
           {labels.analyze}
-        </button>
+        </Pill>
       </div>
     </div>
+  );
+}
+
+/** 반짝이 그림(읽어 보기 단추) */
+function SparkGlyph() {
+  return (
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12 3.5c.6 4.2 2.3 5.9 6.5 6.5-4.2.6-5.9 2.3-6.5 6.5-.6-4.2-2.3-5.9-6.5-6.5 4.2-.6 5.9-2.3 6.5-6.5z" />
+    </svg>
   );
 }
 
 /** 사진 그림(사진 고르기 단추) */
 function PhotoGlyph() {
   return (
-    <svg aria-hidden="true" width="23.4" height="23.4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <rect x="3.5" y="5" width="17" height="14" rx="3" />
       <circle cx="9" cy="10" r="1.6" />
       <path d="M4.5 17l4.5-4.5 3.5 3.5 2.5-2.5 4.5 4" />
@@ -737,7 +751,7 @@ function PhotoGlyph() {
 /** 마이크 그림(말하기 단추) */
 function MicGlyph() {
   return (
-    <svg aria-hidden="true" width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
       <rect x="9" y="3" width="6" height="11" rx="3" />
       <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" />
     </svg>

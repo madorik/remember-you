@@ -16,8 +16,8 @@ import { SizesEditor } from "@/components/editors/SizesEditor";
 import { TasteEditor } from "@/components/editors/TasteEditor";
 import { CircleOption, SectionHeading, TextField, joinList, splitList, useT } from "@/components/editors/shared";
 import { DrawnCheck, Icon } from "@/components/marks";
-import { TornTape } from "@/components/TornTape";
 import { Mascot } from "@/components/Mascot";
+import { Pill } from "@/components/ui";
 import { summarize } from "@/lib/summary";
 
 type Mode = "ok" | "fix" | "new" | "none";
@@ -59,14 +59,14 @@ function GiftsLite({ value, onChange, locale }: { value: GiftsData; onChange: (v
   );
 }
 
-/** 제목 속 '3가지' · '3 things'에 형광펜 */
+/** 제목 속 '3가지'만 노란 글자로(보라 카드 위라 형광펜이 아니라 색으로) */
 function highlightCount(text: string): React.ReactNode {
   const m = /^(.*?)(\d+\s?(?:가지|things?))(.*)$/.exec(text);
   if (!m) return text;
   return (
     <>
       {m[1]}
-      <span className="hl">{m[2]}</span>
+      <span className="text-[#FFD86B]">{m[2]}</span>
       {m[3]}
     </>
   );
@@ -172,16 +172,16 @@ export function AnswerForm({
       {signedIn ? (
         <button type="button" aria-pressed={saveMine} onClick={() => setSaveMine(!saveMine)} className="flex min-h-11 items-start gap-3 text-left">
           <DrawnCheck on={saveMine} />
-          <span className="text-[12.6px] leading-[1.45]">{t("answer.saveMine")}</span>
+          <span className="text-[14px] font-medium leading-[1.45]">{t("answer.saveMine")}</span>
         </button>
       ) : null}
       {needsConsent ? (
         <button type="button" aria-pressed={consent} onClick={() => setConsent(!consent)} className="flex min-h-11 items-start gap-3 text-left">
           <DrawnCheck on={consent} />
-          <span className="text-[12.6px] leading-[1.45]">{t("answer.consent", { from })}</span>
+          <span className="text-[14px] font-medium leading-[1.45]">{t("answer.consent", { from })}</span>
         </button>
       ) : null}
-      <span className="text-[10.8px] leading-[1.45] text-muted">{t("answer.footer", { from })}</span>
+      <span className="text-[12.5px] font-medium leading-[1.5] text-subtle">{t("answer.footer", { from })}</span>
     </>
   );
 
@@ -219,15 +219,15 @@ export function AnswerForm({
       <input type="hidden" name="consent" value={consent ? "1" : "0"} />
       <input type="hidden" name="saveMine" value={signedIn && saveMine ? "1" : "0"} />
 
-      {/* 진행: 칸 막대(지난 칸·지금 칸은 망고, 남은 칸은 흰색) · 몇 번째(하나만 물었으면 없음). 되돌아가는 건 아래 '이전' 단추 */}
+      {/* 진행: 칸 막대(지난 칸·지금 칸은 보라, 남은 칸은 연보라) · 몇 번째(하나만 물었으면 없음). 되돌아가는 건 아래 '이전' 단추 */}
       {single ? null : (
-        <div className="sticky top-0 z-20 flex items-center gap-2 bg-bg px-5 pb-1.5 pt-1.5" style={{ top: "var(--sat)" }}>
-          <div className="flex flex-1 gap-[4.5px]" aria-hidden="true">
+        <div className="sticky top-0 z-20 flex items-center gap-3 bg-bg px-5 pb-2 pt-2" style={{ top: "var(--sat)" }}>
+          <div className="flex flex-1 gap-1" aria-hidden="true">
             {Array.from({ length: total }, (_, i) => (
-              <span key={i} className={`h-1.5 flex-1 rounded-[2.7px] border ${i <= step ? "border-transparent bg-sky" : "border-ink/20 bg-white"}`} />
+              <span key={i} className={`h-1.5 flex-1 rounded-full ${i <= step ? "bg-violet" : "bg-[#E4DFFA]"}`} />
             ))}
           </div>
-          <span className="hand shrink-0 text-right text-[14.4px] leading-none text-muted">
+          <span className="shrink-0 text-right text-[13px] font-bold leading-none text-muted">
             {step + 1}/{total}
           </span>
         </div>
@@ -236,15 +236,12 @@ export function AnswerForm({
       {step === 0 ? <AnswerIntro title={highlightCount(t("answer.title", { from, n: sections.length }))} from={from} fromAvatar={fromAvatar} message={message} onlyFrom={t("answer.onlyFrom", { from })} /> : null}
 
       {s ? (
-        <section key={s} className={`card relative mx-4 flex flex-col gap-3.5 p-3.5 ${step === 0 ? "mt-3.5" : "mt-6"}`}>
-          <TornTape color={step % 2 ? "pink" : "mint"} w={66} h={21} rotate={6} className="-top-3 right-6" />
+        <section key={s} className={`card relative mx-4 flex flex-col gap-3.5 p-4 ${step === 0 ? "mt-3.5" : "mt-3"}`}>
           <div className="flex min-h-[38px] items-center gap-2.5">
             <CuteTopicIcon section={s} size={38} />
-            <h2 className={`hand scribble text-[21.6px] leading-none ${s === "safety" ? "text-red" : ""}`} style={{ "--scribble": "#5dbb9a" } as React.CSSProperties}>
-              {t(`request.topic.${s}` as "request.topic.dates")}
-            </h2>
+            <h2 className={`text-[20px] leading-[1.2] tracking-[-0.04em] ${s === "safety" ? "text-red" : ""}`}>{t(`request.topic.${s}` as "request.topic.dates")}</h2>
           </div>
-          {prefill[s] ? <p className="text-[11.7px] text-muted">{t("answer.prefilledHint", { from })}</p> : null}
+          {prefill[s] ? <p className="text-[13px] font-medium leading-[1.5] text-muted">{t("answer.prefilledHint", { from })}</p> : null}
           {modes[s] !== "none" ? (
             <div className="flex flex-col gap-4">
               {s === "dates" ? <AnswerDates value={answers.dates ?? emptySection("dates")} onChange={(v) => set("dates", v)} locale={locale} /> : null}
@@ -267,7 +264,7 @@ export function AnswerForm({
                 setModes((x) => ({ ...x, [s]: none ? "none" : "new" }));
                 if (none) go(step + 1);
               }}
-              className={`relative inline-flex h-[30.6px] items-center self-end rounded-full border border-edge px-3.5 text-[11.7px] before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${modes[s] === "none" ? "bg-sky" : "bg-white"}`}
+              className={`relative inline-flex h-8 items-center self-end rounded-full px-3.5 text-[13px] font-bold before:absolute before:-inset-y-2 before:inset-x-0 before:content-[''] ${modes[s] === "none" ? "bg-violet text-white" : "bg-violet-soft text-violet-ink"}`}
             >
               {t("answer.none")}
             </button>
@@ -275,23 +272,20 @@ export function AnswerForm({
           {single ? finish : null}
         </section>
       ) : (
-        <section className="card relative mx-4 mt-6 flex flex-col gap-3.5 p-3.5">
-          <TornTape color="mint" w={66} h={21} rotate={6} className="-top-3 right-6" />
+        <section className="card relative mx-4 mt-3 flex flex-col gap-3.5 p-4">
           <div className="flex items-center gap-3">
-            <Mascot pose={6} size={52} />
-            <h2 className="text-[23.4px] leading-none">
-              <span className="hl">{t("answer.almost")}</span>
-            </h2>
+            <Mascot pose={6} size={56} />
+            <h2 className="text-[24px] leading-[1.2] tracking-[-0.04em]">{t("answer.almost")}</h2>
           </div>
           {/* 보내기 전에 무엇이 가는지 한눈에 */}
           {answered.length ? (
             <div className="flex flex-col gap-1.5">
-              <h3 className="hand text-[16.2px] leading-none">{t("answer.willSend", { from })}</h3>
+              <h3 className="text-[14px] font-extrabold leading-none tracking-[-0.03em] text-muted">{t("answer.willSend", { from })}</h3>
               <ul className="flex flex-col">
                 {answered.map((x) => (
-                  <li key={x} className="flex items-baseline gap-2 border-t border-dashed border-ink/30 py-2 text-[12.6px] first:border-t-0">
-                    <span className="w-[92px] shrink-0 text-muted">{t(`request.topic.${x}` as "request.topic.dates")}</span>
-                    <span className="hand-written min-w-0 flex-1 truncate text-[17.8px] leading-[1.2]">
+                  <li key={x} className="flex items-baseline gap-2 border-t border-line py-2.5 text-[13px] first:border-t-0">
+                    <span className="w-[92px] shrink-0 font-semibold text-muted">{t(`request.topic.${x}` as "request.topic.dates")}</span>
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold leading-[1.3]">
                       {modes[x] === "none" ? t("answer.none") : summarize(x, (modes[x] === "ok" ? prefill[x] : answers[x]) as CardData[Section], locale, t) || t("answer.empty")}
                     </span>
                   </li>
@@ -305,30 +299,31 @@ export function AnswerForm({
 
       <div className="bottom-bar mt-auto flex flex-col gap-2 bg-bg px-4 pt-4">
         {state.error ? (
-          <p role="alert" className="px-1 text-[12.6px] text-red">
+          <p role="alert" className="px-1 text-[13px] font-semibold text-red">
             {t(state.error === "consent" ? "answer.needConsent" : state.error === "closed" ? "accept.expired" : state.error === "self" ? "answer.self" : state.error === "empty" ? "answer.needOne" : "common.error")}
           </p>
         ) : last && !answered.length ? (
           // 마지막 화면인데 답한 게 하나도 없다(전부 건드리지 않고 넘겼다): 보낼 수 없는 까닭
-          <p className="px-1 text-[12.6px] text-muted">{t("answer.needOne")}</p>
+          <p className="px-1 text-[13px] font-medium text-muted">{t("answer.needOne")}</p>
         ) : null}
-        <div className="flex gap-2.5">
-          {single || step === 0 ? null : (
-            <button type="button" onClick={() => go(step - 1)} className="btn-outline btn-outline-lift basis-[34%] shrink-0 !gap-1">
-              <Icon name="back" size={19} strokeWidth={2} />
+        <div className="flex items-center justify-between gap-2.5">
+          {single || step === 0 ? (
+            <span />
+          ) : (
+            <Pill tone="soft" onClick={() => go(step - 1)} icon={<Icon name="back" size={18} strokeWidth={2.2} />}>
               {t("answer.prev")}
-            </button>
+            </Pill>
           )}
           {canSend ? (
             // key: '다음'을 누른 그 클릭이 끝나기 전에 같은 자리 단추가 '보내기'로 바뀌어 곧바로 보내지는 일이 없게, 두 단추를 다른 요소로 둔다
-            <button key="send" type="submit" disabled={pending || !answered.length || (needsConsent && !consent)} className="btn-primary min-w-0 flex-1">
+            <Pill key="send" type="submit" disabled={pending || !answered.length || (needsConsent && !consent)} className="!px-6">
               {t("answer.send")}
-            </button>
+            </Pill>
           ) : (
-            <button key="next" type="button" onClick={() => go(step + 1)} className="btn-primary min-w-0 flex-1 !gap-1">
+            <Pill key="next" onClick={() => go(step + 1)} className="!pl-5 !pr-3.5">
               {t("answer.next")}
-              <Icon name="chevron" size={19} strokeWidth={2} />
-            </button>
+              <Icon name="chevron" size={18} strokeWidth={2.2} />
+            </Pill>
           )}
         </div>
       </div>

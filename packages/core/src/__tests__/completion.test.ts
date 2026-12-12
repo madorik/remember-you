@@ -87,7 +87,7 @@ test("작성률: 생일은 생일을 알 때만 채운 칸이고(기념일만으
   assert.equal(recordCompletion({ pets: { pets: [], none: false } }).filled, 0);
 });
 
-test("작성률: 직접 적은 노래·인생 영화도 음악·영화 칸의 답이다(오늘의 질문과 같은 기준)", () => {
+test("작성률: 직접 적은 노래·인생 영화도 음악·영화 칸의 답이다(질문 모음과 같은 기준)", () => {
   const r = recordCompletion({ culture: { movieGenres: [], movie: "인터스텔라", drama: "", shows: "", musicGenres: [], song: "봄날", book: "" } });
   assert.equal(r.filled, 2);
   assert.ok(!r.missing.includes("culture"));

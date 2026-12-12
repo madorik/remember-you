@@ -1,11 +1,9 @@
 "use client";
 
 import type { Locale, PartialCard, Section } from "@readme/core";
-import Link from "@/components/AppLink";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/marks";
-import { SectionIcon } from "@/components/SectionIcon";
-import { TornTape } from "@/components/TornTape";
+import { Pill } from "@/components/ui";
 
 // 편집기(여덟 가지)는 항목을 펼칠 때만 쓴다. 따로 받아 오고, 목록이 뜨면 바로 미리 받아 둬서 누를 때 기다리지 않게
 const loadForm = () => import("@/components/editors/SectionForm").then((m) => ({ default: m.SectionForm }));
@@ -15,9 +13,9 @@ const SectionForm = lazy(loadForm);
 function FormPlaceholder() {
   return (
     <div aria-hidden="true" className="flex min-h-[198px] flex-col gap-3 pt-1">
-      <div className="h-12 rounded-2xl bg-fill" />
-      <div className="h-12 w-2/3 rounded-2xl bg-fill" />
-      <div className="h-12 w-1/2 rounded-2xl bg-fill" />
+      <div className="h-12 rounded-2xl bg-violet-pale" />
+      <div className="h-12 w-2/3 rounded-2xl bg-violet-pale" />
+      <div className="h-12 w-1/2 rounded-2xl bg-violet-pale" />
     </div>
   );
 }
@@ -32,7 +30,7 @@ export interface MyRow {
 }
 
 /**
- * 내 리드미 항목 목록. 누르면 화면을 옮기지 않고 그 항목 아래에 편집기를 펼친다(한 번에 하나).
+ * 내 리드미 항목 목록(나·사람 정보 수정이 같이 쓴다). 누르면 화면을 옮기지 않고 그 항목 아래에 편집기를 펼친다(한 번에 하나).
  * 펼친 항목은 머리(주제와 설명)가 화면 위에 붙어 고치는 동안 계속 보인다. 고치면 바로 저장된다(저장 버튼 없음).
  * 펼친 항목은 주소(?open=)에도 적어 두어, 저장 후 다시 그려지거나 새로고침·뒤로가기를 해도 펼친 채로 있다.
  */
@@ -44,6 +42,7 @@ export function MyReadmeList({
   contactId,
   stickyTop = "var(--sat)",
   stickTo,
+  plain = false,
 }: {
   rows: MyRow[];
   card: PartialCard;
@@ -55,6 +54,8 @@ export function MyReadmeList({
   stickyTop?: string;
   /** 저장 상태 줄이 붙을 아래 위치(기본: 하단 메뉴·키보드 바로 위) */
   stickTo?: string;
+  /** 스프링 노트 안에 넣을 때: 바깥 흰 카드 틀 없이 목록만(노트가 종이다). 아니면 흰 카드 */
+  plain?: boolean;
 }) {
   const [open, setOpen] = useState<Section | null>(initialOpen);
   const items = useRef<Partial<Record<Section, HTMLLIElement | null>>>({});
@@ -77,9 +78,8 @@ export function MyReadmeList({
     first.current = false;
   }, [open, initialOpen]);
 
-  return (
-    <div className="relative mx-4 mt-6">
-    <ul className="card flex flex-col px-3.5 py-1.5">
+  const list = (
+    <ul className={`flex flex-col ${plain ? "" : "px-4 py-1"}`}>
       {rows.map(({ section, title, sub, ask }) => {
         const isOpen = open === section;
         return (
@@ -88,40 +88,43 @@ export function MyReadmeList({
             ref={(el) => {
               items.current[section] = el;
             }}
-            className="border-t border-dashed border-ink/30 first:border-t-0"
+            className="border-b border-line last:border-b-0"
             style={{ scrollMarginTop: stickyTop }}
           >
-            {/* 머리 줄: 펼치는 단추 + (비어 있으면) 그 항목만 물어보는 작은 링크. 링크는 단추 안에 넣지 못하니 줄 오른쪽에 겹쳐 놓고 단추가 그 자리를 비운다 */}
+            {/* 머리 줄: 펼치는 단추 + (비어 있으면) 그 항목만 물어보는 작은 알약. 알약은 단추 안에 넣지 못하니 줄 오른쪽에 겹쳐 놓고 단추가 그 자리를 비운다 */}
             <div className={`relative ${isOpen ? "sticky z-20 bg-white" : ""}`} style={isOpen ? { top: stickyTop } : undefined}>
               <button
                 type="button"
                 aria-expanded={isOpen}
                 aria-controls={`edit-${section}`}
                 onClick={() => setOpen(isOpen ? null : section)}
-                className={`flex min-h-12 w-full items-center gap-2.5 py-1.5 text-left ${ask ? "pr-[106px]" : ""}`}
+                className={`flex min-h-[60px] w-full items-center gap-2.5 py-2 text-left ${ask ? "pr-[112px]" : "pr-6"}`}
               >
-                <SectionIcon section={section} size={36} />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className={`hand text-[18.6px] leading-[1.1] ${section === "safety" ? "text-red" : ""}`}>{title}</span>
-                  <span className="text-[10.8px] text-muted">{sub}</span>
+                  <span className={`text-base font-bold leading-[1.25] tracking-[-0.02em] ${section === "safety" ? "text-red" : ""}`}>{title}</span>
+                  <span className="text-[12.5px] font-medium leading-[1.35] text-subtle">{sub}</span>
                 </span>
-                <Icon name="chevron" size={15} strokeWidth={2} className={`absolute right-0 shrink-0 text-muted ${isOpen ? "-rotate-90" : ""}`} />
+                <Icon name="chevron" size={15} strokeWidth={2.2} className={`absolute right-0.5 shrink-0 text-faint ${isOpen ? "-rotate-90" : ""}`} />
               </button>
               {ask ? (
-                <Link
+                <Pill
                   href={ask.href}
-                  className="absolute right-6 top-1/2 flex h-[27px] -translate-y-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-edge bg-sky-soft pl-2 pr-[9.9px] text-[11.7px] before:absolute before:-inset-x-1 before:-inset-y-2 before:content-['']"
+                  tone="soft"
+                  size="sm"
+                  className="absolute right-7 top-1/2 -translate-y-1/2 !px-2.5 !text-[12.5px] before:absolute before:-inset-x-1 before:-inset-y-1 before:content-['']"
+                  icon={
+                    <svg aria-hidden="true" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
+                      <rect x="3" y="6" width="18" height="13" rx="3" />
+                      <path d="M3.8 7.5l8.2 6 8.2-6" />
+                    </svg>
+                  }
                 >
-                  <svg aria-hidden="true" viewBox="0 0 24 24" width="14.4" height="14.4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
-                    <rect x="3" y="6" width="18" height="13" rx="2" fill="#F9CBD5" />
-                    <path d="M3.8 7l8.2 6.2L20.2 7" />
-                  </svg>
                   {ask.label}
-                </Link>
+                </Pill>
               ) : null}
             </div>
             {isOpen ? (
-              <div id={`edit-${section}`} className="pt-3">
+              <div id={`edit-${section}`} className="pb-3 pt-2">
                 <Suspense fallback={<FormPlaceholder />}>
                   <SectionForm section={section} initial={card[section] ?? null} locale={locale} contactId={contactId} inline autoSave stickTo={stickTo} />
                 </Suspense>
@@ -131,8 +134,7 @@ export function MyReadmeList({
         );
       })}
     </ul>
-    <TornTape color="pink" w={72} h={22} rotate={-6} className="-top-3 left-5" />
-    <TornTape color="mint" w={60} h={18} rotate={5} className="-bottom-2.5 right-[19.8px]" />
-    </div>
   );
+  if (plain) return list;
+  return <div className="relative mx-4 mt-6 rounded-3xl bg-white shadow-card">{list}</div>;
 }

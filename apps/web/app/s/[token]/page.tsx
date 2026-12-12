@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { AppTabBar } from "@/components/AppTabBar";
 import { ClaimShare, type ClaimPerson } from "@/components/ClaimShare";
 import { TopBar, Wordmark } from "@/components/chrome";
-import { TornTape } from "@/components/TornTape";
+import { Mascot } from "@/components/Mascot";
 import { aiConfigured } from "@/lib/ai";
 import { getSession, listPeople } from "@/lib/data";
 import { makeT } from "@/lib/i18n";
@@ -13,12 +13,16 @@ import { ogMetadata } from "@/lib/og";
 import { displayName } from "@/lib/person";
 import { readRecordShare, shareTokenOf } from "@/lib/record-share";
 import { shareParts } from "@/lib/share-record";
+import { VioletCard } from "@/components/ui";
 import { webGateFor } from "@/lib/web-gate-core";
 
 // 링크 미리보기(카카오톡·문자): 누가·무슨 정보인지는 담지 않는다("정보가 도착했어요"만)
 export function generateMetadata() {
   return ogMetadata(DEFAULT_LOCALE, translate(DEFAULT_LOCALE, "og.shareTitle"));
 }
+
+// 보라 카드 위의 알약 단추(높이 44)
+const PILL = "inline-flex h-11 items-center justify-center whitespace-nowrap rounded-full px-5 text-[14px] font-bold transition-transform active:scale-[0.97]";
 
 // 링크로 받은 기록(/s/<10글자>). 링크에는 정보가 없고, 로그인한 사람에게만 내용을 보여 준다.
 // 앱이 깔려 있으면 앱 링크로 앱에서 열리고(Android /s/ 앱 링크, iOS 유니버설 링크), 아니면 이 화면에서 앱 열기·앱 받기·로그인을 고른다
@@ -31,16 +35,22 @@ export default async function ReceiveSharePage({ params }: { params: Promise<{ t
   const ua = (await headers()).get("user-agent") ?? "";
   const inApp = /ReadmeApp/.test(ua);
 
+  // 링크 안내 화면: 단추가 있으면(로그인 전 도착 안내) 보라 카드, 없으면(없는·지난 링크) 흰 카드에 글만
   const message = (text: string, extra?: React.ReactNode) => (
     <main className="screen">
       <div className="flex min-h-12 items-center px-5">
         <Wordmark size={24} locale={locale} />
       </div>
-      <section className="card relative mx-4 mt-10 px-5 pb-6 pt-8">
-        <TornTape color="pink" w={66} h={21} rotate={6} className="-top-3 right-6" />
-        <p className="hand text-[22.7px] leading-[1.3]">{text}</p>
-        {extra}
-      </section>
+      {extra ? (
+        <VioletCard className="mx-4 mt-6" mascot={<Mascot pose={9} size={92} />} mascotClassName="right-4 top-5" bubble={false}>
+          <h1 className="max-w-[220px] text-balance pb-6 pt-14 text-[26px] font-extrabold leading-[1.25] tracking-[-0.045em] text-white">{text}</h1>
+          {extra}
+        </VioletCard>
+      ) : (
+        <section className="card relative mx-4 mt-6 px-6 py-7">
+          <h1 className="text-[19px] font-bold leading-[1.45] tracking-[-0.03em]">{text}</h1>
+        </section>
+      )}
     </main>
   );
 
@@ -52,18 +62,18 @@ export default async function ReceiveSharePage({ params }: { params: Promise<{ t
     const next = encodeURIComponent(`/s/${token}`);
     return message(
       t("share.in.title"),
-      <div className="mt-7 flex flex-col gap-2.5">
+      <div className="flex flex-wrap gap-2">
         {inApp ? null : (
           <>
-            <a href={`kr.readme.app://s/${token}`} className="btn-primary w-full">
+            <a href={`kr.readme.app://s/${token}`} className={`${PILL} bg-white text-violet-ink`}>
               {t("share.in.openApp")}
             </a>
-            <a href={`/get?from=share_record&next=${next}`} className="btn-outline w-full">
+            <a href={`/get?from=share_record&next=${next}`} className={`${PILL} bg-white/[0.16] text-white`}>
               {t("share.in.getApp")}
             </a>
           </>
         )}
-        <Link href={`/?next=${next}`} className={`${inApp ? "btn-primary" : "btn-outline"} w-full`}>
+        <Link href={`/?next=${next}`} className={`${PILL} ${inApp ? "bg-white text-violet-ink" : "bg-white/[0.16] text-white"}`}>
           {t("share.in.login")}
         </Link>
       </div>,
@@ -74,7 +84,7 @@ export default async function ReceiveSharePage({ params }: { params: Promise<{ t
   if (webGateFor(ua)) redirect("/app");
 
   const shell = (children: React.ReactNode) => (
-    <main className="screen !pb-0 overflow-x-clip" data-tabs="">
+    <main className="screen overflow-x-clip" data-tabs="">
       <TopBar close="/home" label={t("common.close")} />
       {children}
       <AppTabBar locale={locale} voice={aiConfigured()} />
@@ -82,7 +92,7 @@ export default async function ReceiveSharePage({ params }: { params: Promise<{ t
   );
 
   // 내가 보낸 링크는 내가 받을 수 없다
-  if (view.fromId === session.user.id) return shell(<p className="hand px-6 pt-6 text-[21.1px] leading-[1.35]">{t("share.in.mine")}</p>);
+  if (view.fromId === session.user.id) return shell(<p className="page-end px-6 pt-6 text-[19px] font-bold leading-[1.45] tracking-[-0.03em]">{t("share.in.mine")}</p>);
 
   const { record } = view;
   const from = record.name || t("share.in.someone");
