@@ -5,7 +5,7 @@ import Link from "@/components/AppLink";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { addToFolder, removeContacts, setFolderMembers } from "@/app/actions/people";
 import { Avatar } from "@/components/Avatar";
-import { FaceStack, FOLDER_TILE, FolderMini } from "@/components/FolderArt";
+import { FolderCard, FolderMini } from "@/components/FolderArt";
 import { FolderSheet } from "@/components/FolderSheet";
 import { Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
@@ -421,7 +421,16 @@ export function PeopleBoard({
       </ul>
     </section>
   ) : null;
-  // 폴더: 칸마다 폴더 색 바탕에 든 사람 얼굴 겹침 + 이름·인원. 끄는 중 손가락 아래 칸은 보라 테두리로
+  // 폴더: 시안 F2 위젯 카드(2열). 카드마다 폴더 색 바탕에 든 사람 얼굴 겹침 + 이름·인원 + 폴더에서 가장 가까운 날. 끄는 중 손가락 아래 카드는 보라 테두리로
+  // 가장 가까운 날: 든 사람(끌어 넣은 사람 포함)의 다음 챙길 날 중 가장 이른 것. 이름·D-day는 사람 줄이 이미 가진 값(홈과 같은 말)
+  const nextOf = (f: FolderView) => {
+    let best: PersonRow["next"] = null;
+    for (const id of membersOf(f)) {
+      const n = byId.get(id)?.next;
+      if (n && (!best || n.days < best.days)) best = n;
+    }
+    return best;
+  };
   const foldersSection = (
     <section aria-label={labels.folders}>
       <div className="flex h-10 items-center gap-1.5">
@@ -440,25 +449,21 @@ export function PeopleBoard({
           <Icon name="plus" size={20} strokeWidth={2} />
         </button>
       </div>
-      <div className="mt-1.5 grid grid-cols-3 gap-2">
+      <div className="mt-1.5 grid grid-cols-2 gap-x-2.5 gap-y-3">
         {folders.map((f) => {
-          const target = !!drag.dragging && drag.over === f.id;
-          const tile = FOLDER_TILE[f.color];
           const n = membersOf(f).length;
           return (
-            <Link
+            <FolderCard
               key={f.id}
-              href={`/people/folder/${f.id}`}
-              data-drop={f.id}
-              className={`flex h-[98px] min-w-0 flex-col items-center justify-center gap-[7px] rounded-[18px] px-1 transition-[transform,box-shadow] active:scale-[0.97] ${target ? "scale-[1.04]" : ""}`}
-              style={{ background: tile.bg, boxShadow: target ? "inset 0 0 0 2px #5B4BD6" : `inset 0 0 0 1.5px ${tile.ring}` }}
-            >
-              <FaceStack faces={facesOf(f)} total={n} ring={tile.bg} />
-              <span className="w-full truncate text-center">
-                <span className="text-[14px] font-extrabold">{f.name}</span> <span aria-hidden="true" className="text-[12px] font-bold text-subtle">{n}</span>
-                <span className="sr-only">{labels.count.replace("{n}", String(n))}</span>
-              </span>
-            </Link>
+              id={f.id}
+              name={f.name}
+              color={f.color}
+              count={n}
+              countLabel={labels.count.replace("{n}", String(n))}
+              faces={facesOf(f)}
+              next={nextOf(f)}
+              target={!!drag.dragging && drag.over === f.id}
+            />
           );
         })}
       </div>

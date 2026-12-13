@@ -295,7 +295,8 @@ test("끌어서 폴더에 넣기는 그대로: 손가락(꾹 눌러 준비 → �
   await page.setViewportSize({ width: 390, height: 844 });
   await start(page, ["봄", "겨울"]);
   await page.goto("/people");
-  const folder = page.getByRole("link", { name: /^회사 / });
+  // 폴더 카드(시안 F2, 2열)는 셋째 칸(회사)이 둘째 줄이라 이 화면 높이에선 아래 메뉴 뒤로 내려가므로, 첫 줄의 가족에 끌어다 놓는다
+  const folder = page.getByRole("link", { name: /^가족 / });
   await expect(folder).toContainText("0명");
 
   // 손가락: 꾹(350ms 진동 준비) 눌렀다가 500ms 전에 움직여 끌어다 놓는다

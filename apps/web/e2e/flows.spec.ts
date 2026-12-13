@@ -894,7 +894,8 @@ test("사람들: 폴더(기본 3개 + 직접 만들기, 한 사람이 여러 폴
   await jisu.goto("/people");
   for (const builtin of ["가족", "친구들", "회사"]) await expect(jisu.getByRole("link", { name: new RegExp(`^${builtin} `) })).toHaveCount(1);
   await expect(jisu.getByRole("link", { name: /^연인 / })).toHaveCount(0);
-  expect(await jisu.getByRole("link", { name: /^(가족|친구들|회사) / }).allTextContents().then((l) => l.map((x) => x.replace(/\d+명$/, "").trim()))).toEqual(["가족", "친구들", "회사"]);
+  // 폴더 카드(시안 F2): 글자는 '이름 + 인원(보이는 숫자 + n명) + 가까운 날'이라 맨 앞 폴더 이름만 읽어 순서를 본다
+  expect(await jisu.getByRole("link", { name: /^(가족|친구들|회사) / }).allTextContents().then((l) => l.map((x) => /^(가족|친구들|회사)/.exec(x)?.[1]))).toEqual(["가족", "친구들", "회사"]);
   await expect(jisu.getByRole("button", { name: "새 폴더", exact: true })).toBeVisible();
   await expect(jisu.getByRole("button", { name: "새 폴더", exact: true })).toHaveText("");
 

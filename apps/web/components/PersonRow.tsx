@@ -30,6 +30,8 @@ export interface PersonRow {
   favorite: boolean;
   /** 아직 아무것도 적지 않은 사람이면 '비어 있음', 아니면 "" */
   blankTag: string;
+  /** 가장 가까운 챙길 날(생일·기념일, 홈과 같은 이름 "엄마 생일"·"엄마 칠순"). 없으면 null(soon은 위 soon과 같은 7일 안 규칙). 폴더 카드가 폴더에서 가장 가까운 날을 고르는 데 쓴다 */
+  next: { title: string; badge: string; days: number; soon: boolean } | null;
 }
 
 /** 작은 연보라 태그 글(부르는 말 같은 것) */
