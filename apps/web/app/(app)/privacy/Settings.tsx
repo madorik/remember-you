@@ -5,9 +5,11 @@ import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { useFormStatus } from "react-dom";
 import { setPreference } from "@/app/actions/account";
 import { saveOffsets } from "@/app/actions/card";
+import { signal } from "@/components/beacon";
 import { useT } from "@/components/editors/shared";
-import { isNativeApp } from "@/components/native";
-import { Switch } from "@/components/ui";
+import { isNativeApp, useIsNative } from "@/components/native";
+import { Pill, Switch } from "@/components/ui";
+import { parseLatestVersions, storeLinks, versionStatus, type StorePlatform } from "@/lib/app-version";
 import { disableWebPush, enableWebPush, readWebPushState, webPushSupported } from "@/lib/web-push-client";
 
 /** 서버 액션이 도는 동안 흐리게 하고 누르지 못하게 하는 단추(폼 안에서). 움직임 줄이기를 켜면 깜빡이지 않는다 */
@@ -145,5 +147,90 @@ function ReminderChips({ locale, offsets }: { locale: Locale; offsets: ReminderO
         </p>
       ) : null}
     </>
+  );
+}
+
+/** 스토어에 올라간 최신 버전(서버가 대신 조회해 1시간 캐시). 조회에 실패했거나 모양이 다르면 null */
+async function fetchLatest(platform: StorePlatform): Promise<string | null> {
+  try {
+    const res = await fetch("/api/app-version");
+    return res.ok ? (parseLatestVersions(await res.json())?.[platform] ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 업데이트를 눌렀을 때: 스토어 앱으로 가는 링크(itms-apps·market)는 앱이 알아서 연다(Capacitor가 웹뷰 밖 주소로 넘긴다).
+ * 그 앱이 없어 안 열리면(이 화면이 그대로 보이고 있으면) 잠깐 뒤 웹 주소로 다시 간다. 화면을 떠났거나 창이 포커스를 잃었으면 열린 것으로 본다
+ */
+function watchStoreOpen(fallback: string) {
+  let left = false;
+  const onVisibility = () => {
+    if (document.visibilityState === "hidden") left = true;
+  };
+  const onBlur = () => {
+    left = true;
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  window.addEventListener("blur", onBlur);
+  window.setTimeout(() => {
+    document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("blur", onBlur);
+    if (!left) window.location.href = fallback;
+  }, 1500);
+}
+
+/**
+ * 앱 버전 줄(앱 안에서만): 설치된 앱의 버전과, 스토어에 더 새 판이 있으면 '업데이트'(스토어 앱 화면으로), 없으면 '최신 버전'.
+ * 웹 브라우저는 늘 최신 화면이라 줄이 없다. 최신 버전을 못 알아내면(조회 실패·아직 조회 중) 버전만 보인다
+ */
+export function AppVersionRow({ locale }: { locale: Locale }) {
+  const t = useT(locale);
+  const native = useIsNative();
+  const [installed, setInstalled] = useState<{ version: string; platform: StorePlatform | null } | null>(null);
+  const [latest, setLatest] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!native) return;
+    let gone = false;
+    void (async () => {
+      try {
+        const [{ App }, { Capacitor }] = await Promise.all([import("@capacitor/app"), import("@capacitor/core")]);
+        const p = Capacitor.getPlatform();
+        const platform = p === "ios" || p === "android" ? p : null;
+        const lookup = platform ? fetchLatest(platform) : Promise.resolve(null);
+        const { version } = await App.getInfo();
+        if (gone || typeof version !== "string" || !version) return;
+        setInstalled({ version, platform });
+        const found = await lookup;
+        if (!gone) setLatest(found);
+      } catch {
+        /* 앱 버전을 못 읽으면 줄을 그리지 않는다 */
+      }
+    })();
+    return () => {
+      gone = true;
+    };
+  }, [native]);
+
+  if (!installed) return null;
+  const status = installed.platform ? versionStatus(installed.version, latest) : null;
+  const links = installed.platform ? storeLinks(installed.platform) : null;
+  return (
+    <div className="flex min-h-[52px] items-center gap-2.5 border-b border-line">
+      <span className="flex-1 text-[15.5px] font-semibold">{t("privacy.appVersion")}</span>
+      <span className="text-[14px] font-semibold text-ink-2">{installed.version}</span>
+      {status === "update" && links ? (
+        <Pill href={links.open} prefetch={false} size="sm" onClick={() => {
+            signal("update_tap", installed.platform ?? "unknown");
+            watchStoreOpen(links.fallback);
+          }}
+        >
+          {t("privacy.update")}
+        </Pill>
+      ) : null}
+      {status === "latest" ? <span className="text-[13px] font-medium text-subtle">{t("privacy.latest")}</span> : null}
+    </div>
   );
 }

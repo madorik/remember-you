@@ -62,8 +62,8 @@ test("조사: 받침에 맞춰", () => {
 });
 
 test("카드 정리: 모르는 코드·위험한 주소는 버린다(알레르기·안 먹는 것의 목록에 없는 이름은 새 항목)", () => {
-  const safety = sanitizeSection("safety", { allergens: ["shrimp", "crab", "키위", "shrimp", 7, ""], dislikes: ["cucumber"], diets: ["vegan", "keto", 3], extra: 1 });
-  assert.deepEqual(safety, { allergens: ["shrimp", "crab", "키위"], allergyNote: "", dislikes: ["cucumber"], diets: ["vegan"] });
+  const safety = sanitizeSection("safety", { allergens: ["shrimp", "crab", "키위", "shrimp", 7, ""], dislikes: ["cucumber"], diets: ["vegan", "keto", 3], health: ["무릎이 안 좋음", " ", "무릎이 안 좋음", 4], extra: 1 });
+  assert.deepEqual(safety, { allergens: ["shrimp", "crab", "키위"], allergyNote: "", dislikes: ["cucumber"], diets: ["vegan"], health: ["무릎이 안 좋음"] });
   const gifts = sanitizeSection("gifts", {
     wishlist: [
       { title: "캠핑 의자", url: "javascript:alert(1)" },

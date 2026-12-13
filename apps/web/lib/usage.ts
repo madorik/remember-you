@@ -6,8 +6,13 @@
  * inapp_escape(앱 안 브라우저라 구글 로그인이 막혀 빠져나감, source = 앱 이름) · store_tap(공개 화면의 앱 받기 단추를 아이폰 밖에서 누름, source = 어느 화면 from) ·
  * push_perm(알림 허락 창 결과, source = granted·denied·default) ·
  * remind_ask(첫 메모 뒤 '알림 받기' 안내, source = shown 띄움 · yes 알림 받기 누름 · later 나중에·닫음)
+ * review_ask(스토어 리뷰 창을 띄움, source = 순간_까닭: saved 기록이 적힌 뒤·answer 답장 확인 + memos 메모를 둘 이상 저장 · days 이틀 이상 열어 봄 · both 둘 다. 예: saved_memos)
+ * 메모 뒤 '이렇게 기억해 둘까요?'(내용·이름은 보내지 않고 코드와 개수만):
+ *   organize_result(제안을 만들어 본 결과, source = ok·known·nothing·failed·limit·timeout·ai_off, value = 제안한 줄 수. 저장 뒤·메모 고친 뒤·'기억해 둘 것 찾기' 모두)
+ *   remember_ask(카드에서 한 일, source = shown 띄움[value = 줄 수] · all 모두 켜고 기억해 둠[value = 줄 수] · some 일부만 켜고 기억해 둠[value = 켠 줄 수] · skip 그냥 둘게요 · find '기억해 둘 것 찾기' 누름)
+ *   undo_press(되돌리기 누름, source = all 저장 카드에서 통째로[value = 메모 수] · memo 메모 하나의 더한 것만 · restore 지운 메모 되살리기)
  */
-export const CLIENT_EVENTS = ["visit", "page_view", "page_time", "gift_click", "card_share", "review_ask", "login_tap", "login_fail", "inapp_escape", "store_tap", "push_perm", "remind_ask"] as const;
+export const CLIENT_EVENTS = ["visit", "page_view", "page_time", "gift_click", "card_share", "review_ask", "login_tap", "login_fail", "inapp_escape", "store_tap", "push_perm", "remind_ask", "organize_result", "remember_ask", "undo_press", "update_tap"] as const;
 
 /** 서버(액션)에서 남기는 기능 기록 */
 export const SERVER_EVENTS = [
@@ -23,6 +28,8 @@ export const SERVER_EVENTS = [
   "person_add",
   "record_save",
   "note_add",
+  // 메모 지움(source: with 같이 지우기를 켜고 · only 메모만)
+  "note_delete",
   "ask_create",
   "ask_answer",
   // 내 기록을 링크로 보내고(share_create), 받은 사람이 자기 사람들에 저장한 것(share_claim)
@@ -80,17 +87,22 @@ export const FEATURE_LABEL: Record<string, string> = {
   app_get: "앱 받기 누름",
   web_gate: "웹 → 앱 받기 안내 봄",
   review_ask: "스토어 리뷰 창 띄움",
-  // 아래 여섯은 source별로 나눠 보인다(featureLabel)
+  // 아래 열 가지는 source별로 나눠 보인다(featureLabel)
   login_tap: "로그인 단추 누름",
   login_fail: "로그인 오류로 돌아옴",
   inapp_escape: "앱 안 브라우저 탈출(구글 로그인 막힘)",
   store_tap: "앱 받기 누름(아이폰 밖)",
   push_perm: "알림 허락 창 결과",
   remind_ask: "첫 메모 뒤 알림 안내",
+  organize_result: "기억해 둘 것 제안 결과(값 = 줄 수)",
+  remember_ask: "기억해 둘까요? 카드",
+  undo_press: "되돌리기 누름",
+  note_delete: "메모 지움",
+  update_tap: "설정의 앱 업데이트 누름",
 };
 
 /** 기능 이름에 source를 붙여 나눠 세는 기록(통계 화면의 기능 탭이 '이름:source'로 읽는다) */
-export const SOURCE_SPLIT_EVENTS = ["login_tap", "login_fail", "inapp_escape", "store_tap", "push_perm", "remind_ask"] as const;
+export const SOURCE_SPLIT_EVENTS = ["review_ask", "login_tap", "login_fail", "inapp_escape", "store_tap", "push_perm", "remind_ask", "organize_result", "remember_ask", "undo_press", "note_delete", "update_tap"] as const;
 
 /** 통계 화면의 기능 이름: '이름' 또는 '이름:source' → 한국어 이름(· source) */
 export function featureLabel(key: string): string {

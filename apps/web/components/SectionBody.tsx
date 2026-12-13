@@ -173,6 +173,7 @@ export function SectionBody({ section, card, today, locale, t, variant = "compac
           {s.allergens.includes(NONE) ? <Row label={t("safety.allergens")}>{labelOf(ALLERGENS, NONE, locale)}</Row> : null}
           {s.dislikes.length ? <Row label={t("person.wontEat")}>{codes(DISLIKES, s.dislikes)}</Row> : null}
           {s.diets.length ? <Row label={t("person.diet")}>{codes(DIETS, s.diets)}</Row> : null}
+          {s.health?.length ? <Row label={t("person.health")}>{s.health.join(and)}</Row> : null}
           {s.allergyNote ? <p className="py-[3px] text-[16px] font-semibold leading-[1.45]">“{s.allergyNote}”</p> : null}
         </>
       );

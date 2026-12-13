@@ -2,14 +2,12 @@
 
 import { clip, revertEffects, type Section } from "@readme/core";
 import { revalidatePath } from "next/cache";
-import { after } from "next/server";
-import { organizeNote } from "@/app/actions/capture";
 import { openNote, readContactCard, requireSession, sealNote, writeContactSection } from "@/lib/data";
 import { effectsAfterRevert } from "@/lib/note-revert";
 import { isUuid } from "@/lib/uuid";
 
 // 사람 화면 메모장의 메모 하나 다루기(capture.ts의 메모 지우기와 같은 방식): 저장 잠금 → 메모 줄 → 사람 기록 차례로 잡아,
-// 메모를 정리하는 AI(organizeMemo의 apply)와 서로 엇갈리지 않는다.
+// 기억해 두기를 적는 쪽(capture.ts의 apply)과 서로 엇갈리지 않는다.
 
 /**
  * 메모 하나가 사람 기록에 더한 것만 되돌린다(메모는 그대로 둔다): 지금도 그대로 남아 있고 다른 남는 메모가 뒷받침하지 않는 것만(revertEffects, 메모 지우기의 '같이 지우기'와 같다).
@@ -49,13 +47,13 @@ export async function revertNoteEffects(contactId: string, noteId: string, from 
 /**
  * 메모 글 고치기(내가 적은 메모만): 앞뒤 공백을 걷고 1000자까지, 빈 글은 받지 않는다(지우려면 메모 지우기).
  * 이 메모가 사람 기록에 더한 것(effects)은 그대로 둔다 — 글을 고쳤다고 이미 정리된 기록을 되돌리지 않는다.
- * 글이 실제로 바뀌었으면 저장 뒤 응답을 보낸 다음(after) AI가 고친 글을 그 사람 하나로 다시 정리한다(organizeNote): 새로 더해진 것은 이 메모의 더한 것 뒤에 합쳐진다.
- * 돌려주는 body는 실제로 저장된 글(자른 뒤), organizing은 다시 정리를 시작했는지(화면이 곧 새로 받아 알리게). 이미 지워진 메모면 ok가 아니다
+ * 고친 글에서 기억해 둘 것은 여기서 자동으로 적지 않는다: 글이 실제로 바뀌었으면(changed) 화면이 이어서 proposeSaved로 '이렇게 기억해 둘까요?'를 묻는다.
+ * 돌려주는 body는 실제로 저장된 글(자른 뒤). 이미 지워진 메모면 ok가 아니다
  */
-export async function updateNote(contactId: string, noteId: string, rawBody: string): Promise<{ ok: boolean; body: string; organizing: boolean }> {
+export async function updateNote(contactId: string, noteId: string, rawBody: string): Promise<{ ok: boolean; body: string; changed: boolean }> {
   const s = await requireSession();
   const body = clip(String(rawBody ?? "").trim(), 1000).trim();
-  const fail = { ok: false, body: "", organizing: false };
+  const fail = { ok: false, body: "", changed: false };
   if (!isUuid(contactId) || !isUuid(noteId) || !body) return fail;
   try {
     const done = await s.tx(async (q) => {
@@ -69,9 +67,7 @@ export async function updateNote(contactId: string, noteId: string, rawBody: str
     });
     if (!done) return fail;
     revalidatePath("/people", "layout");
-    // 글이 바뀌었을 때만 다시 정리한다(응답 뒤: 서버 액션 안의 after는 세션을 그대로 쓴다)
-    if (done.changed) after(() => organizeNote(contactId, noteId));
-    return { ok: true, body, organizing: done.changed };
+    return { ok: true, body, changed: done.changed };
   } catch {
     return fail;
   }

@@ -5,9 +5,10 @@ import { resolve } from "node:path";
 import { Client } from "pg";
 import { aad, openWith, sealWith } from "../lib/crypto-core";
 import { packNote, unpackNote } from "../lib/note-core";
+import { fakeOrganize } from "./helpers";
 
 // 사람 화면(바인더)의 묶음 개선: 처음 여는 칸 규칙 · 작성률(생일·사이즈·알레르기·반려동물까지) · 말풍선의 물어보기 · 메모 고치기 · 메모 찾기 ·
-// 정리 결과 알림(토스트)과 되돌리기. AI 결과에 기대지 않는다: 사람 기록과 메모(더한 것 포함)를 DB에 직접 심는다(진짜와 같은 암호화).
+// 정리 결과 알림(토스트)과 되돌리기, 메모를 고친 뒤의 '이렇게 기억해 둘까요?'. AI 결과에 기대지 않는다: 사람 기록과 메모(더한 것 포함)를 DB에 직접 심고, 제안은 정해 둔 값으로 바꿔 끼운다(helpers fakeOrganize).
 // SHOTS=폴더 를 주면 화면을 그 폴더에 저장한다
 
 const ENV = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
@@ -79,8 +80,8 @@ async function readSection<T>(author: string, contactId: string, section: Sectio
 }
 
 /**
- * 이 사용자의 AI 하루 한도를 다 쓴 것으로 만든다: 메모를 고치면 서버가 응답 뒤에 AI로 다시 정리하는데(organizeNote), 시험이 진짜 AI(OpenAI)를 부르거나 그 결과에 기대지 않게
- * (한도에 막히면 AI를 부르지 않고 정리만 건너뛴다). AI가 한 일은 DB에 직접 심어 흉내 낸다.
+ * 이 사용자의 AI 하루 한도를 다 쓴 것으로 만든다: 시험이 진짜 AI(OpenAI)를 부르거나 그 결과에 기대지 않게(한도에 막히면 AI를 부르지 않고 건너뛴다).
+ * AI가 한 일은 DB에 직접 심어 흉내 내거나 제안을 정해 둔 값으로 바꿔 끼운다(helpers fakeOrganize).
  * 60번이면 데모 계정 한도(5)도 일반 한도(40)도 넘는다(많이 넣으면 서비스 전체 한도(3000)까지 쌓여 다른 시험이 막힌다)
  */
 const blockAi = (author: string) => withDb((db) => db.query("insert into ai_calls (user_id, kind) select $1, 'capture' from generate_series(1, 60)", [author]));
@@ -233,6 +234,7 @@ test("작성률: 사이즈·생일·알레르기·반려동물을 적어 두면 
 test("메모 고치기: 시트에서 글을 고쳐 저장하면 목록·시트가 바로 바뀌고 더해진 것은 그대로이며, 취소하면 그대로이고, 빈 글은 저장할 수 없다", async ({ page }) => {
   test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
   test.setTimeout(120_000);
+  await fakeOrganize(page);
   const { contactId, author } = await newPerson(page, "초롱이");
   await blockAi(author);
   await putSection(author, contactId, "taste", TASTE("마라탕"));
@@ -265,6 +267,12 @@ test("메모 고치기: 시트에서 글을 고쳐 저장하면 목록·시트�
   await sheet.getByRole("textbox", { name: "고치기" }).fill("  마라탕 정말 좋아함, 매운 맛 3단계  ");
   if (process.env.SHOTS) await shot(page, "memo-edit");
   await sheet.getByRole("button", { name: "저장" }).click();
+  // 시트는 닫힌다. 글이 바뀌었으니(AI가 켜져 있으면) 기억해 둘 것을 다시 찾는다: 더할 게 없다는 카드가 뜨고 닫으면 그대로다
+  const redo = page.getByRole("dialog", { name: "이렇게 기억해 둘까요?" });
+  if (await page.getByRole("link", { name: "초롱이 이야기 적기" }).count()) {
+    await expect(redo.getByText("새로 더할 건 없었어요")).toBeVisible();
+    await redo.getByRole("button", { name: "닫기" }).click();
+  }
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /마라탕 정말 좋아함, 매운 맛 3단계/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^\d+ 마라탕 좋아함$/ })).toHaveCount(0);
@@ -277,13 +285,8 @@ test("메모 고치기: 시트에서 글을 고쳐 저장하면 목록·시트�
   await expect(sheet.getByText("마라탕 정말 좋아함, 매운 맛 3단계", { exact: true })).toBeVisible();
   await expect(sheet.getByText("이 메모로 더해진 것")).toBeVisible();
   await sheet.getByRole("button", { name: "닫기" }).click();
-  // 다시 정리를 시작했다는 표시(AI가 켜져 있을 때): 이 사람 화면이 곧 새로 받는다(고친 메모 · 그때 남은 일 1개 · 이미 보이던 줄)
-  if (await page.getByRole("link", { name: "초롱이 이야기 적기" }).count()) {
-    const mark = JSON.parse((await page.evaluate(() => sessionStorage.getItem("rm_organizing"))) ?? "null") as { ids: string[]; edit: { note: string; base: number; seen: string[] } };
-    expect(mark.ids).toEqual([contactId]);
-    expect(mark.edit).toMatchObject({ note: id, base: 1 });
-    expect(mark.edit.seen).toHaveLength(1);
-  }
+  // 예전의 '다시 정리' 표시는 남기지 않는다(제안은 카드가 보이고 사람이 고른다)
+  expect(await page.evaluate(() => sessionStorage.getItem("rm_organizing"))).toBeNull();
 
   // 새로 받아도(새로 고침) 새 글이다. 다시 열어 고치기를 누르면 새 글이 든다
   await page.reload();
@@ -442,44 +445,51 @@ test("정리 알림: 저장 표시가 없으면(나중에 들른 사람) 더해�
   await expect(page.getByRole("status").getByText(/넣었어요/)).toHaveCount(0);
 });
 
-test("메모 고치기 뒤 다시 정리: 이미 열린 화면이 새로 받아 새로 더해진 것만 알리고, 되돌리기는 새로 붙은 일만 되돌려 전에 더해진 것은 그대로 둔다", async ({ page }) => {
+test("메모 고치기 뒤 기억해 둘 것: 고친 글로 제안이 뜨고, 기억해 두면 새로 붙은 일만 적히며, 되돌리기는 새로 붙은 일만 되돌려 전에 더해진 것은 그대로 둔다. 그냥 둘게요는 아무것도 적지 않는다", async ({ page }) => {
   test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
   test.setTimeout(180_000);
+  const shoeLine = { key: "0", section: "sizes", label: "신발(mm)", value: "245", target: "sizes.shoe", number: 245 };
   const { contactId, author } = await newPerson(page, "초롱이");
-  await blockAi(author); // 서버의 다시 정리는 한도에 막혀 아무것도 안 하고, AI가 한 일은 아래에서 DB에 심는다
+  await fakeOrganize(page, () => ({ state: "ok", groups: [{ id: contactId, name: "초롱이", lines: [shoeLine] }] }));
   await putSection(author, contactId, "taste", TASTE("마라탕"));
+  await putSection(author, contactId, "sizes", { ...emptySection("sizes"), shoe: 240 });
   const id = await seedNote(author, contactId, "마라탕 좋아함", [likes("마라탕")]);
   await page.goto(`/people/${contactId}?tab=memo`);
-  test.skip((await page.getByRole("link", { name: "초롱이 이야기 적기" }).count()) === 0, "AI가 꺼져 있다(메모 쓰기가 닫혀 있어 다시 정리 표시를 남기지 않는다)");
-  const toast = page.getByRole("status").getByText(/넣었어요/);
+  test.skip((await page.getByRole("link", { name: "초롱이 이야기 적기" }).count()) === 0, "AI가 꺼져 있다(메모 쓰기가 닫혀 있어 기억해 둘 것을 찾지 않는다)");
+  const card = page.getByRole("dialog", { name: "이렇게 기억해 둘까요?" });
 
-  // 글을 고쳐 저장한다 → 시트가 닫히고, 이 화면이 새로 받을 준비를 한다. 전에 더해진 '마라탕'은 이미 보이던 줄이라 알림에 들어가지 않는다
-  const sheet = await openNote(page, /마라탕 좋아함/);
+  // 글을 고쳐 저장한다 → 시트가 닫히고 제안 카드가 뜬다. 아직 아무것도 적히지 않았다(신발은 그대로 240)
+  let sheet = await openNote(page, /마라탕 좋아함/);
   await sheet.getByRole("button", { name: "고치기" }).click();
   await sheet.getByRole("textbox", { name: "고치기" }).fill("마라탕 좋아함, 신발 245");
   await sheet.getByRole("button", { name: "저장" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /마라탕 좋아함, 신발 245/ })).toBeVisible();
-  await expect(toast).toHaveCount(0);
+  await expect(card).toBeVisible();
+  await expect(card.getByRole("checkbox", { name: "신발(mm) · 245" })).toBeChecked();
+  expect((await readSection<{ shoe: number | null }>(author, contactId, "sizes"))?.shoe).toBe(240);
 
-  // 서버가 다시 정리해 새 일(신발)이 이 메모의 일 뒤에 붙은 것처럼 심으면, 새로 받은 화면이 새 줄만 알린다
-  await putSection(author, contactId, "sizes", { ...emptySection("sizes"), shoe: 245 });
-  await setEffects(author, contactId, id, "마라탕 좋아함, 신발 245", [likes("마라탕"), shoe(245, 240)]);
-  await expect(toast).toHaveText("신발(mm)에 240 대신 245 넣었어요", { timeout: 35_000 });
-  await expect(page.getByRole("status").getByRole("button", { name: "되돌리기" })).toBeVisible();
+  // 그냥 둘게요: 카드가 닫히고 아무것도 적히지 않는다
+  await card.getByRole("button", { name: "그냥 둘게요" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect((await readSection<{ shoe: number | null }>(author, contactId, "sizes"))?.shoe).toBe(240);
+
+  // 나중에 '기억해 둘 것 찾기'로 같은 제안을 다시 받아 기억해 둔다 → 새 일(신발)이 이 메모의 일 뒤에 붙는다
+  sheet = await openNote(page, /마라탕 좋아함, 신발 245/);
+  await sheet.getByRole("button", { name: "기억해 둘 것 찾기" }).click();
+  await expect(card).toBeVisible();
+  await card.getByRole("button", { name: "기억해 두기" }).click();
+  await expect(card.getByText("기억해 둔 것에 더했어요")).toBeVisible();
+  await expect(card.getByText(/^신발\(mm\) · .*245/)).toBeVisible();
+  expect((await readSection<{ shoe: number | null }>(author, contactId, "sizes"))?.shoe).toBe(245);
+  expect((await readNote(author, contactId, id))?.effects).toEqual([likes("마라탕"), shoe(245, 240)]);
 
   // 되돌리기: 새로 붙은 신발만 되돌아가고, 전에 더해진 마라탕과 메모는 그대로
-  await page.getByRole("status").getByRole("button", { name: "되돌리기" }).click();
+  await card.getByRole("button", { name: "되돌리기" }).click();
+  await expect(card.getByText("되돌렸어요")).toBeVisible();
   await expect.poll(async () => (await readSection<{ shoe: number | null }>(author, contactId, "sizes"))?.shoe).toBe(240);
   expect((await readSection<{ likes: string[] }>(author, contactId, "taste"))?.likes).toEqual(["마라탕"]);
   const note = await readNote(author, contactId, id);
   expect(note?.body).toBe("마라탕 좋아함, 신발 245");
   expect(note?.effects).toEqual([likes("마라탕")]);
   expect(await noteCount(contactId)).toBe(1);
-
-  // 한 번만: 같은 표시로 다시 열어도 같은 고치기로는 뜨지 않는다
-  await expect(toast).toHaveCount(0, { timeout: 12_000 });
-  await page.reload();
-  await page.waitForTimeout(1500);
-  await expect(toast).toHaveCount(0);
 });

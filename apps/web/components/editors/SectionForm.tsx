@@ -101,7 +101,7 @@ export function SectionForm<S extends Section>({
 
   const editors = (
     <div className={inline ? "pt-1" : `card relative mx-4 mt-5 px-4 pb-4 ${section === "safety" || section === "dates" ? "pt-1" : "pt-4"}`}>
-      {section === "safety" ? <SafetyEditor value={value as CardData["safety"]} onChange={change} locale={locale} flush={!inline} /> : null}
+      {section === "safety" ? <SafetyEditor value={value as CardData["safety"]} onChange={change} locale={locale} flush={!inline} showHealth={!!contactId} /> : null}
       {section === "taste" ? <TasteEditor value={value as CardData["taste"]} onChange={change} locale={locale} /> : null}
       {section === "sizes" ? <SizesEditor value={value as CardData["sizes"]} onChange={change} locale={locale} /> : null}
       {section === "gifts" ? <GiftsEditor value={value as CardData["gifts"]} onChange={change} locale={locale} forOther={!!contactId} /> : null}

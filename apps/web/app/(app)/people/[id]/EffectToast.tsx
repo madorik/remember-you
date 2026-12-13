@@ -4,6 +4,7 @@ import type { EffectLine, Locale } from "@readme/core";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { revertNoteEffects } from "@/app/actions/notes";
+import { signal } from "@/components/beacon";
 import { useUndoToast } from "@/components/UndoToast";
 import { ORGANIZING_KEY, TOASTED_KEY, addToasted, editToastKey, effectToastText, newEditLines, organizedMark, parseToasted, pickEffectNote } from "@/lib/organizing";
 
@@ -52,6 +53,7 @@ export function EffectToast({ contactId, locale, notes }: { contactId: string; l
           text: effectToastText(lines, locale),
           onUndo: () =>
             void (async () => {
+              signal("undo_press", "memo");
               await revertNoteEffects(contactId, edit.note, edit.base).catch(() => null);
               router.refresh();
             })(),
@@ -73,6 +75,7 @@ export function EffectToast({ contactId, locale, notes }: { contactId: string; l
         text: effectToastText(notes.find((n) => n.id === hit.id)?.adds ?? [], locale),
         onUndo: () =>
           void (async () => {
+            signal("undo_press", "memo");
             await revertNoteEffects(contactId, hit.id).catch(() => null);
             router.refresh();
           })(),

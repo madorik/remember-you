@@ -29,6 +29,11 @@ export interface SafetyData {
   allergyNote: string;
   dislikes: string[];
   diets: string[];
+  /**
+   * 건강: 몸 상태·불편한 곳·수술·입원처럼 챙길 때 알아 둘 짧은 글("무릎이 안 좋음", "당뇨", "다음 달 무릎 수술").
+   * 내가 적어 두는 사람 기록에만 있다: 내 기록(나)에는 두지 않고, 다른 사람에게 가는 것(내 기록 링크·물어보기 미리 채움·답하기)에도 싣지 않는다(withoutHealth)
+   */
+  health: string[];
 }
 
 export interface AlcoholData {
@@ -164,7 +169,7 @@ export type PartialCard = Partial<CardData>;
 
 export function emptySection<S extends Section>(section: S): CardData[S] {
   const empty: CardData = {
-    safety: { allergens: [], allergyNote: "", dislikes: [], diets: [] },
+    safety: { allergens: [], allergyNote: "", dislikes: [], diets: [], health: [] },
     taste: { likes: [], spicy: null, dessert: "", drinks: "", alcohol: { level: null, kinds: [] } },
     sizes: { top: "", bottom: "", shoe: null, ring: null },
     gifts: { giftCard: null, wishlist: [], skip: [], brands: [] },
@@ -207,6 +212,8 @@ export function emptyCard(): CardData {
 const TEXT_MAX = 120;
 const NOTE_MAX = 400;
 const LIST_MAX = 20;
+/** 건강 항목 수 위쪽 한도 */
+export const HEALTH_MAX = 10;
 
 function text(v: unknown, max = TEXT_MAX): string {
   if (typeof v !== "string") return "";
@@ -339,6 +346,7 @@ export function sanitizeSection<S extends Section>(section: S, input: unknown): 
         allergyNote: text(o.allergyNote, NOTE_MAX),
         dislikes: noneableTags(o.dislikes, DISLIKES),
         diets: noneableList(o.diets, DIET_CODES),
+        health: textList(o.health, HEALTH_MAX),
       } satisfies SafetyData;
       break;
     case "taste": {
@@ -420,7 +428,7 @@ export function isEmptySection(section: Section, data: CardData[Section] | null 
   switch (section) {
     case "safety": {
       const d = data as SafetyData;
-      return !d.allergens.length && !d.dislikes.length && !d.diets.length && !d.allergyNote;
+      return !d.allergens.length && !d.dislikes.length && !d.diets.length && !d.allergyNote && !d.health?.length;
     }
     case "taste": {
       const d = data as TasteData;
@@ -455,6 +463,25 @@ export function isEmptySection(section: Section, data: CardData[Section] | null 
       return !d.pets?.length && !d.none;
     }
   }
+}
+
+/**
+ * 다른 사람에게 가거나 내 기록(나)에 두면 안 되는 건강 칸을 비운다(안전 항목에 건강이 있을 때만 새 사본, 건강만 있던 칸은 칸째 뺀다).
+ * 내 기록 저장·내 기록 링크·물어보기 미리 채움·받은 기록이 같이 쓴다
+ */
+export function withoutHealth(card: PartialCard): PartialCard {
+  const safety = card.safety;
+  if (!safety?.health?.length) return card;
+  const rest = { ...card };
+  const next = { ...safety, health: [] };
+  if (isEmptySection("safety", next)) delete rest.safety;
+  else rest.safety = next;
+  return rest;
+}
+
+/** 안전 항목 하나에서 건강만 비운다(저장하는 칸 그대로 돌려줄 때) */
+export function safetyWithoutHealth(safety: SafetyData): SafetyData {
+  return safety.health?.length ? { ...safety, health: [] } : safety;
 }
 
 /** 관계별로 처음 켜 두는 항목 */

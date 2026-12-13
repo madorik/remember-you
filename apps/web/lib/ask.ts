@@ -1,7 +1,7 @@
 import "server-only";
-import { QUESTIONS, QUESTION_SECTION, applyAnswer, canAnswerOwn, hashToken, isSection, questionSections, sanitizeAvatar, sanitizeQuestionIds, sanitizeSection, sanitizeSections, type AvatarConfig, type DailyQuestion, type PartialCard, type Section } from "@readme/core";
+import { QUESTIONS, QUESTION_SECTION, applyAnswer, canAnswerOwn, hashToken, isSection, questionSections, sanitizeAvatar, sanitizeQuestionIds, sanitizeSection, sanitizeSections, withoutHealth, type AvatarConfig, type DailyQuestion, type PartialCard, type Section } from "@readme/core";
 import { cache } from "react";
-import { keepAnswered, keepAskerPlans, keepAskerWishes, prefillForRecipient } from "./ask-core";
+import { keepAnswered, keepAskerHealth, keepAskerPlans, keepAskerWishes, prefillForRecipient } from "./ask-core";
 import { aad, open } from "./crypto";
 import { isLockedPayload, LIMITS } from "./data-core";
 import { openContactSections, openPrefill, sealContactSections, sealPrefill, type Session } from "./data";
@@ -115,7 +115,7 @@ export async function answerAsk(
       const row = await q.one<AskRow>("select * from request_for_answer($1)", [hash]);
       if (!row || row.state !== "active") throw new Error("closed");
       // 값이 있는 항목만(건드리지 않은 빈 항목은 저장하지 않는다). 적은 게 하나도 없으면 답으로 치지 않는다(링크도 그대로 두어 다시 답할 수 있다)
-      const answer = keepAnswered(cleanCard(data, sanitizeSections(row.sections)), none);
+      const answer = keepAnswered(withoutHealth(cleanCard(data, sanitizeSections(row.sections))), none);
       if (!Object.keys(answer).length) throw new Error("empty");
       if (answer.safety && !consent) throw new Error("consent_required");
       // 물어본 사람의 기록에 이미 있는 항목: 키가 다른 환경에서 못 푸는 값은 덮어쓰지 않고(진짜 기록 보호), 선물 칸은 내가 적어 둔 wishlist를 지킨다
@@ -128,6 +128,11 @@ export async function answerAsk(
       if (answer.gifts) {
         const existing = openContactSections(row.inviter_id!, row.contact_id!, { gifts: mine?.sections?.gifts }).gifts;
         stored.gifts = sanitizeSection("gifts", keepAskerWishes(answer.gifts, existing));
+      }
+      // 안전 칸은 내가 적어 둔 건강(상대에게 보이지 않는다)을 지키고, 상대가 보낸 건강은 받지 않는다
+      if (answer.safety) {
+        const existing = openContactSections(row.inviter_id!, row.contact_id!, { safety: mine?.sections?.safety }).safety;
+        stored.safety = sanitizeSection("safety", keepAskerHealth(answer.safety, existing));
       }
       // 생일·기념일 칸은 내가 적어 둔 한 번만 있는 날(약속)을 지킨다
       if (answer.dates) {

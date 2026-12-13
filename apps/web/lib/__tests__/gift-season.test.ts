@@ -28,7 +28,7 @@ const byId = new Map(GIFT_CATALOG.map((x) => [x.id, x]));
 
 const hiking: PartialCard = {
   life: { hobbies: ["등산"], seasons: [], travel: "" },
-  safety: { allergens: [], allergyNote: "", dislikes: [], diets: [] },
+  safety: { allergens: [], allergyNote: "", dislikes: [], diets: [], health: [] },
 };
 
 test("철: 11월과 12월(지금 달이나 다음 달이 크리스마스)만 크리스마스·연말", () => {
@@ -80,7 +80,7 @@ test("목록 고르기: 제철 전용은 철에만 나오고, 알레르기·술�
   const e = ids(eligibleCatalog(GIFT_CATALOG, {}, { ...xmas, age: null }));
   assert.ok(e.has("xmas-cake") && e.has("mini-tree") && e.has("wine-decanter-set"));
   // 우유 알레르기: 케이크·핫초코·쿠키는 뺀다. 술을 안 마시면 와인도 뺀다
-  const milk = ids(eligibleCatalog(GIFT_CATALOG, { safety: { allergens: ["milk"], allergyNote: "", dislikes: [], diets: [] }, taste: { likes: [], spicy: null, dessert: "", drinks: "", alcohol: { level: "none", kinds: [] } } }, { ...xmas, age: null }));
+  const milk = ids(eligibleCatalog(GIFT_CATALOG, { safety: { allergens: ["milk"], allergyNote: "", dislikes: [], diets: [], health: [] }, taste: { likes: [], spicy: null, dessert: "", drinks: "", alcohol: { level: "none", kinds: [] } } }, { ...xmas, age: null }));
   assert.ok(!milk.has("xmas-cake") && !milk.has("hot-cocoa") && !milk.has("xmas-cookie"));
   assert.ok(!milk.has("wine-decanter-set") && !milk.has("premium-decanter"));
   assert.ok(milk.has("mini-tree"));

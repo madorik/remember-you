@@ -62,7 +62,7 @@ test("물어보기 처음 고르는 항목: 안 적은 항목이 먼저(중요�
   assert.equal(empty.includes("dates"), false);
   assert.deepEqual(pickAskTopics(empty, ["dates", "safety", "taste"]), ["safety", "taste", "gifts"]);
   // 카드에 있어도 비어 있으면 안 적은 항목
-  const hollow: PartialCard = { safety: { allergens: [], dislikes: [], diets: [], allergyNote: "" }, taste: { likes: ["단 것"] } as PartialCard["taste"] };
+  const hollow: PartialCard = { safety: { allergens: [], dislikes: [], diets: [], allergyNote: "", health: [] }, taste: { likes: ["단 것"] } as PartialCard["taste"] };
   assert.deepEqual(emptySections(hollow, ["safety", "taste"]), ["safety"]);
   // 안 적은 항목이 3개보다 적으면 그것만(아는 항목을 채워 넣지 않는다)
   assert.deepEqual(pickAskTopics(["life", "culture"], ["dates", "safety", "taste"]), ["culture", "life"]);

@@ -1,6 +1,6 @@
-// 메모 저장은 이제 화면이 정리(organizeSaved)를 끝까지 기다리고 카드로 과정을 보이므로(app/(app)/voice/SaveCard.tsx) 이 표시를 남기지 않는다.
-// 이 표시가 남는 곳은 메모 글을 고치는 길(updateNote → 응답 뒤(after)에 organizeNote)뿐이다: 그 화면은 정리가 끝나도 저절로 바뀌지 않아("기억해 둔 것"이 새로 고쳐야만 보였다),
-// 고칠 때 표시를 남겨 두면 그 사람 화면이 정리가 끝날 즈음 스스로 다시 받아 오고 새로 더해진 것을 알린다.
+// (지금은 쓰는 곳이 없다) 예전에는 메모 글을 고치면 서버가 응답 뒤에 AI로 다시 정리해(updateNote → organizeNote) 이 표시를 남기고, 그 사람 화면이 정리가 끝날 즈음 스스로 다시 받아 오고 새로 더해진 것을 알렸다.
+// 이제는 저장·고친 뒤 모두 화면이 '이렇게 기억해 둘까요?' 카드(app/(app)/voice/SaveCard.tsx · useRemember.ts)로 제안을 보이고 사람이 고른 것만 적으니 이 표시를 남기지 않는다.
+// 함수·시험은 남겨 둔다(EffectToast·OrganizeRefresh가 아직 이 표시를 읽는다: 지우려면 함께 지운다)
 // 표시는 브라우저 탭 저장소(sessionStorage)에 두고, 쓸 수 없으면 그냥 건너뛴다(새로 고치면 보인다)
 
 import { translate, type EffectLine, type Locale } from "@readme/core";

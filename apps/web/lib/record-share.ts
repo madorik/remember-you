@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { SHARE_TTL_DAYS, hashToken, sanitizeAvatar, pickSections, sanitizeSection, isSection, isEmptySection, type AvatarConfig, type PartialCard, type Section } from "@readme/core";
+import { SHARE_TTL_DAYS, hashToken, sanitizeAvatar, pickSections, sanitizeSection, isSection, isEmptySection, withoutHealth, type AvatarConfig, type PartialCard, type Section } from "@readme/core";
 import { asSystem, systemOne } from "./db";
 import { aad, open, seal } from "./crypto";
 import { absoluteUrl } from "./site";
@@ -49,7 +49,8 @@ function cleanRecord(raw: unknown): SharedRecord | null {
   return {
     name: typeof r.name === "string" ? r.name.replace(/\s+/g, " ").trim().slice(0, 40) : "",
     avatar: r.avatar && typeof r.avatar === "object" ? sanitizeAvatar(r.avatar) : null,
-    card,
+    // 건강(safety.health)은 어떤 링크에도 실리지 않는다(보낼 때도, 받을 때도 뺀다)
+    card: withoutHealth(card),
   };
 }
 

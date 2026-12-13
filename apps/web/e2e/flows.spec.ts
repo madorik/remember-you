@@ -234,7 +234,7 @@ test("물어보기(새 사람) → 앱 없이 웹에서 답하기 → 답이 내
   await expect(page).toHaveURL(/\/people\/[0-9a-f-]{36}$/);
   // 사람 화면의 기록 목록은 '기억해 둔 것' 칸에 있다
   await page.getByRole("tab", { name: "기억해 둔 것" }).click();
-  await expect(page.getByRole("link", { name: /알레르기와 못 먹는 음식/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /건강과 알레르기/ })).toBeVisible();
   await expect.poll(async () => (await page.request.get("/home")).text().then((h) => h.includes('aria-label="알림 1"'))).toBe(false);
 
   // 아빠는 지수 사람들에 들어가 있고, 답한 항목에 받은 날이 붙는다
@@ -246,7 +246,7 @@ test("물어보기(새 사람) → 앱 없이 웹에서 답하기 → 답이 내
   await page.getByRole("link", { name: /아빠/ }).click();
   await page.getByRole("tab", { name: "기억해 둔 것" }).click();
   // 굴은 '못 먹는 것'으로 답했다
-  await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /알레르기와 못 먹는 음식/ }) }).getByText(/굴/)).toBeVisible();
+  await expect(page.getByRole("listitem").filter({ has: page.getByRole("link", { name: /건강과 알레르기/ }) }).getByText(/굴/)).toBeVisible();
   await shot(page, "07-person-answered");
   await page.goto("/home");
   // 다 읽었으니 종에는 숫자가 없고, 열어도 새 알림이 없다
@@ -449,9 +449,9 @@ test("받은 답도 내가 고친다", async ({ browser }) => {
   await expect(page.getByRole("button", { name: /^사이즈/ })).toHaveCount(0);
   // 그 사람이 직접 답한 항목이어도 '○○가 알려 줌' 같은 표시는 없다
   await expect(page.getByText(/알려 줌/)).toHaveCount(0);
-  await page.getByRole("link", { name: /알레르기와 못 먹는 음식/ }).click();
+  await page.getByRole("link", { name: /건강과 알레르기/ }).click();
   await expect(page).toHaveURL(/\/edit\?open=safety$/);
-  const safety = page.getByRole("button", { name: /^알레르기와 못 먹는 음식/ });
+  const safety = page.getByRole("button", { name: /^건강과 알레르기/ });
   await expect(safety).toHaveAttribute("aria-expanded", "true");
   await expect(page.getByRole("button", { name: "저장" })).toHaveCount(0);
   await page.getByRole("button", { name: "땅콩", exact: true }).first().click();
@@ -1104,7 +1104,7 @@ test("데모로 둘러보기: 샘플 사람들이 들어 있고, 데모 계정�
   await page.goto("/home");
   await page.getByRole("link", { name: /아내/ }).first().click();
   await page.getByRole("tab", { name: "기억해 둔 것" }).click();
-  await expect(page.getByRole("link", { name: /알레르기와 못 먹는 음식/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /건강과 알레르기/ })).toBeVisible();
   await expect(page.getByText(/새우/)).toBeVisible();
 
   // 선물 고르기 → 이런 선물은 어때요: 가격대 넷, 아내(연인)는 5만원대가 먼저 열리고, 누르면 쿠팡 파트너스 링크

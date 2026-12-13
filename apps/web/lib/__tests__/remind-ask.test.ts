@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { PersonDates } from "@readme/core";
-import { PENDING_FRESH_MS, parsePending, pendingFor, pendingFresh, remindLine } from "../remind-ask";
+import { PENDING_FRESH_MS, REMIND_HOLD_MS, parsePending, pendingFor, pendingFresh, remindBlocksReview, remindLine } from "../remind-ask";
 
 const NOW = Date.UTC(2026, 11, 13);
 const today = { y: 2026, m: 12, d: 13 };
@@ -55,4 +55,19 @@ test("표시는 저장한 직후 한동안만 살아 있고, 방금 저장한 �
   assert.equal(pendingFor(p, "c3", NOW + 1000), false);
   assert.equal(pendingFor(p, "c1", NOW + PENDING_FRESH_MS + 1), false);
   assert.equal(pendingFor(null, "c1", NOW), false);
+});
+
+test("알림 안내가 곧 뜨거나 막 떴으면 리뷰 부탁은 쉰다(한 화면에 시트·OS 창은 하나)", () => {
+  const pending = { ids: ["c1"], at: NOW - 1000, welcome: false };
+  // 표시가 살아 있다(안내가 아직 결정 전)
+  assert.equal(remindBlocksReview(pending, 0, NOW), true);
+  // 표시가 오래됐고 띄운 적도 없다: 쉬지 않는다
+  assert.equal(remindBlocksReview({ ...pending, at: NOW - PENDING_FRESH_MS - 1 }, 0, NOW), false);
+  assert.equal(remindBlocksReview(null, 0, NOW), false);
+  // 안내를 띄우기로 정한 뒤(표시는 지워졌다) 일정 시간은 쉰다
+  assert.equal(remindBlocksReview(null, NOW - 1000, NOW), true);
+  assert.equal(remindBlocksReview(null, NOW - REMIND_HOLD_MS, NOW), true);
+  assert.equal(remindBlocksReview(null, NOW - REMIND_HOLD_MS - 1, NOW), false);
+  // 미래 시각(시계가 어긋남)은 믿지 않는다
+  assert.equal(remindBlocksReview(null, NOW + 5000, NOW), false);
 });

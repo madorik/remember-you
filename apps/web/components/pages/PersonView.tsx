@@ -21,6 +21,7 @@ import { RemindAsk } from "@/components/RemindAsk";
 import { ReviewMoment } from "@/components/ReviewAsk";
 import { SeeAnswers } from "@/components/SeeAnswers";
 import { Pill } from "@/components/ui";
+import { cardLabels } from "./MemoView";
 import { personFolderLabels } from "@/lib/folders";
 import type { T } from "@/lib/i18n";
 import { defaultBookTab } from "@/lib/person-tab";
@@ -201,6 +202,9 @@ export function PersonView({ locale, back, today, person: p, name, notes, tab, f
           cancel: t("common.cancel"),
           search: t("memo.search"),
           searchEmpty: t("memo.searchEmpty"),
+          find: t("memo.find"),
+          card: cardLabels(t),
+          newBadge: t("memo.newBadge"),
         }}
         remembered={
           <RememberedList

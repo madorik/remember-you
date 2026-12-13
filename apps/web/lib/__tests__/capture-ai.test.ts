@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PEOPLE_MAX, calendarGuide, captureRequest, capturePeople, cleanCaptureItems, cleanDate, cleanPlanDate, parseCapture, tidyImportItems, type CapturePerson } from "../capture-ai";
+import { CAPTURE_ITEMS_MAX, PEOPLE_MAX, calendarGuide, captureRequest, capturePeople, cleanCaptureItems, cleanDate, cleanPlanDate, parseCapture, tidyHeard, tidyImportItems, type CapturePerson } from "../capture-ai";
 
 const NOW = new Date(2026, 10, 18); // 2026-11-18
 
@@ -103,12 +103,13 @@ test("저장 단계로 되돌아온 항목은 모양을 다시 맞춘다: 모르
   assert.deepEqual(cleanCaptureItems(null), []);
   assert.deepEqual(cleanCaptureItems("x"), []);
   const [a] = cleanCaptureItems([{ who: { type: "boss", contactId: 5, name: "x".repeat(60) }, op: "delete", target: "no.such", text: "y".repeat(300), codes: ["a", 3], number: "7", date: { calendar: "solar", month: 13, day: 1 }, label: 9 }], NOW);
-  assert.deepEqual(a, { who: { type: "new", contactId: null, name: "x".repeat(40) }, target: "memo", op: "add", text: "y".repeat(200), codes: ["a"], number: null, date: null, label: null });
+  assert.deepEqual(a, { who: { type: "new", contactId: null, name: "x".repeat(40) }, target: "memo", op: "add", text: "y".repeat(200), codes: ["a"], number: null, date: null, label: null, heard: null });
   // 쓸 수 있는 값은 그대로(고친 글을 읽은 값)
-  const good = { who: { type: "existing", contactId: "p1", name: null }, op: "replace", target: "sizes.shoe", text: null, codes: null, number: 245, date: null, label: null };
+  const good = { who: { type: "existing", contactId: "p1", name: null }, op: "replace", target: "sizes.shoe", text: null, codes: null, number: 245, date: null, label: null, heard: null };
   assert.deepEqual(cleanCaptureItems([good], NOW), [good]);
   assert.deepEqual(cleanCaptureItems([{ ...good, target: "dates.birthday", number: null, date: { calendar: "lunar", month: 3, day: 5 } }], NOW)[0]?.date, { calendar: "lunar", month: 3, day: 5 });
   assert.equal(cleanCaptureItems(Array.from({ length: 30 }, () => good), NOW).length, 12);
+  assert.equal(cleanCaptureItems(Array.from({ length: 30 }, () => good), NOW, CAPTURE_ITEMS_MAX).length, CAPTURE_ITEMS_MAX);
   // 값이 없는 줄이나 객체가 아닌 줄도 죽지 않는다
   assert.equal(cleanCaptureItems([null, 3, {}], NOW).length, 3);
 });
@@ -193,4 +194,26 @@ test("한 번만 있는 일정 이름: 20자까지만, 식별 정보가 든 이�
   assert.equal(Array.from(items[0]!.label ?? "").length, 20);
   assert.ok(items[0]!.date);
   assert.equal(items[1]!.date, null);
+});
+
+test("풀어 읽은 말(heard): 앞뒤 공백을 걷고 30자까지, 빈 글·글이 아닌 것은 null — 항목을 다듬어도 그대로 남는다", () => {
+  assert.equal(tidyHeard("  다음   주 화요일 "), "다음 주 화요일");
+  assert.equal(tidyHeard("가".repeat(50))?.length, 30);
+  assert.equal(tidyHeard("   "), null);
+  assert.equal(tidyHeard(null), null);
+  assert.equal(tidyHeard(7), null);
+  const [item] = cleanCaptureItems([{ who: { type: "existing", contactId: "p1", name: null }, op: "add", target: "dates.plan", text: null, codes: null, number: null, date: { calendar: "solar", month: 12, day: 15, year: 2026 }, label: "생신", heard: "다음 주 화요일" }], NOW);
+  assert.equal(item?.heard, "다음 주 화요일");
+  assert.equal(cleanCaptureItems([{ target: "taste.likes", text: "떡볶이" }], NOW)[0]?.heard, null);
+});
+
+test("AI 요청: 건강 칸과 heard를 알려 준다(스키마의 필수 칸에도 든다)", () => {
+  const body = captureRequest("엄마는 무릎이 안 좋아", [], "ko");
+  const json = JSON.stringify(body);
+  assert.match(json, /safety\.health/);
+  const props = body.text.format.schema.properties.items.items as { readonly required: readonly string[]; readonly properties: Record<string, unknown> };
+  assert.ok(props.required.includes("heard"));
+  assert.ok("heard" in props.properties);
+  assert.match(body.instructions, /Health:/);
+  assert.match(body.instructions, /heard/);
 });

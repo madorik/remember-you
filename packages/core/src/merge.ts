@@ -1,5 +1,5 @@
 import { NONE } from "./catalog";
-import { emptySection, isEmptySection, isSection, sanitizeSection, type PartialCard, type Section } from "./card";
+import { emptySection, isEmptySection, isSection, sanitizeSection, withoutHealth, type PartialCard, type Section } from "./card";
 
 // 받은 기록(링크로 온 사람의 기록)을 내 사람에 합치는 규칙. 순수 함수라 시험에서 바로 돌린다.
 //  - keep: 이미 적어 둔 값은 그대로 두고, 빈 칸만 받은 값으로 채운다. 목록(좋아하는 것·알레르기 …)은 있던 것은 두고 없던 것만 더한다
@@ -82,7 +82,7 @@ export function mergeDiffers(existing: PartialCard, incoming: PartialCard): bool
   return JSON.stringify(mergeCards(existing, incoming, "keep").card) !== JSON.stringify(mergeCards(existing, incoming, "overwrite").card);
 }
 
-/** 보낼 기록: 고른 항목 중 적어 둔 것만(깨끗이 정리해서) */
+/** 보낼 기록: 고른 항목 중 적어 둔 것만(깨끗이 정리해서). 건강(safety.health)은 사람 기록에만 있는 칸이라 어디로도 보내지 않는다 */
 export function pickSections(card: PartialCard, sections: readonly Section[]): PartialCard {
   const out: PartialCard = {};
   for (const section of sections) {
@@ -91,5 +91,5 @@ export function pickSections(card: PartialCard, sections: readonly Section[]): P
     const clean = sanitizeSection(section, value);
     if (!isEmptySection(section, clean as never)) (out as Obj)[section] = clean;
   }
-  return out;
+  return withoutHealth(out);
 }

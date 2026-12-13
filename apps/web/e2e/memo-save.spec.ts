@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import { emptySection } from "@readme/core";
 import { mkdirSync } from "node:fs";
-import { DB_URL, KEY_B64, TASTE, blockAi, contactIdOf, likes, noteIdsOf, putSection, readNote, readSection, setEffects, shoe, withDb } from "./db";
-import { fakeOrganize, signIn, type OrganizeFake } from "./helpers";
+import { DB_URL, KEY_B64, blockAi, contactIdOf, noteIdsOf, putSection, readNote, readSection, withDb } from "./db";
+import { fakeOrganize, signIn, type FakeLine, type OrganizeFake } from "./helpers";
 
 // 메모 저장 경험(app/(app)/voice/MemoPad.tsx · SaveCard.tsx):
 // - 이름 칸('+')에 이름을 치고 칸을 벗어나면 고르지 않아도 칩이 된다(있는 이름은 그 사람, 없는 이름은 새 사람). 목록 항목을 누를 때 따로 칩이 생기지 않고, 저장을 누를 때도 쳐 둔 이름이 들어간다
-// - 저장하면 카드가 뜬다: 저장했어요 ✓ → 기억해 둔 것으로 정리하는 중 → 결과(항목 아이콘과 한 줄씩) · 되돌리기 · {이름} 보기 · 계속 쓰기
-// AI 결과에 기대지 않는다: 정리 서버 동작(organizeSaved)의 응답을 정해 둔 값으로 바꿔 끼운다(helpers fakeOrganize). 서버가 한 일은 DB에 직접 심어 흉내 낸다. 진짜 AI로 한 번 보려면 E2E_REAL_AI=1
+// - 저장하면 카드가 뜬다: 저장했어요 ✓ → 기억해 둔 것으로 정리하는 중 → 이렇게 기억해 둘까요?(줄을 켜고 끄기) → 기억해 두기 → 결과 · 되돌리기 · {이름} 보기 · 계속 쓰기 (줄을 적는 건 사람이 '기억해 두기'를 눌렀을 때뿐, 제안은 e2e/remember.spec.ts가 자세히 본다)
+// AI 결과에 기대지 않는다: 제안 서버 동작(proposeSaved)의 응답을 정해 둔 값으로 바꿔 끼운다(helpers fakeOrganize). '기억해 두기'(confirmRemember)는 진짜 서버가 받아 진짜 DB에 적는다. 진짜 AI로 한 번 보려면 E2E_REAL_AI=1
 // SHOTS=폴더 를 주면 카드 화면을 그 폴더에 저장한다
 
 async function shot(page: Page, name: string) {
@@ -140,27 +140,18 @@ test("온보딩의 처음부터 열린 이름 칸도 칸을 벗어나면 친 이
   await expect(nameBox(page)).toHaveCount(0);
 });
 
-const LINES = [
-  { section: "taste", label: "좋아하는 음식", value: "마라탕" },
-  { section: "sizes", label: "신발(mm)", value: "245", prev: "240" },
-];
+/** 제안 한 줄(항목의 칸·값은 서버가 다시 확인하는 그대로) */
+const LIKES = (text: string): FakeLine => ({ key: "0", section: "taste", label: "좋아하는 음식", value: text, target: "taste.likes", text });
+const SHOE = (mm: number): FakeLine => ({ key: "1", section: "sizes", label: "신발(mm)", value: String(mm), target: "sizes.shoe", number: mm });
+const ASK = "이렇게 기억해 둘까요?";
 
-/** AI가 정리한 것처럼 사람 기록과 메모의 더한 것을 심는다(진짜 서버가 하는 일) */
-async function seedOrganized(author: string, contactId: string, noteId: string, text: string) {
-  await putSection(author, contactId, "taste", TASTE("마라탕"));
-  await putSection(author, contactId, "sizes", { ...emptySection("sizes"), shoe: 245 });
-  await setEffects(author, contactId, noteId, text, [likes("마라탕"), shoe(245, 240)]);
-}
-
-test("저장하면 카드가 저장했어요 → 정리하는 중 → 결과(항목 아이콘과 한 줄씩)를 보이고, '초롱이 보기'는 새로 고침 없이 기억해 둔 것에 새 값을 보인다", async ({ page }) => {
+test("저장하면 카드가 저장했어요 → 정리하는 중 → 이렇게 기억해 둘까요?(줄은 모두 켜져 있다) → 기억해 두기로 적고, '초롱이 보기'는 새로 고침 없이 기억해 둔 것에 새 값을 보인다", async ({ page }) => {
   test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
   test.setTimeout(120_000);
   const { contactId, author } = await newPerson(page, "초롱이");
+  await putSection(author, contactId, "sizes", { ...emptySection("sizes"), shoe: 240 });
   const text = "마라탕 좋아함, 신발 245";
-  const org = await fakeOrganize(page, async (notes) => {
-    await seedOrganized(author, contactId, notes[0]!.noteId, text);
-    return { state: "ok", delayMs: 1500, people: [{ ...notes[0]!, lines: LINES }] };
-  });
+  const org = await fakeOrganize(page, () => ({ state: "ok", delayMs: 1500, groups: [{ id: contactId, name: "초롱이", lines: [LIKES("마라탕"), SHOE(245)] }] }));
   await page.goto(`/voice?to=${contactId}`);
   await body(page).fill(text);
   await save(page).click();
@@ -172,15 +163,27 @@ test("저장하면 카드가 저장했어요 → 정리하는 중 → 결과(항
   await expect(saved.getByRole("button")).toHaveCount(0);
   await shot(page, "01-progress");
 
-  // ③ 결과: 항목 아이콘과 한 줄씩
+  // ③ 제안: 줄은 모두 켜져 있고, 아직 아무것도 적히지 않았다
+  await expect(saved.getByRole("heading", { name: ASK })).toBeVisible();
+  for (const box of await saved.getByRole("checkbox").all()) await expect(box).toBeChecked();
+  await expect(saved.getByRole("checkbox", { name: "좋아하는 음식 · 마라탕" })).toBeVisible();
+  await expect(saved.getByRole("checkbox", { name: "신발(mm) · 245" })).toBeVisible();
+  await expect(saved.getByRole("button")).toHaveText(["그냥 둘게요", "기억해 두기"]);
+  expect((await readSection<{ likes: string[] }>(author, contactId, "taste"))?.likes ?? []).toEqual([]);
+  // 제안 요청은 방금 저장한 그 메모 하나로 한 번
+  expect(org.calls).toEqual([[{ contactId, noteId: (await noteIdsOf(contactId))[0]! }]]);
+  await shot(page, "02-ask");
+
+  // ④ 기억해 두기: 켜 둔 줄이 적히고 카드가 결과로 바뀐다
+  await saved.getByRole("button", { name: "기억해 두기" }).click();
   await expect(saved.getByText("기억해 둔 것에 더했어요")).toBeVisible();
   await expect(saved.getByText("좋아하는 음식 · 마라탕")).toBeVisible();
-  await expect(saved.getByText("신발(mm) · 240 → 245")).toBeVisible();
+  await expect(saved.getByText(/^신발\(mm\) · .*245/)).toBeVisible();
   await expect(saved.locator("li")).toHaveCount(2);
   await expect(saved.getByRole("button")).toHaveText(["초롱이 보기", "되돌리기", "계속 쓰기"]);
-  await shot(page, "02-result");
-  // 정리 요청은 방금 저장한 그 메모 하나로 한 번
-  expect(org.calls).toEqual([[{ contactId, noteId: (await noteIdsOf(contactId))[0]! }]]);
+  await shot(page, "03-result");
+  expect((await readSection<{ likes: string[] }>(author, contactId, "taste"))?.likes).toEqual(["마라탕"]);
+  expect((await readSection<{ shoe: number | null }>(author, contactId, "sizes"))?.shoe).toBe(245);
 
   // 보기: 더한 것이 있으니 기억해 둔 것 칸이 열리고, 새로 고치지 않았는데 새 값이 보인다
   await saved.getByRole("button", { name: "초롱이 보기" }).click();
@@ -194,19 +197,18 @@ test("저장하면 카드가 저장했어요 → 정리하는 중 → 결과(항
   await expect(page.getByRole("status").getByText(/넣었어요/)).toHaveCount(0);
 });
 
-test("카드의 되돌리기: 이 정리가 더한 것만 되돌리고(메모는 그대로) 카드가 '되돌렸어요'로 바뀐다. 그 뒤 보기는 메모장 칸으로", async ({ page }) => {
+test("카드의 되돌리기: 이 기억이 더한 것만 되돌리고(메모는 그대로) 카드가 '되돌렸어요'로 바뀐다. 그 뒤 보기는 메모장 칸으로", async ({ page }) => {
   test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
   test.setTimeout(120_000);
   const { contactId, author } = await newPerson(page, "초롱이");
+  await putSection(author, contactId, "sizes", { ...emptySection("sizes"), shoe: 240 });
   const text = "마라탕 좋아함, 신발 245";
-  await fakeOrganize(page, async (notes) => {
-    await seedOrganized(author, contactId, notes[0]!.noteId, text);
-    return { state: "ok", people: [{ ...notes[0]!, lines: LINES }] };
-  });
+  await fakeOrganize(page, () => ({ state: "ok", groups: [{ id: contactId, name: "초롱이", lines: [LIKES("마라탕"), SHOE(245)] }] }));
   await page.goto(`/voice?to=${contactId}`);
   await body(page).fill(text);
   await save(page).click();
   const saved = card(page, "초롱이");
+  await saved.getByRole("button", { name: "기억해 두기" }).click();
   await expect(saved.getByText("좋아하는 음식 · 마라탕")).toBeVisible();
   const noteId = (await noteIdsOf(contactId))[0]!;
 
@@ -267,13 +269,14 @@ test("정리 결과가 없을 때의 말: 새로 더할 건 없었어요 · 이�
   await expect(page.getByText("엄마 마지막 메모")).toBeVisible();
 });
 
-test("여러 사람: 카드는 사람별로 더한 것을 보이고 사람마다 보기 단추가 있다(더한 사람은 기억해 둔 것, 아닌 사람은 메모장), 계속 쓰기는 모두 비운다", async ({ page }) => {
+test("여러 사람: 제안은 사람별로 묶이고, 기억해 두면 카드는 사람별로 적은 것을 보이며 사람마다 보기 단추가 있다(적은 사람은 기억해 둔 것, 아닌 사람은 메모장), 계속 쓰기는 모두 비운다", async ({ page }) => {
   await demo(page);
   const mom = await idOf(page, "엄마");
   const dad = await idOf(page, "아빠");
-  await fakeOrganize(page, (notes) => ({
+  let liked = "막걸리"; // 이미 적힌 값은 다시 적을 게 없으니(보기는 메모장 칸) 쓸 때마다 다른 값을 제안한다
+  await fakeOrganize(page, () => ({
     state: "ok",
-    people: notes.map((n) => ({ ...n, lines: n.contactId === dad ? [{ section: "taste", label: "좋아하는 음식", value: "막걸리" }] : [] })),
+    groups: [{ id: dad, name: "아빠", lines: [LIKES(liked)] }],
   }));
 
   const write = async () => {
@@ -286,6 +289,10 @@ test("여러 사람: 카드는 사람별로 더한 것을 보이고 사람마다
     return card(page, "엄마, 아빠");
   };
   let saved = await write();
+  // 제안: 아빠 묶음 하나, 줄은 켜져 있다
+  await expect(saved.getByRole("heading", { name: ASK })).toBeVisible();
+  await expect(saved.getByRole("region", { name: "아빠" }).getByRole("checkbox", { name: "좋아하는 음식 · 막걸리" })).toBeChecked();
+  await saved.getByRole("button", { name: "기억해 두기" }).click();
   await expect(saved.getByText("기억해 둔 것에 더했어요")).toBeVisible();
   await expect(saved.getByText("좋아하는 음식 · 막걸리")).toBeVisible();
   // 더한 사람(아빠) 이름 밑에만 줄이 있다
@@ -302,31 +309,37 @@ test("여러 사람: 카드는 사람별로 더한 것을 보이고 사람마다
   await expect(page.getByRole("button", { name: /빼기$/ })).toHaveCount(0);
 
   // 엄마 보기(더한 게 없다) → 메모장 칸
+  liked = "소주";
   saved = await write();
+  await saved.getByRole("button", { name: "기억해 두기" }).click();
   await saved.getByRole("button", { name: "엄마 보기" }).click();
   await expect(page).toHaveURL(new RegExp(`/people/${mom}\\?tab=memo$`));
   // 아빠 보기(더했다) → 기억해 둔 것 칸
+  liked = "와인";
   saved = await write();
+  await saved.getByRole("button", { name: "기억해 두기" }).click();
   await saved.getByRole("button", { name: "아빠 보기" }).click();
   await expect(page).toHaveURL(new RegExp(`/people/${dad}\\?tab=remembered$`));
 });
 
-test("정리가 20초가 넘으면 카드가 '정리하지 못했어요'와 단추를 보이고, 서버 일이 늦게 끝나면 카드가 그 결과로 바뀐다", async ({ page }) => {
+test("정리가 20초가 넘으면 카드가 '정리하지 못했어요'와 단추를 보이고, 서버 일이 늦게 끝나면 카드가 그 제안으로 바뀐다(적지는 않는다)", async ({ page }) => {
+  test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
   test.setTimeout(120_000);
-  await demo(page);
-  const mom = await idOf(page, "엄마");
-  await fakeOrganize(page, (notes) => ({ state: "ok", delayMs: 23_000, people: notes.map((n) => ({ ...n, lines: [{ section: "taste", label: "좋아하는 음식", value: "홍삼" }] })) }));
-  await page.goto(`/voice?to=${mom}`);
-  await body(page).fill("엄마는 홍삼을 좋아해");
+  const { contactId, author } = await newPerson(page, "초롱이");
+  await fakeOrganize(page, () => ({ state: "ok", delayMs: 23_000, groups: [{ id: contactId, name: "초롱이", lines: [LIKES("홍삼")] }] }));
+  await page.goto(`/voice?to=${contactId}`);
+  await body(page).fill("홍삼을 좋아해");
   await save(page).click();
-  const saved = card(page, "엄마");
+  const saved = card(page, "초롱이");
   await expect(saved.getByText("기억해 둔 것으로 정리하는 중")).toBeVisible();
   // 20초 뒤: 못 했다고 알리고 단추가 나온다(메모는 이미 저장됐다)
   await expect(saved.getByText("정리하지 못했어요 · 메모는 저장됐어요")).toBeVisible({ timeout: 25_000 });
-  await expect(saved.getByRole("button")).toHaveText(["엄마 보기", "계속 쓰기"]);
-  // 늦게 온 결과: 카드가 바뀐다
-  await expect(saved.getByText("좋아하는 음식 · 홍삼")).toBeVisible({ timeout: 15_000 });
-  await expect(saved.getByRole("button")).toHaveText(["엄마 보기", "되돌리기", "계속 쓰기"]);
+  await expect(saved.getByRole("button")).toHaveText(["초롱이 보기", "계속 쓰기"]);
+  // 늦게 온 결과: 카드가 제안으로 바뀐다. 사람이 고르기 전에는 아무것도 적지 않는다
+  await expect(saved.getByRole("heading", { name: ASK })).toBeVisible({ timeout: 15_000 });
+  await expect(saved.getByRole("checkbox", { name: "좋아하는 음식 · 홍삼" })).toBeChecked();
+  await expect(saved.getByRole("button")).toHaveText(["그냥 둘게요", "기억해 두기"]);
+  expect((await readSection<{ likes: string[] }>(author, contactId, "taste"))?.likes ?? []).toEqual([]);
 });
 
 test("움직임 줄이기: 정리하는 동안 캐릭터가 흔들리지 않는다(켜 두지 않았을 때만 흔들린다)", async ({ page }) => {
@@ -358,7 +371,7 @@ test("서버: 정리를 안 하는 저장은 메모만 남기고, 하루 한도�
   await body(page).fill("마라탕 좋아함");
   await save(page).click();
   const saved = card(page, "초롱이");
-  // 진짜 서버가 organizeSaved를 했다: 한도라 AI 없이 한도 문구
+  // 진짜 서버가 proposeSaved를 했다: 한도라 AI 없이 한도 문구
   await expect(saved.getByText("오늘 정리는 다 썼어요 · 메모는 저장됐어요")).toBeVisible({ timeout: 30_000 });
   await expect(saved.getByRole("button")).toHaveText(["초롱이 보기", "계속 쓰기"]);
   const ids = await noteIdsOf(contactId);
@@ -369,7 +382,7 @@ test("서버: 정리를 안 하는 저장은 메모만 남기고, 하루 한도�
   await expect(page.getByText("마라탕 좋아함")).toBeVisible();
 });
 
-test("진짜 AI로: '마라탕 좋아함'을 저장하면 카드가 몇 초 안에 결과 한 줄을 보이고, 초롱이 보기에 새로 고침 없이 마라탕이 있다(E2E_REAL_AI=1)", async ({ page }) => {
+test("진짜 AI로: '마라탕 좋아함'을 저장하면 카드가 몇 초 안에 제안 한 줄을 보이고, 기억해 두면 초롱이 보기에 새로 고침 없이 마라탕이 있다(E2E_REAL_AI=1)", async ({ page }) => {
   test.skip(!process.env.E2E_REAL_AI, "진짜 AI를 부르는 시험이라 E2E_REAL_AI=1일 때만 돈다");
   test.setTimeout(120_000);
   const { contactId } = await newPerson(page, "초롱이");
@@ -377,7 +390,8 @@ test("진짜 AI로: '마라탕 좋아함'을 저장하면 카드가 몇 초 안�
   await body(page).fill("마라탕 좋아함");
   await save(page).click();
   const saved = card(page, "초롱이");
-  await expect(saved.getByText("좋아하는 음식 · 마라탕")).toBeVisible({ timeout: 25_000 });
+  await expect(saved.getByRole("checkbox", { name: "좋아하는 음식 · 마라탕" })).toBeVisible({ timeout: 25_000 });
+  await saved.getByRole("button", { name: "기억해 두기" }).click();
   await saved.getByRole("button", { name: "초롱이 보기" }).click();
   await expect(page).toHaveURL(new RegExp(`/people/${contactId}\\?tab=remembered$`));
   await expect(page.getByRole("tabpanel").getByText("마라탕")).toBeVisible();

@@ -1,5 +1,5 @@
 import { cancelInvite } from "@/app/actions/request";
-import { NotificationSetting, PendingButton } from "@/app/(app)/privacy/Settings";
+import { AppVersionRow, NotificationSetting, PendingButton } from "@/app/(app)/privacy/Settings";
 import { Avatar } from "@/components/Avatar";
 import { Notebook } from "@/components/Binder";
 import { DeleteAccount } from "@/components/DeleteAccount";
@@ -25,7 +25,7 @@ function SectionHead({ children, count }: { children: React.ReactNode; count?: n
   );
 }
 
-// 설정(시안 S1): 노트 한 권. 답장을 기다리는 중(있을 때만) · 앱 설정(알림 받기 하나 + 앱 공유하기) · 계정(내 기록 내려받기·계정 삭제)
+// 설정(시안 S1): 노트 한 권. 답장을 기다리는 중(있을 때만) · 앱 설정(알림 받기 하나 + 앱 공유하기 + 앱 안에서만 앱 버전) · 계정(내 기록 내려받기·계정 삭제)
 export function PrivacyView({ locale, isAnonymous, invites, pushEnabled, reminderOffsets, webPushKey }: PrivacyData) {
   const t = makeT(locale);
   // 앱 공유하기: 보는 사람 기기에 맞는 스토어로 이어 주는 주소(/get). QR은 서버에서 모양만 만들어 넘긴다
@@ -76,6 +76,7 @@ export function PrivacyView({ locale, isAnonymous, invites, pushEnabled, reminde
             <SectionHead>{t("privacy.appSettings")}</SectionHead>
             <NotificationSetting locale={locale} enabled={pushEnabled} offsets={reminderOffsets} webPushKey={webPushKey} />
             <ShareAppRow locale={locale} url={shareUrl} qr={qrShape(shareUrl)} />
+            <AppVersionRow locale={locale} />
           </section>
 
           <Divider />

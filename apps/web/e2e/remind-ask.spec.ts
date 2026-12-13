@@ -1,7 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { mkdirSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { DB_URL, KEY_B64, putSection, withDb } from "./db";
+import { DB_URL, KEY_B64, withDb } from "./db";
 import { fakeOrganize, signIn } from "./helpers";
 
 // 첫 메모 뒤 '알림 받기' 안내(components/RemindAsk.tsx): 계정의 첫 메모를 저장하고 그 사람 화면에 오면 아래 시트로 한 번만 묻는다.
@@ -80,9 +80,25 @@ async function askEvents(page: Page, source: string): Promise<number> {
   });
 }
 
-/** 가입 → 온보딩에서 엄마에게 첫 메모를 저장하고 '엄마 보기'로 사람 화면까지(정리 서버 동작은 정해 둔 값) */
-async function firstMemo(page: Page, answer?: Parameters<typeof fakeOrganize>[1]) {
-  await fakeOrganize(page, answer);
+/**
+ * 가입 → 온보딩에서 엄마에게 첫 메모를 저장하고 '엄마 보기'로 사람 화면까지.
+ * 제안은 정해 둔 값: birthday를 주면 그 날을 엄마 생일로 제안하고 '기억해 두기'를 눌러 진짜 서버가 적게 한다(없으면 더할 게 없다)
+ */
+async function firstMemo(page: Page, birthday?: { month: number; day: number }) {
+  await fakeOrganize(page, (notes) =>
+    birthday
+      ? {
+          state: "ok",
+          groups: [
+            {
+              id: notes[0]!.contactId,
+              name: "엄마",
+              lines: [{ key: "0", section: "dates", label: "생일", value: "", target: "dates.birthday", date: { calendar: "solar", month: birthday.month, day: birthday.day }, editable: true }],
+            },
+          ],
+        }
+      : { state: "nothing" },
+  );
   await page.goto("/");
   await signIn(page);
   await expect(page).toHaveURL(/\/onboarding$/);
@@ -90,6 +106,7 @@ async function firstMemo(page: Page, answer?: Parameters<typeof fakeOrganize>[1]
   await page.getByRole("textbox", { name: "엄마는 장미꽃을 좋아해" }).fill("엄마는 장미꽃을 좋아해");
   await page.getByRole("button", { name: "저장", exact: true }).click();
   const saved = page.getByRole("dialog", { name: "엄마 메모장에 저장했어요" });
+  if (birthday) await saved.getByRole("button", { name: "기억해 두기" }).click();
   await expect(saved.getByRole("button", { name: "엄마 보기" })).toBeVisible();
   await saved.getByRole("button", { name: "엄마 보기" }).click();
   await expect(page).toHaveURL(/\/people\/[0-9a-f-]{36}\?tab=/);
@@ -149,14 +166,8 @@ test("앱: 메모에서 생일이 나왔으면 사람 이름과 날로 묻고, �
   test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
   test.setTimeout(120_000);
   const page = await newApp(browser);
-  // 정리가 생일을 적은 것처럼 DB에 심는다(20일 뒤 → 기본 알림 시점 1주일 전)
-  const when = inDays(20);
-  await firstMemo(page, async (notes) => {
-    const contactId = notes[0]!.contactId;
-    const author = await withDb(async (db) => (await db.query<{ user_id: string }>("select user_id from contacts where id = $1::uuid", [contactId])).rows[0]!.user_id);
-    await putSection(author, contactId, "dates", { birthday: { calendar: "solar", month: when.month, day: when.day }, anniversaries: [] });
-    return { state: "ok", people: [{ ...notes[0]!, lines: [{ section: "dates", label: "생일", value: `${when.month}월 ${when.day}일` }] }] };
-  });
+  // 메모에서 엄마 생일이 나와 '기억해 두기'로 적힌다(20일 뒤 → 기본 알림 시점 1주일 전)
+  await firstMemo(page, inDays(20));
 
   const ask = page.getByRole("dialog", { name: "엄마 생일 7일 전에 알려 드릴까요?" });
   await expect(ask).toBeVisible({ timeout: 20_000 });
@@ -273,13 +284,7 @@ test("앱: 첫 메모에서 생일이 나와 알릴 날이 생겨도 맥락 없�
   // 앱 웹뷰(UA에 ReadmeApp)여야 (app) 틀이 기기 로컬 알림 예약 목록을 만든다
   const page = await (await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Mobile Safari/537.36 ReadmeApp (android)" })).newPage();
   await fakeNative(page);
-  const when = inDays(20);
-  await firstMemo(page, async (notes) => {
-    const contactId = notes[0]!.contactId;
-    const author = await withDb(async (db) => (await db.query<{ user_id: string }>("select user_id from contacts where id = $1::uuid", [contactId])).rows[0]!.user_id);
-    await putSection(author, contactId, "dates", { birthday: { calendar: "solar", month: when.month, day: when.day }, anniversaries: [] });
-    return { state: "ok", people: [{ ...notes[0]!, lines: [{ section: "dates", label: "생일", value: `${when.month}월 ${when.day}일` }] }] };
-  });
+  await firstMemo(page, inDays(20));
   const ask = page.getByRole("dialog", { name: "엄마 생일 7일 전에 알려 드릴까요?" });
   await expect(ask).toBeVisible({ timeout: 20_000 });
   // 알릴 날(생일)이 있는 화면을 한참 보았어도 OS 허락 창은 아직이다(예약 목록이 생긴 순간에 앱이 먼저 묻지 않는다)

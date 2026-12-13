@@ -8,7 +8,7 @@ export interface SavedPerson {
   noteId: string;
 }
 
-/** 정리가 어떻게 끝났나(서버 organizeSaved의 state + 기다리다 지친 timeout) */
+/** 제안을 만드는 일이 어떻게 끝났나(서버 proposeSaved의 state + 기다리다 지친 timeout) */
 export type OrganizeState = "ok" | "known" | "nothing" | "ai_off" | "limit" | "failed" | "timeout";
 
 /** 서버가 돌려준, 사람마다 이번에 더한 것의 줄 */

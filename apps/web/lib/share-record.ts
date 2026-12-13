@@ -35,7 +35,7 @@ import type { T } from "./t";
 
 export interface SharePart {
   section: Section;
-  /** 항목 이름("알레르기와 못 먹는 음식") */
+  /** 항목 이름("건강과 알레르기") */
   title: string;
   /** "알레르기: 땅콩, 새우" 같은 줄들 */
   lines: string[];

@@ -47,6 +47,7 @@ export const CAPTURE_FIELDS: CaptureField[] = [
   f("safety.allergens", "tags", "알레르기", { catalog: ALLERGENS }),
   f("safety.dislikes", "tags", "안 먹어요", { catalog: DISLIKES }),
   f("safety.diets", "codes", "식단", { catalog: DIETS }),
+  f("safety.health", "list", "건강"),
   f("safety.allergyNote", "text", "꼭 알려 둘 말"),
   f("taste.likes", "list", "좋아하는 음식"),
   f("taste.spicy", "number", "매운맛", { range: [0, 4] }),

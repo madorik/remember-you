@@ -402,8 +402,8 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
 
         <Section id="features" show={tab === "features"} title="기능별 사용" desc="서버에서 기능이 실제로 끝났을 때 남긴 기록. 사람 = 그 기능을 한 번이라도 쓴 사람(로그인 전은 기기).">
           <Table
-            head={["기능", "횟수", "사람", "1인당"]}
-            rows={(st.features ?? []).map((f) => [featureLabel(f.key), f.n, f.users, f.users ? (f.n / f.users).toFixed(1) : "—"])}
+            head={["기능", "횟수", "사람", "1인당", "평균 값"]}
+            rows={(st.features ?? []).map((f) => [featureLabel(f.key), f.n, f.users, f.users ? (f.n / f.users).toFixed(1) : "—", f.avg === null ? "—" : f.avg.toFixed(1)])}
           />
         </Section>
 

@@ -1,7 +1,29 @@
 import { MemoPad, type MemoLabels } from "@/app/(app)/voice/MemoPad";
+import type { CardLabels } from "@/app/(app)/voice/SaveCard";
 import type { Locale, YMD } from "@readme/core";
 import type { VoiceData } from "@/lib/pages/types";
 import { makeT, type T } from "@/lib/t";
+
+/** 저장한 뒤 카드('이렇게 기억해 둘까요?')의 문구: 메모 쓰기와 사람 화면의 '기억해 둘 것 찾기'가 같이 쓴다 */
+export function cardLabels(t: T): CardLabels {
+  return {
+    organizing: t("memo.card.organizing"),
+    added: t("memo.card.added"),
+    nothing: t("memo.card.nothing"),
+    known: t("memo.card.known"),
+    failed: t("memo.card.failed"),
+    limit: t("memo.card.limit"),
+    reverted: t("memo.card.reverted"),
+    view: t("memo.card.view", { name: "{name}" }),
+    undo: t("common.undo"),
+    more: t("memo.card.continue"),
+    ask: t("memo.card.ask"),
+    confirm: t("memo.card.confirm"),
+    skip: t("memo.card.skip"),
+    date: t("memo.card.date"),
+    group: t("memo.card.group", { name: "{name}" }),
+  };
+}
 
 /** 메모지 화면의 문구(메모 쓰기와 온보딩의 첫 메모가 같이 쓴다) */
 export function memoLabels(t: T, locale: Locale, today: YMD): MemoLabels {
@@ -19,18 +41,7 @@ export function memoLabels(t: T, locale: Locale, today: YMD): MemoLabels {
     removeTag: t("memo.removeTag", { name: "{name}" }),
     pickWho: t("memo.pickWho"),
     savedTo: t("memo.savedTo", { names: "{names}" }),
-    card: {
-      organizing: t("memo.card.organizing"),
-      added: t("memo.card.added"),
-      nothing: t("memo.card.nothing"),
-      known: t("memo.card.known"),
-      failed: t("memo.card.failed"),
-      limit: t("memo.card.limit"),
-      reverted: t("memo.card.reverted"),
-      view: t("memo.card.view", { name: "{name}" }),
-      undo: t("common.undo"),
-      more: t("memo.card.continue"),
-    },
+    card: cardLabels(t),
     error: t("common.error"),
     micError: t("voice.micError"),
     mic: t("voice.title"),

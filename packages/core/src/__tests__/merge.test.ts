@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { mergeCards, mergeDiffers, pickSections, sanitizeSection, type PartialCard } from "../index";
+import { emptySection, isEmptySection, mergeCards, mergeDiffers, pickSections, safetyWithoutHealth, sanitizeSection, withoutHealth, type PartialCard } from "../index";
 
 const taste = (v: object) => sanitizeSection("taste", v);
 const safety = (v: object) => sanitizeSection("safety", v);
@@ -78,4 +78,25 @@ test("보낼 기록 고르기: 고른 항목 중 적어 둔 것만, 정리해서
   const card: PartialCard = { taste: taste({ likes: ["떡볶이"] }), safety: safety({}), gifts: sanitizeSection("gifts", { skip: ["향수"] }) };
   const out = pickSections(card, ["taste", "safety", "life"]);
   assert.deepEqual(Object.keys(out), ["taste"], "고르지 않은 항목·빈 항목·없는 항목은 빠진다");
+});
+
+test("건강(safety.health): 빈 칸 판단·정리·합치기에 들어가고, 다른 사람에게 가는 길(withoutHealth·pickSections)에서는 빠진다", () => {
+  assert.deepEqual(emptySection("safety").health, []);
+  assert.equal(isEmptySection("safety", safety({})), true);
+  assert.equal(isEmptySection("safety", safety({ health: ["당뇨"] })), false, "건강만 있어도 빈 칸이 아니다");
+  assert.deepEqual(safety({ health: ["무릎이 안 좋음", "무릎이 안 좋음", " ", 3] }).health, ["무릎이 안 좋음"]);
+  assert.equal(safety({ health: Array.from({ length: 30 }, (_, i) => `병${i}`) }).health.length, 10, "열 개까지");
+  // 내 사람 기록끼리 합칠 때는 건강도 합친다
+  const { card } = mergeCards({ safety: safety({ health: ["당뇨"] }) }, { safety: safety({ health: ["허리 디스크", "당뇨"] }) }, "keep");
+  assert.deepEqual(card.safety?.health, ["당뇨", "허리 디스크"]);
+  // 보내는 쪽: 칸에 건강만 있으면 칸째 뺀다. 알레르기 같은 것이 같이 있으면 그것만 남긴다
+  const only: PartialCard = { safety: safety({ health: ["당뇨"] }) };
+  assert.equal("safety" in withoutHealth(only), false);
+  const both = withoutHealth({ safety: safety({ allergens: ["peanut"], health: ["당뇨"] }) });
+  assert.deepEqual(both.safety, safety({ allergens: ["peanut"] }));
+  assert.deepEqual(safetyWithoutHealth(safety({ dislikes: ["cucumber"], health: ["당뇨"] })).health, []);
+  const picked = pickSections({ taste: taste({ likes: ["떡볶이"] }), safety: safety({ allergens: ["peanut"], health: ["당뇨"] }) }, ["taste", "safety"]);
+  assert.deepEqual(picked.safety?.allergens, ["peanut"]);
+  assert.deepEqual(picked.safety?.health, []);
+  assert.equal("safety" in pickSections(only, ["safety"]), false);
 });

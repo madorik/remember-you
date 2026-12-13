@@ -2,7 +2,7 @@
 
 import { ALLERGENS, ALLERGEN_ORDER, DIETS, DISLIKES, DISLIKE_ORDER, NONE, NONE_LABEL, customTags, ordered, type Locale, type SafetyData } from "@readme/core";
 import { useState } from "react";
-import { CircleOption, SectionHeading, TextField, UNDERLINE_INPUT, toggleWithNone, useT } from "./shared";
+import { CircleOption, SectionHeading, TextField, UNDERLINE_INPUT, joinList, splitList, toggleWithNone, useT } from "./shared";
 
 /** 목록에 없는 음식 직접 더하기: 누르면 그 자리에 칸이 열린다. 엔터로 더하면 칸이 열린 채로 남아 이어서 더한다 */
 function AddTag({ label, placeholder, onAdd }: { label: string; placeholder: string; onAdd: (name: string) => void }) {
@@ -68,12 +68,15 @@ export function SafetyEditor({
   onChange,
   locale,
   showNote = true,
+  showHealth = false,
   flush = false,
 }: {
   value: SafetyData;
   onChange: (v: SafetyData) => void;
   locale: Locale;
   showNote?: boolean;
+  /** 건강(몸 상태·수술 …)도 적는다: 내가 사람 기록에 적어 두는 칸에서만(내 기록·상대가 답하는 화면에는 두지 않는다) */
+  showHealth?: boolean;
   /** 이미 카드 안이라 맨 위 점선(항목 머리와 나누는 줄)이 필요 없을 때(온보딩) */
   flush?: boolean;
 }) {
@@ -82,6 +85,7 @@ export function SafetyEditor({
   const dislikes = ordered(DISLIKES, DISLIKE_ORDER[locale]);
   const hiddenPicked = allergens.rest.some((i) => value.allergens.includes(i.code)) || dislikes.rest.some((i) => value.dislikes.includes(i.code)) || value.diets.length > 0;
   const [more, setMore] = useState(hiddenPicked);
+  const [health, setHealth] = useState(joinList(value.health ?? []));
 
   const toggle = (key: "allergens" | "dislikes" | "diets", code: string) => {
     onChange({ ...value, [key]: toggleWithNone(value[key], code) });
@@ -144,6 +148,21 @@ export function SafetyEditor({
               <CircleOption key={i.code} label={i.label[locale]} color="ink" on={value.diets.includes(i.code)} onToggle={() => toggle("diets", i.code)} />
             ))}
           </div>
+        </div>
+      ) : null}
+
+      {showHealth ? (
+        <div className="border-t border-line pb-3 pt-2">
+          <TextField
+            label={t("safety.health")}
+            value={health}
+            onChange={(v) => {
+              setHealth(v);
+              onChange({ ...value, health: splitList(v) });
+            }}
+            placeholder={t("safety.healthPlaceholder")}
+            multiline
+          />
         </div>
       ) : null}
 

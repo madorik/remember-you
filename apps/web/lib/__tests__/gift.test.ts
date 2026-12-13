@@ -48,7 +48,7 @@ const card: PartialCard = {
   gifts: { giftCard: "no", wishlist: [{ title: "블루투스 스피커", url: "" }], skip: ["텀블러"], brands: ["이솝"] },
   favorites: { scent: "우디, 너무 달지 않은 향", flowers: "튤립", colors: ["green"], patterns: [], styles: [], metals: [], vibes: [], places: [], idol: "", character: "", team: "", animal: "" },
   taste: { likes: [], spicy: null, dessert: "마카롱", drinks: "", alcohol: { level: "none", kinds: ["wine"] } },
-  safety: { allergens: ["peanut"], allergyNote: "", dislikes: [], diets: [] },
+  safety: { allergens: ["peanut"], allergyNote: "", dislikes: [], diets: [], health: [] },
   sizes: { top: "95", bottom: "", shoe: 260, ring: null },
 };
 const ctx: GiftContext = { call: "아빠", folders: ["가족"], occasion: { kind: "birthday", label: "" }, age: 62 };
@@ -179,7 +179,7 @@ test("목록 고르기: 알레르기·나이·사양·안 마시는 술·메모�
   const all = ids(eligibleCatalog(GIFT_CATALOG, {}, { ...ctx, age: null }));
   // 철이 아니면 제철 전용(크리스마스 소품 등)은 빠진다
   assert.equal(all.size, GIFT_CATALOG.filter((x) => !x.seasonOnly).length);
-  const e = ids(eligibleCatalog(GIFT_CATALOG, { ...card, safety: { allergens: ["milk"], allergyNote: "", dislikes: [], diets: [] }, gifts: { giftCard: null, wishlist: [], skip: ["머그컵"], brands: [] } }, { ...ctx, age: 30 }, ["작년 생일에 지갑 선물함", "지갑 얘기는 그냥 메모"]));
+  const e = ids(eligibleCatalog(GIFT_CATALOG, { ...card, safety: { allergens: ["milk"], allergyNote: "", dislikes: [], diets: [], health: [] }, gifts: { giftCard: null, wishlist: [], skip: ["머그컵"], brands: [] } }, { ...ctx, age: 30 }, ["작년 생일에 지갑 선물함", "지갑 얘기는 그냥 메모"]));
   assert.ok(!e.has("cookie") && !e.has("chocolate"), "우유 알레르기");
   assert.ok(!e.has("radio") && !e.has("walking-shoes"), "30살에 효도 선물은 빼고");
   assert.ok(!e.has("camping-mug"), "사양하는 머그컵");

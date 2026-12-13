@@ -3,9 +3,8 @@
 import { IMAGE_MAX_COUNT, weekday, weekdayLong, weekdayNames, type AvatarBg, type AvatarConfig, type Locale, type YMD } from "@readme/core";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
-import { organizeSaved, saveFirstMemo, saveMemo, type OrganizeSavedResult } from "@/app/actions/capture";
+import { saveFirstMemo, saveMemo } from "@/app/actions/capture";
 import { transcribeMemoImages, type PhotoTextError } from "@/app/actions/memo-photo";
-import { revertNoteEffects } from "@/app/actions/notes";
 import { skipOnboarding } from "@/app/actions/onboarding";
 import AppLink from "@/components/AppLink";
 import { Avatar } from "@/components/Avatar";
@@ -13,7 +12,7 @@ import { Notebook, RULE, RULE_AT, ruledLines } from "@/components/Binder";
 import { Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
 import { readClipboardText } from "@/components/native";
-import { markSaved } from "@/components/ReviewAsk";
+import { markMemoSaved } from "@/components/ReviewAsk";
 import { Pill } from "@/components/ui";
 import { prepareImage, type PrepProblem } from "@/lib/image-prep";
 import { appendBlock } from "@/lib/memo-append";
@@ -23,12 +22,13 @@ import { startListenGuard, type ListenGuard, type StopReason } from "@/lib/liste
 import { insertMention, mentionAt, mentionLabel, mentionWord, tagKey, tagsForSave, type MentionTag } from "@/lib/mention";
 import { decideNameCommit, NAME_BLUR_MS } from "@/lib/name-commit";
 import { markRemindPending } from "@/lib/remind-ask";
-import { groupResults, personHref, type OrganizeState, type PersonResult, type SavedPerson } from "@/lib/save-result";
+import { personHref, type SavedPerson } from "@/lib/save-result";
 import { matchesPerson } from "@/lib/search";
 import { nativeSpeech, startDictation, webCtor, type Dictation, type WebRecognition } from "@/lib/speech";
 import { ImportMenu, type ImportMenuLabels } from "./ImportMenu";
 import { PastePill, usePasteOffer } from "./PastePill";
-import { SaveCard, type SaveCardLabels } from "./SaveCard";
+import { SaveCard, type CardLabels } from "./SaveCard";
+import { useRemember } from "./useRemember";
 
 /** 이름 칩에 쓰는 사람 한 명 */
 export interface MemoPerson {
@@ -63,7 +63,7 @@ export interface MemoLabels {
   /** "{names} 메모장에 적었어요"(저장 카드의 첫 줄) */
   savedTo: string;
   /** 저장 뒤 정리하는 과정을 보이는 카드의 문구(첫 줄은 savedTo) */
-  card: Omit<SaveCardLabels, "saved">;
+  card: CardLabels;
   error: string;
   micError: string;
   mic: string;
@@ -155,22 +155,6 @@ interface Heard {
   interim: string;
 }
 const NOTHING: Heard = { final: "", interim: "" };
-
-/** 저장한 뒤 정리하는 과정을 보이는 카드의 상태(id는 카드가 새로 뜰 때마다 다르다: 늦게 온 결과가 다른 카드를 덮지 않게) */
-interface Flow {
-  id: number;
-  saved: SavedPerson[];
-  organizing: boolean;
-  state: OrganizeState;
-  results: PersonResult[];
-  reverted: boolean;
-  reverting: boolean;
-  /** 이번에 새로 더한 사람이 있다(계속 쓰기 전에 사람 목록을 다시 받는다) */
-  fresh: boolean;
-}
-
-/** 정리를 이만큼(ms) 기다려도 안 끝나면 카드에 '정리하지 못했어요'를 보인다(서버 일은 끝까지 간다) */
-const ORGANIZE_WAIT_MS = 20_000;
 
 /** 사진에서 글을 읽는 동안 돌아가는 작은 고리(움직임 줄이기면 멈춘 채) */
 function Spinner() {
@@ -392,8 +376,8 @@ function Toast({ text, error, onboarding }: { text: string; error: boolean; onbo
 
 /**
  * 메모 쓰기(하단 가운데 메모 단추): 스프링 메모장 한 장에 날짜 머리 · @ 사람 칩 · 줄 위의 본문. 말로 적으면(오른쪽 아래 마이크) 받아 쓴 말이 그대로 본문에 들어간다.
- * 저장하면 고른 사람마다 메모로 남고(saveMemo), 이어서 AI가 그 사람의 기억해 둔 것으로 정리하는 과정을 카드로 보이며 끝까지 기다린다(organizeSaved, SaveCard).
- * 카드에서 그 사람 화면으로 가거나(보기) 정리한 것을 되돌리거나 계속 쓴다
+ * 저장하면 고른 사람마다 메모로 남고(saveMemo), 이어서 AI가 읽은 '이렇게 기억해 둘까요?'를 카드로 묻는다(proposeSaved, SaveCard): 아무것도 적지 않고, 사람이 켜 둔 줄만 '기억해 두기'가 적는다.
+ * 카드에서 그 사람 화면으로 가거나(보기) 기억해 둔 것을 되돌리거나 계속 쓴다
  */
 export function MemoPad({
   locale,
@@ -443,9 +427,9 @@ export function MemoPad({
   const [toast, setToast] = useState<{ id: number; text: string; error: boolean } | null>(null);
   const [saving, startSave] = useTransition();
   const [skipping, startSkip] = useTransition();
-  // 저장하고 정리하는 동안(그 뒤 결과까지) 메모 화면 위에 뜨는 진행 카드
-  const [flow, setFlow] = useState<Flow | null>(null);
-  const flowId = useRef(0);
+  // 저장한 뒤 메모 화면 위에 뜨는 카드('이렇게 기억해 둘까요?'까지의 진행): 상태는 useRemember가 든다
+  const rem = useRemember({ onError: () => say(labels.error, true) });
+  const flow = rem.flow;
   // 사진에서 글을 읽어 오는 중
   const [reading, setReading] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -477,6 +461,7 @@ export function MemoPad({
   const atId = useId();
 
   const byId = new Map(people.map((p) => [p.id, p]));
+  const avatars = Object.fromEntries(people.map((p) => [p.id, p.avatar]));
   // 고른 사람들(이미 있는 사람은 얼굴과 함께, 새 사람은 이름만). 내 사람이 아닌 id는 뺀다
   const chosen = tags
     .map((t) => (t.kind === "person" ? { key: tagKey(t), person: byId.get(t.id) ?? null, name: "", valid: byId.has(t.id) } : { key: tagKey(t), person: null, name: t.name, valid: true }))
@@ -838,29 +823,15 @@ export function MemoPad({
       // 첫 메모는 저장하면 온보딩이 끝난다
       const r = await (onboarding ? saveFirstMemo(body, ids, via, newNames, browserZone()) : saveMemo(body, ids, via, newNames)).catch(() => null);
       if (!r?.ok) return say(labels.error, true);
-      if (!onboarding) markSaved();
+      markMemoSaved(); // 리뷰 부탁은 메모를 둘 이상 저장한 사람에게(좋은 순간은 '기억해 두기'로 적힌 때: useRemember)
       // 이 계정의 첫 메모면 사람 화면에서 '알림 받기'를 한 번 묻는다(그 화면이 이 표시를 읽는다)
       if (r.first) markRemindPending(r.ids, !!onboarding);
       voiced.current = false;
       clearDraft(tabStore(), draftId);
-      // 메모는 저장됐다: 카드로 바꿔 AI가 기억해 둔 것으로 정리하는 과정을 보이고 끝날 때까지 기다린다(오래 걸리면 정리하지 못했다고 알린다)
+      // 메모는 저장됐다: 카드로 바꿔 AI가 읽은 '이렇게 기억해 둘까요?'를 보인다(오래 걸리면 정리하지 못했다고 알린다)
       const saved: SavedPerson[] = r.notes.map((n) => ({ id: n.contactId, noteId: n.noteId, name: byId.has(n.contactId) ? nameOf(byId.get(n.contactId)!) : (r.created.find((c) => c.id === n.contactId)?.name ?? "") }));
-      const id = ++flowId.current;
-      setFlow({ id, saved, organizing: true, state: "ok", results: groupResults(saved, []), reverted: false, reverting: false, fresh: r.created.length > 0 });
-      const call = organizeSaved(r.notes).catch(() => null);
-      const first = await Promise.race([call, new Promise<"timeout">((resolve) => window.setTimeout(() => resolve("timeout"), ORGANIZE_WAIT_MS))]);
-      if (!alive.current || flowId.current !== id) return;
-      showResult(id, saved, first);
-      // 기다리다 지쳤어도 서버 일은 끝까지 간다: 늦게라도 끝나면 카드를 그 결과로 바꾼다
-      if (first === "timeout") void call.then((late) => alive.current && showResult(id, saved, late, true));
+      void rem.start(saved, r.notes, r.created.length > 0);
     });
-  };
-
-  /** 정리 결과를 카드에 보인다(late: 기다리다 지친 카드를 늦게 온 결과로 바꾸는 때) */
-  const showResult = (id: number, saved: SavedPerson[], got: OrganizeSavedResult | "timeout" | null, late = false) => {
-    const state: OrganizeState = got === "timeout" ? "timeout" : (got?.state ?? "failed");
-    const results = groupResults(saved, got && got !== "timeout" ? got.people : []);
-    setFlow((f) => (f && f.id === id && (!late || f.state === "timeout") ? { ...f, organizing: false, state, results } : f));
   };
 
   /** 카드의 '{이름} 보기': 그 사람 화면으로(더한 것이 있으면 기억해 둔 것 칸, 없으면 메모장 칸). 정리가 끝난 뒤라 화면은 새 기록 그대로 그려진다 */
@@ -870,27 +841,11 @@ export function MemoPad({
     router.push(personHref(personId, added, !!onboarding));
   };
 
-  /** 카드의 '되돌리기': 이 정리가 더한 것만 메모마다 되돌린다(메모와 그 전 기록은 그대로) */
-  const undoOrganize = async () => {
-    const f = flow;
-    if (!f || f.organizing || f.reverting || f.reverted) return;
-    setFlow({ ...f, reverting: true });
-    let ok = true;
-    for (const r of f.results) {
-      if (!r.lines.length) continue;
-      const out = await revertNoteEffects(r.person.id, r.person.noteId).catch(() => null);
-      if (!out?.ok) ok = false;
-    }
-    if (!alive.current) return;
-    setFlow((cur) => (cur && cur.id === f.id ? { ...cur, reverting: false, reverted: ok } : cur));
-    if (!ok) say(labels.error, true);
-  };
-
   /** 카드의 '계속 쓰기': 카드를 닫고 메모지를 비운다(한 사람에게 적었으면 그 사람은 그대로 붙여 둔다) */
   const continueWriting = () => {
     const f = flow;
-    if (!f || f.organizing || f.reverting) return;
-    setFlow(null);
+    if (!f || f.phase === "thinking" || f.phase === "applying" || f.reverting) return;
+    rem.close();
     setText("");
     textRef.current = "";
     const next: Tag[] = f.saved.length === 1 ? [{ kind: "person", id: f.saved[0]!.id }] : [];
@@ -901,6 +856,15 @@ export function MemoPad({
     // 방금 더한 사람이 다음 메모의 추천에 보이게
     if (f.fresh) router.refresh();
     window.setTimeout(() => box.current?.focus(), 0);
+  };
+
+  /** 카드의 '그냥 둘게요'(또는 Esc): 아무것도 적지 않고 닫는다(메모는 이미 저장됐다). 온보딩에서는 가려던 곳(없으면 방금 만든 사람 화면)으로 간다 */
+  const skipAsk = () => {
+    const f = flow;
+    if (!f || f.phase !== "ask") return;
+    rem.skip();
+    if (onboarding) return openPerson(f.saved[0]!.id, false);
+    continueWriting();
   };
 
   // 건너뛰기: 첫 메모 없이 온보딩을 마친다(가려던 곳이 있으면 거기로, 아니면 홈)
@@ -1339,18 +1303,21 @@ export function MemoPad({
       {/* '사진에서'가 여는 사진 고르기(카메라를 따로 켜지 않는다). 메뉴가 닫혀도 남아 있어야 고른 사진이 들어온다 */}
       <input ref={photoInput} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void readPhotos(e.target.files)} />
 
-      {/* 저장한 뒤 정리하는 과정(저장했어요 → 정리하는 중 → 결과)을 보이는 카드 */}
+      {/* 저장한 뒤 카드: 저장했어요 → 읽는 중 → 이렇게 기억해 둘까요? → 기억해 뒀어요 */}
       {flow ? (
         <SaveCard
-          results={flow.results}
-          organizing={flow.organizing}
-          state={flow.state}
-          reverted={flow.reverted}
-          reverting={flow.reverting}
-          labels={{ ...labels.card, saved: labels.savedTo.replace("{names}", flow.saved.map((p) => p.name).join(", ")), view: onboarding && onboarding.next !== "/home" ? onboarding.labels.next : labels.card.view }}
+          flow={flow}
+          today={today}
+          avatars={avatars}
+          labels={{ ...labels.card, newBadge: labels.newBadge, saved: labels.savedTo.replace("{names}", flow.saved.map((p) => p.name).join(", ")), view: onboarding && onboarding.next !== "/home" ? onboarding.labels.next : labels.card.view }}
           oneButton={!!onboarding && onboarding.next !== "/home"}
+          onToggle={rem.toggle}
+          onToggleAll={rem.toggleAll}
+          onDate={rem.setDate}
+          onConfirm={() => void rem.confirm()}
+          onSkip={skipAsk}
           onOpen={openPerson}
-          onUndo={() => void undoOrganize()}
+          onUndo={() => void rem.undo()}
           onContinue={onboarding ? undefined : continueWriting}
         />
       ) : null}

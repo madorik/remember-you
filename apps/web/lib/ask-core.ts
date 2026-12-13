@@ -1,4 +1,4 @@
-import { isEmptySection, type DatesData, type GiftsData, type PartialCard, type Section, type WishItem } from "@readme/core";
+import { isEmptySection, safetyWithoutHealth, withoutHealth, type DatesData, type GiftsData, type PartialCard, type SafetyData, type Section, type WishItem } from "@readme/core";
 
 // 물어보기에서 서버 전용 모듈 없이 시험할 수 있는 순수 함수
 
@@ -8,7 +8,8 @@ import { isEmptySection, type DatesData, type GiftsData, type PartialCard, type 
  * 선물 칸에서 상대가 맞는지 확인할 수 있는 건 상품권·피하고 싶은 것·좋아하는 브랜드뿐. 그것도 없으면 칸을 통째로 뺀다(빈 칸을 '맞아요?'로 묻지 않게)
  */
 export function prefillForRecipient(card: PartialCard): PartialCard {
-  const rest = withoutPlans(card);
+  // 건강(safety.health)은 내가 그 사람에 대해 적어 둔 것이라 그 사람 화면에도, 링크를 아는 다른 사람에게도 보이지 않게 뺀다
+  const rest = withoutPlans(withoutHealth(card));
   const g = rest.gifts;
   if (!g) return rest;
   const out = { ...rest };
@@ -38,6 +39,14 @@ export function keepAskerPlans(answer: DatesData, existing: DatesData | null | u
   const plans = (existing?.anniversaries ?? []).filter((a) => a.once);
   if (!plans.length && !answer.anniversaries.some((a) => a.once)) return answer;
   return { ...answer, anniversaries: [...answer.anniversaries.filter((a) => !a.once), ...plans] };
+}
+
+/**
+ * 상대가 안전 칸(알레르기·못 먹는 것)에 답하면 칸 전체가 새 값으로 바뀌는데, 건강(health)은 내가 적어 둔 것이라 상대는 보지도 고치지도 못한다(prefillForRecipient).
+ * 상대가 보낸 값에서는 건강을 받지 않고(보냈더라도 버린다), 내가 적어 둔 건강은 그대로 둔다
+ */
+export function keepAskerHealth(answer: SafetyData, existing: SafetyData | null | undefined): SafetyData {
+  return { ...safetyWithoutHealth(answer), health: existing?.health ?? [] };
 }
 
 const wishKey = (w: WishItem) => `${w.title}\n${w.url}`;

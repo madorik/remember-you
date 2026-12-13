@@ -5,14 +5,17 @@ import { createContext, useCallback, useContext, useId, useLayoutEffect, useStat
 import { removeNote, restoreNote } from "@/app/actions/capture";
 import { updateNote } from "@/app/actions/notes";
 import AppLink from "@/components/AppLink";
+import { SaveCard, type CardLabels } from "@/app/(app)/voice/SaveCard";
+import { useRemember } from "@/app/(app)/voice/useRemember";
 import { Notebook, RULE_VIEW, ruledLines } from "@/components/Binder";
+import { signal } from "@/components/beacon";
 import { Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
 import { SectionIcon } from "@/components/SectionIcon";
 import { Sheet } from "@/components/Sheet";
 import { useUndoToast } from "@/components/UndoToast";
 import { noteMatches, noteParts, searchNeedle } from "@/lib/note-search";
-import { lineKey, markOrganizing, ORGANIZING_KEY, parseOrganizing } from "@/lib/organizing";
+import { ORGANIZING_KEY, parseOrganizing } from "@/lib/organizing";
 import type { BookTab as Tab } from "@/lib/person-tab";
 
 export interface BookNote {
@@ -47,6 +50,12 @@ export interface BookLabels {
   /** 메모 찾기(돋보기·찾는 칸의 이름) · 찾는 메모가 없을 때의 한 줄 */
   search: string;
   searchEmpty: string;
+  /** 메모 시트의 '기억해 둘 것 찾기' */
+  find: string;
+  /** 메모를 고치거나 '기억해 둘 것 찾기'를 누른 뒤 뜨는 카드('이렇게 기억해 둘까요?')의 문구 */
+  card: CardLabels;
+  /** 새 사람 묶음의 작은 표시(새로) */
+  newBadge: string;
 }
 
 /** 메모장 끝에 비워 두는 높이: 오른쪽 아래 연필 단추(60)가 마지막 메모를 가리지 않게 */
@@ -181,6 +190,9 @@ export function PersonBook({
   const [saving, setSaving] = useState(false);
   const [editFailed, setEditFailed] = useState(false);
   const undo = useUndoToast(locale);
+  // 메모를 고친 뒤·'기억해 둘 것 찾기': 그 메모 하나로 '이렇게 기억해 둘까요?' 카드를 띄운다(첫 줄 '저장했어요'는 없다)
+  const rem = useRemember({ onError: () => setFailed(true) });
+  const flow = rem.flow;
   const close = useCallback(() => {
     setOpen(null);
     setDraft(null);
@@ -214,7 +226,7 @@ export function PersonBook({
     }
     setSaving(true);
     setEditFailed(false);
-    let done: Awaited<ReturnType<typeof updateNote>> = { ok: false, body: "", organizing: false };
+    let done: Awaited<ReturnType<typeof updateNote>> = { ok: false, body: "", changed: false };
     try {
       done = await updateNote(contactId, open.id, text);
     } catch {
@@ -226,10 +238,17 @@ export function PersonBook({
       return;
     }
     setEdits((e) => ({ ...e, [open.id]: done.body }));
-    // 시트는 닫는다: 목록이 새 글로 바로 바뀌어 있고, 곧 뜰 '더한 것' 알림(되돌리기)이 시트 뒤로 막히지 않는다
+    // 시트는 닫는다: 목록이 새 글로 바로 바뀌어 있고, 곧 뜰 카드가 시트 뒤로 막히지 않는다
     close();
-    // 글이 바뀌어 서버가 다시 정리하기 시작했으면 이 화면이 곧 새로 받아 새로 더해진 것을 알리게 표시한다(고칠 때 이미 보이던 줄·일의 수를 같이 남긴다)
-    if (done.organizing && canWrite) markOrganizing([contactId], Date.now(), { note: open.id, base: open.fx, seen: open.adds.map(lineKey) });
+    // 글이 바뀌었으면 고친 글에서 기억해 둘 것을 물어본다(자동으로 적지 않는다)
+    if (done.changed && canWrite) void rem.start([{ id: contactId, noteId: open.id, name }], [{ contactId, noteId: open.id }]);
+  };
+
+  /** 시트의 '기억해 둘 것 찾기': 이 메모에서 기억해 둘 것을 다시 찾아 물어본다 */
+  const findIn = (note: BookNote) => {
+    signal("remember_ask", "find");
+    close();
+    void rem.start([{ id: contactId, noteId: note.id, name }], [{ contactId, noteId: note.id }]);
   };
 
   // 메모를 지운다(revert면 그 메모가 사람 기록에 더한 것도 같이). 목록에서는 바로 감추고 서버에서 바로 지운다(AI 정리가 아직 안 끝났어도 지운 메모에는 아무것도 적히지 않게).
@@ -254,6 +273,7 @@ export function PersonBook({
     undo.show({
       onUndo: () =>
         void (async () => {
+          signal("undo_press", "restore");
           const back = await restoreNote(restore).catch(() => ({ ok: false }));
           if (back.ok) setGone((g) => g.filter((x) => x !== id));
           else setFailed(true);
@@ -448,7 +468,13 @@ export function PersonBook({
             ) : (
               <>
                 <p className="whitespace-pre-line px-6 pb-1 pt-2 text-[17px] font-medium leading-[1.6]">{open.body}</p>
-                <div className="flex justify-end px-6 pb-2">
+                <div className="flex flex-wrap justify-end gap-2 px-6 pb-2">
+                  {canWrite ? (
+                    <button type="button" onClick={() => findIn(open)} className="flex h-11 items-center gap-1.5 rounded-full bg-violet-soft px-4 text-[14px] font-bold text-violet-ink">
+                      <MagnifierGlyph size={16} />
+                      {labels.find}
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => {
@@ -488,6 +514,29 @@ export function PersonBook({
         ) : (
           undo.toast
         )}
+
+        {/* 메모를 고친 뒤·'기억해 둘 것 찾기': 이렇게 기억해 둘까요? */}
+        {flow ? (
+          <SaveCard
+            flow={flow}
+            today={today}
+            labels={{ ...labels.card, newBadge: labels.newBadge, saved: "", more: labels.close }}
+            onToggle={rem.toggle}
+            onToggleAll={rem.toggleAll}
+            onDate={rem.setDate}
+            onConfirm={() => void rem.confirm()}
+            onSkip={() => {
+              rem.skip();
+              rem.close();
+            }}
+            onOpen={(_id, added) => {
+              rem.close();
+              if (added) pick("remembered");
+            }}
+            onUndo={() => void rem.undo()}
+            onContinue={rem.close}
+          />
+        ) : null}
       </div>
       {/* 오른쪽 아래 연필(시안 V1): 보라 동그라미 60, 하단 메뉴 윗면 위로 28px(.memo-mic). 메모장 칸에서만, 키보드가 뜨면 숨는다.
           높이 0짜리 sticky 줄이라 화면이 길어져도 같은 자리에 있다. 노트(위 flex-1)가 화면 아래까지 늘어나 이 줄도 맨 아래에 있다 */}

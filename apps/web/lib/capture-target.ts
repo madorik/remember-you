@@ -6,22 +6,14 @@ import type { CaptureItem, CapturePerson } from "./capture-ai";
 export type CaptureTarget = { kind: "me" } | { kind: "person"; id: string } | { kind: "new"; name: string } | { kind: "pick" };
 
 /**
- * 바로 적지 않고 사람에게 한 번 더 확인받아야 하는 항목인가: 알레르기·못 먹는 것·식단(safety.*)을 지우거나 바꾸는 것.
- * 더하는 건 안전한 쪽(조심할 게 늘 뿐)이라 바로 적고, 지우거나 바꾸는 건 틀리면 건강에 관련된 기록이 조용히 사라져서 확인을 거친다.
- * 확인 단계(말로 적기 화면의 초안, 한 줄 적기의 '바꿀까요')는 이 검사를 거치지 않고 saveCapture로 저장한다
+ * 저장한 메모를 AI가 읽어 '이렇게 기억해 둘까요?'로 내놓을 때, 그 줄을 제안에 올릴 수 없는 이유(올려도 되면 null).
+ * me 나(내 기록은 이 길로 고치지 않는다) · pick 같은 이름이 여럿이라 누구인지 못 정함 · memo 메모 칸(메모는 이미 통째로 저장했다).
+ * 다른 사람·새 사람 이야기와 알레르기·못 먹는 것을 지우거나 바꾸는 줄도 올린다: 사람이 확인한 것만 적는다
  */
-export function holdsForConfirm(item: Pick<CaptureItem, "target" | "op">): boolean {
-  return item.target.startsWith("safety.") && item.op !== "add";
-}
-
-/**
- * 저장한 메모를 AI가 정리할 때, 줄을 그 사람들(pickedIds)의 기록에 적어도 되나. 적으면 null, 아니면 이유:
- * other 이 사람들이 아닌 대상(나·다른 사람·새 사람·못 정한 줄) · memo 메모 칸(메모는 이미 통째로 저장했다) · held 확인이 필요한 줄(holdsForConfirm)
- */
-export function unfitForOrganize(r: Pick<ResolvedCapture, "target" | "item">, pickedIds: readonly string[]): "other" | "memo" | "held" | null {
-  if (r.target.kind !== "person" || !pickedIds.includes(r.target.id)) return "other";
-  if (r.item.target === "memo") return "memo";
-  return holdsForConfirm(r.item) ? "held" : null;
+export function unfitForProposal(r: Pick<ResolvedCapture, "target" | "item">): "me" | "pick" | "memo" | null {
+  if (r.target.kind === "me") return "me";
+  if (r.target.kind === "pick") return "pick";
+  return r.item.target === "memo" ? "memo" : null;
 }
 
 /** 새 사람 이름 길이 위쪽 한도 */

@@ -61,35 +61,91 @@ export async function onboard(page: Page, opts: { name: string; allergy?: string
   await page.goto("/home");
 }
 
-/** 저장 직후 정리(organizeSaved) 서버 동작이 돌려줄 값 */
+/** 제안(proposeSaved)이 돌려줄 한 줄 */
+export interface FakeLine {
+  key: string;
+  op?: "add" | "replace" | "remove";
+  section: string;
+  /** 칸 이름(화면에 보이는 한국어: 알레르기·생일·건강) */
+  label: string;
+  /** 화면에 보일 값(날짜 칸이면 이름만) */
+  value: string;
+  /** AI 항목의 칸(taste.likes·safety.allergens·dates.birthday …) */
+  target: string;
+  text?: string | null;
+  codes?: string[] | null;
+  number?: number | null;
+  date?: { calendar: "solar" | "lunar"; month: number; day: number; year?: number } | null;
+  /** 날짜 칸으로 고칠 수 있게 한다(date를 그대로 날짜 칸에 보인다) */
+  editable?: boolean;
+  /** 항목의 label(집들이·결혼기념일 …) */
+  itemLabel?: string | null;
+  /** 풀어 읽은 말 */
+  heard?: string | null;
+}
+
+/** 제안의 한 사람 몫: id는 내 사람의 contactId, 새 사람이면 id 없이 name */
+export interface FakeGroup {
+  id?: string;
+  name: string;
+  isNew?: boolean;
+  lines: FakeLine[];
+}
+
+/** 정리(제안) 서버 동작이 돌려줄 값 */
 export interface OrganizeFake {
   state: "ok" | "known" | "nothing" | "ai_off" | "limit" | "failed";
-  /** 사람마다 더한 것의 줄(없으면 요청한 메모마다 빈 줄) */
-  people?: { contactId: string; noteId: string; lines: { section: string; label: string; value: string; prev?: string }[] }[];
-  /** 답을 늦게 준다(정리하는 중 모습을 볼 시간) */
+  /** state가 ok일 때 보일 제안(사람마다) */
+  groups?: FakeGroup[];
+  /** 답을 늦게 준다(읽는 중 모습을 볼 시간) */
   delayMs?: number;
 }
 
+/** 제안 줄 하나를 서버가 돌려주는 모양(ProposalLine)으로 */
+function wireLine(g: FakeGroup, l: FakeLine) {
+  const who = g.id ? { type: "existing", contactId: g.id, name: null } : { type: "new", contactId: null, name: g.name };
+  const date = l.date ?? null;
+  return {
+    key: l.key,
+    op: l.op ?? "add",
+    section: l.section,
+    label: l.label,
+    value: l.value,
+    date: l.editable ? date : null,
+    heard: l.heard ?? null,
+    item: { who, target: l.target, op: l.op ?? "add", text: l.text ?? null, codes: l.codes ?? null, number: l.number ?? null, date, label: l.itemLabel ?? null, heard: l.heard ?? null },
+  };
+}
+
 /**
- * 메모를 저장하면 화면이 이어서 부르는 정리 서버 동작(organizeSaved)의 응답을 정해 둔 값으로 바꿔 끼운다(진짜 AI를 부르지 않는다: 서버까지 가지 않는다).
- * 메모 쓰기·온보딩 화면에서 저장하는 시험은 이걸 먼저 달아 둔다. answer는 요청한 메모들(사람 contactId·메모 id)을 받아 돌려줄 값을 정한다(기본: 더할 게 없었다).
+ * 메모를 저장하면 화면이 이어서 부르는 제안 서버 동작(proposeSaved)의 응답을 정해 둔 값으로 바꿔 끼운다(진짜 AI를 부르지 않는다: 서버까지 가지 않는다).
+ * '기억해 두기'(confirmRemember)는 가짜가 아니라 진짜 서버가 받아 진짜 DB에 적는다 — 요청 인자 수로 가른다(제안은 메모 목록 하나, 확인은 메모 목록과 줄).
+ * 메모 쓰기·온보딩·사람 화면에서 시험은 이걸 먼저 달아 둔다. answer는 요청한 메모들(사람 contactId·메모 id)을 받아 돌려줄 값을 정한다(기본: 더할 게 없었다).
  * 돌려주는 calls에는 부른 요청들이 쌓인다
  */
 export async function fakeOrganize(page: Page, answer: (notes: { contactId: string; noteId: string }[]) => OrganizeFake | Promise<OrganizeFake> = () => ({ state: "nothing" })) {
   const calls: { contactId: string; noteId: string }[][] = [];
-  await page.route(/\/(voice|onboarding)(\?|$)/, async (route) => {
+  await page.route(/\/(voice|onboarding|people\/[^/?#]+)(\?|$)/, async (route) => {
     const req = route.request();
     const data = req.postData() ?? "";
-    // 정리 요청만(저장 같은 다른 서버 동작·화면은 그대로): 서버 동작 헤더가 있고 본문에 메모 id가 든다
+    // 제안 요청만(저장·확인 같은 다른 서버 동작·화면은 그대로): 서버 동작 헤더가 있고 본문이 [메모들] 하나뿐이다
     if (req.method() !== "POST" || !req.headers()["next-action"] || !data.includes('"noteId"')) return route.fallback();
-    const notes = (JSON.parse(data) as [{ contactId: string; noteId: string }[]])[0];
+    let args: unknown;
+    try {
+      args = JSON.parse(data);
+    } catch {
+      return route.fallback();
+    }
+    if (!Array.isArray(args) || args.length !== 1 || !Array.isArray(args[0])) return route.fallback();
+    const notes = args[0] as { contactId: string; noteId: string }[];
     calls.push(notes);
     const a = await answer(notes);
     if (a.delayMs) await new Promise((r) => setTimeout(r, a.delayMs));
+    const groups = (a.groups ?? []).map((g) => ({ key: g.id ?? `new:${g.name}`, id: g.id ?? null, name: g.name, isNew: !g.id || !!g.isNew, lines: g.lines.map((l) => wireLine(g, l)) }));
     return route.fulfill({
       status: 200,
       headers: { "content-type": "text/x-component" },
-      body: `0:{"a":"$@1","f":"","q":"","i":true,"b":"development"}\n1:${JSON.stringify({ state: a.state, people: a.people ?? notes.map((n) => ({ ...n, lines: [] })) })}\n`,
+      body: `0:{"a":"$@1","f":"","q":"","i":true,"b":"development"}\n1:${JSON.stringify({ state: a.state, groups, notes })}\n`,
     });
   });
   return { calls };

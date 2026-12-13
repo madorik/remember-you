@@ -124,3 +124,27 @@ export function markRemindAskShown(): void {
     /* 그만 */
   }
 }
+
+// ── 같은 화면에서 다른 부탁과 겹치지 않게 ───────────────────────────────────
+// '알림 받기' 안내가 곧 뜨거나 막 떴으면, 스토어 리뷰 부탁(components/ReviewAsk)은 이번에는 비켜 간다: 한 화면에 시트나 OS 창은 하나만.
+
+/** 안내를 띄우기로 정한 뒤 이 시간 동안은 리뷰를 부탁하지 않는다 */
+export const REMIND_HOLD_MS = 10 * 60_000;
+
+let holdAt = 0;
+
+/** 안내를 띄우기로 정했을 때 부른다(이번 앱 실행 안에서만 기억한다) */
+export function holdForRemindAsk(now = Date.now()): void {
+  holdAt = now;
+}
+
+/** 안내가 곧 뜰 표시가 살아 있거나(pending) 방금 띄우기로 했으면(heldAt) 리뷰 부탁은 쉰다 */
+export function remindBlocksReview(pending: RemindPending | null, heldAt: number, now: number): boolean {
+  if (pendingFresh(pending, now)) return true;
+  return heldAt > 0 && now >= heldAt && now - heldAt <= REMIND_HOLD_MS;
+}
+
+/** 지금 리뷰 부탁을 쉬어야 하나 */
+export function reviewShouldWait(): boolean {
+  return remindBlocksReview(readPending(), holdAt, Date.now());
+}

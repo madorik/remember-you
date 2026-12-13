@@ -9,7 +9,7 @@ import { useT } from "@/components/editors/shared";
 import { askRemindAlerts, isNativeApp, remindAlertsAskable } from "@/components/native";
 import { Sheet } from "@/components/Sheet";
 import { Pill } from "@/components/ui";
-import { clearRemindPending, markRemindAskShown, peekRemindPending, remindAskShown, type RemindLine } from "@/lib/remind-ask";
+import { clearRemindPending, holdForRemindAsk, markRemindAskShown, peekRemindPending, remindAskShown, type RemindLine } from "@/lib/remind-ask";
 import { enableWebPush, webPushSupported } from "@/lib/web-push-client";
 
 /** 화면이 막 열린 직후 바로 뜨면 놀라니 조금 있다 띄운다 */
@@ -48,6 +48,7 @@ export function RemindAsk({ locale, contactId, line, pushEnabled, webPushKey }: 
       if (gone) return;
       clearRemindPending();
       if (!ok) return;
+      holdForRemindAsk(); // 곧 뜬다: 스토어 리뷰 부탁은 이번 화면에서 비켜 간다
       // 온보딩이면 사람 화면의 환영 알림이 지나간 뒤에(같은 자리를 쓴다)
       timer = window.setTimeout(() => {
         markRemindAskShown();

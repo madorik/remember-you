@@ -1,12 +1,13 @@
 "use server";
 
 import { track } from "@/lib/track";
-import { captureField, cleanMemo, clip, describeCapture, describeEffect, isSection, mergeCapture, mergeImport, mergeNoteEffects, parseEffects, recordEffect, revertEffects, sanitizeSection, splitMemo, translate, whyUnchanged, type CaptureOp, type CardData, type EffectLine, type NoteEffect, type PartialCard, type Section } from "@readme/core";
+import { captureField, cleanMemo, clip, describeCapture, isSection, mergeCapture, mergeImport, mergeNoteEffects, parseEffects, recordEffect, revertEffects, sanitizeSection, splitMemo, translate, whyUnchanged, type CaptureOp, type CardData, type EffectLine, type NoteEffect, type PartialCard, type Section } from "@readme/core";
 import { revalidatePath } from "next/cache";
 import { aiConfigured, classifyCapture, classifyImport, classifyImportImage, type CaptureItem, type ImageKind, type ImageReading, type ImportScope } from "@/lib/ai";
 import { cleanCaptureItems, tidyImportItems, type CapturePerson } from "@/lib/capture-ai";
 import { findLeftovers } from "@/lib/capture-leftover";
-import { NEW_PEOPLE_MAX, nameKey, resolveCapture, resolveSaved, sameSectionValue, tidyName, unfitForOrganize, whoOf, type CaptureTarget, type ResolvedCapture } from "@/lib/capture-target";
+import { NEW_PEOPLE_MAX, matchPeople, nameKey, resolveCapture, resolveSaved, sameSectionValue, tidyName, unfitForProposal, whoOf, type CaptureTarget, type ResolvedCapture } from "@/lib/capture-target";
+import { editableDate, proposalValue, type AppliedPerson, type ConfirmLine, type ConfirmResult, type ProposalGroup, type ProposeResult } from "@/lib/remember";
 import { markOnboarded } from "@/lib/onboarding";
 import { refundAi, reserveAi } from "@/lib/ai-quota";
 import type { Q } from "@/lib/db";
@@ -135,12 +136,13 @@ const ghost = (id: string) => id.startsWith("new:") || id.startsWith("pick:");
  * outcomes는 항목마다 어떻게 됐는지(칸·할 일·이유 코드, 값은 없다): 아무것도 못 적은 이유를 로그로 남기려고.
  * 합칠 게 없던 더하기·바꾸기 중 한도에 막혀 못 들어간 것은 '이미 알고 있어요'(same)로 보이지 않게 줄 없이 limit로 남긴다
  */
-async function apply(s: Session, people: Person[], rows: ResolvedCapture[], write: boolean, importing = false, noteOf?: ReadonlyMap<string, string>): Promise<{ lines: CaptureDraftLine[]; undo: UndoOp[]; outcomes: CaptureOutcome[]; effects: Map<string, NoteEffect[]> }> {
+async function apply(s: Session, people: Person[], rows: ResolvedCapture[], write: boolean, importing = false, noteOf?: ReadonlyMap<string, string>): Promise<{ lines: CaptureDraftLine[]; undo: UndoOp[]; outcomes: CaptureOutcome[]; effects: Map<string, NoteEffect[]>; base: Map<string, number> }> {
   const { locale } = s.profile;
   const lines: CaptureDraftLine[] = [];
   const undo: UndoOp[] = [];
   const outcomes: CaptureOutcome[] = []; // 항목마다 하나씩(들어온 차례대로)
   const effects = new Map<string, NoteEffect[]>(); // 사람 contactId → 이 정리가 실제로 적은 일들(메모를 정리할 때만. 화면이 '더한 것'을 바로 보이는 데도 쓴다)
+  const base = new Map<string, number>(); // 사람 contactId → 이 정리 앞에 그 메모에 이미 남아 있던 일의 수(되돌리기가 이번 것만 되돌리는 기준)
   const me = translate(locale, "voice.me");
   await s.tx(async (q) => {
     // 저장은 사람마다 한 번에 하나씩(같은 사람이 동시에 두 번 적어도 서로 덮어쓰지 않게), 저장하는 사람의 기록은 읽을 때 잠가서 그 사이 다른 저장이 못 끼어들게 한다
@@ -269,6 +271,10 @@ async function apply(s: Session, people: Person[], rows: ResolvedCapture[], writ
         out("no_field");
         continue;
       }
+      if (who === "me" && field.key === "safety.health") {
+        out("invalid_value"); // 건강은 사람 기록에만 둔다(내 기록에는 칸이 없다)
+        continue;
+      }
       const card = await cardOf(who);
       const op = item.op;
       const merged = importing ? mergeImport(field, card[field.section], item) : mergeCapture(field, card[field.section], item, op);
@@ -307,10 +313,11 @@ async function apply(s: Session, people: Person[], rows: ResolvedCapture[], writ
       const row = live.get(who);
       const note = row ? openNote(row.payload, s.user.id, who) : null;
       if (!row || !note) continue; // 풀 수 없는 메모는 덮어쓰지 않는다
+      base.set(who, note.effects.length);
       await q("update notes set payload = $2::jsonb where id = $1::uuid", [row.id, JSON.stringify(sealNote(s.user.id, who, note.body, mergeNoteEffects(note.effects, list)))]);
     }
   });
-  return { lines, undo, outcomes, effects };
+  return { lines, undo, outcomes, effects, base };
 }
 
 /** 저장이 끝난 뒤 화면을 새로 그리게 하고 이용 기록을 남긴다 */
@@ -333,15 +340,50 @@ export interface MemoResult {
   ids: string[];
   /** 이번에 새로 더한 사람(contactId와 이름) */
   created: { id: string; name: string }[];
-  /** 사람마다 남긴 메모 id(ids와 같은 순서): 화면이 이어서 organizeSaved로 정리를 시킨다 */
+  /** 사람마다 남긴 메모 id(ids와 같은 순서): 화면이 이어서 proposeSaved로 '이렇게 기억해 둘까요?'를 만든다 */
   notes: { contactId: string; noteId: string }[];
   /** 이 계정의 첫 메모다(이전에 쓴 메모가 하나도 없었다): 화면이 첫 메모 뒤 '알림 받기' 안내를 띄울 차례를 정한다 */
   first: boolean;
 }
 
 /**
+ * 메모 글을 사람마다 한 건씩 넣는다(트랜잭션 안에서 부른다): 내 사람(wanted)은 고른 순서대로(RLS가 남의 줄은 안 보여 주고, 메모가 LIMITS.notes개인 사람은 건너뛴다),
+ * 아직 없는 사람(names)은 사람 더하기와 같은 길로 만들어 그 사람 메모로 남긴다(사람 수 LIMITS.people를 지킨다). 메모 저장과 '기억해 두기' 확인이 같이 쓴다
+ */
+async function insertMemoNotes(q: Q, s: Session, text: string, wanted: string[], names: string[]): Promise<{ done: string[]; noteIds: Map<string, string>; created: { id: string; name: string }[] }> {
+  const done: string[] = [];
+  const noteIds = new Map<string, string>(); // 사람 contactId → 그 사람에게 남긴 메모 id
+  const created: { id: string; name: string }[] = [];
+  const mine = wanted.length ? new Set((await q<{ id: string }>("select id from contacts where user_id = $1 and id = any($2::uuid[])", [s.user.id, wanted])).map((r) => r.id)) : new Set<string>();
+  for (const id of wanted.filter((x) => mine.has(x))) {
+    // 한 사람에게 메모는 LIMITS.notes개까지(넘으면 그 사람은 건너뛴다)
+    const n = await q.one<{ n: number }>("select count(*)::int as n from notes where contact_id = $1", [id]);
+    if ((n?.n ?? 0) >= LIMITS.notes) continue;
+    const n2 = await q.one<{ id: string }>("insert into notes (author_id, contact_id, label, payload) values ($1, $2, '', $3) returning id", [s.user.id, id, JSON.stringify(sealNote(s.user.id, id, text))]);
+    noteIds.set(id, n2!.id);
+    done.push(id);
+  }
+  if (names.length) {
+    // 사람 수 한도(LIMITS.people)를 지키며 새 사람을 더한다(말로 적기·사람 더하기와 같다): 같은 사람이 동시에 두 번 적어도 한도가 어긋나지 않게 줄 세운다
+    await q("select pg_advisory_xact_lock(hashtext($1))", [`capture:${s.user.id}`]);
+    let total = (await q.one<{ n: number }>("select count(*)::int as n from contacts where user_id = $1", [s.user.id]))?.n ?? 0;
+    for (const name of names) {
+      if (total >= LIMITS.people) break;
+      total++;
+      const c = await q.one<{ id: string }>("insert into contacts (user_id, nickname) values ($1, $2) returning id", [s.user.id, name]);
+      await q("insert into contact_cards (contact_id, author_id) values ($1, $2)", [c!.id, s.user.id]);
+      const n2 = await q.one<{ id: string }>("insert into notes (author_id, contact_id, label, payload) values ($1, $2, '', $3) returning id", [s.user.id, c!.id, JSON.stringify(sealNote(s.user.id, c!.id, text))]);
+      noteIds.set(c!.id, n2!.id);
+      created.push({ id: c!.id, name });
+      done.push(c!.id);
+    }
+  }
+  return { done, noteIds, created };
+}
+
+/**
  * 메모 저장 본체(메모 쓰기와 온보딩의 첫 메모가 같이 쓴다): 글을 고른 사람마다 메모로 남기고, 아직 없는 사람(newNames)은 사람 더하기와 같은 길로 만들어 그 사람 메모로 남긴다 — 한 트랜잭션.
- * AI 정리는 여기서 하지 않는다: 메모만 빨리 저장해 돌려주고, 화면이 남긴 메모 id(notes)로 organizeSaved를 이어 불러 정리 과정을 카드로 보이며 기다린다.
+ * AI 정리는 여기서 하지 않는다: 메모만 빨리 저장해 돌려주고, 화면이 남긴 메모 id(notes)로 proposeSaved를 이어 불러 '이렇게 기억해 둘까요?'를 카드로 보인다.
  * extra는 같은 트랜잭션 안에서 메모가 하나라도 들어갔을 때만 한 번 더 부르는 일(온보딩 마침)
  */
 async function commitMemo(s: Session, rawText: string, rawIds: string[], via: "voice" | "text", rawNames: string[], extra?: (q: Q) => Promise<void>): Promise<MemoResult> {
@@ -362,41 +404,18 @@ async function commitMemo(s: Session, rawText: string, rawIds: string[], via: "v
     .slice(0, NEW_PEOPLE_MAX);
   if (!text || (!wanted.length && !names.length)) return none;
   let saved: string[] = [];
-  const noteIds = new Map<string, string>(); // 사람 contactId → 그 사람에게 남긴 메모 id(AI 정리가 어느 메모의 일인지 알도록)
-  const created: { id: string; name: string }[] = [];
+  let noteIds = new Map<string, string>(); // 사람 contactId → 그 사람에게 남긴 메모 id(기억해 둘 것 제안이 어느 메모의 일인지 알도록)
+  let created: { id: string; name: string }[] = [];
   let first = false;
   try {
     saved = await s.tx(async (q) => {
-      const done: string[] = [];
       // 첫 메모인지: 메모를 넣기 전에 이 계정의 메모가 하나라도 있었나
       first = !(await q.one("select 1 as x from notes where author_id = $1 limit 1", [s.user.id]));
-      // 내 사람만(RLS가 남의 줄은 안 보여 준다). 고른 순서를 지킨다
-      const mine = wanted.length ? new Set((await q<{ id: string }>("select id from contacts where user_id = $1 and id = any($2::uuid[])", [s.user.id, wanted])).map((r) => r.id)) : new Set<string>();
-      for (const id of wanted.filter((x) => mine.has(x))) {
-        // 한 사람에게 메모는 LIMITS.notes개까지(넘으면 그 사람은 건너뛴다)
-        const n = await q.one<{ n: number }>("select count(*)::int as n from notes where contact_id = $1", [id]);
-        if ((n?.n ?? 0) >= LIMITS.notes) continue;
-        const n2 = await q.one<{ id: string }>("insert into notes (author_id, contact_id, label, payload) values ($1, $2, '', $3) returning id", [s.user.id, id, JSON.stringify(sealNote(s.user.id, id, text))]);
-        noteIds.set(id, n2!.id);
-        done.push(id);
-      }
-      if (names.length) {
-        // 사람 수 한도(LIMITS.people)를 지키며 새 사람을 더한다(말로 적기·사람 더하기와 같다): 같은 사람이 동시에 두 번 적어도 한도가 어긋나지 않게 줄 세운다
-        await q("select pg_advisory_xact_lock(hashtext($1))", [`capture:${s.user.id}`]);
-        let total = (await q.one<{ n: number }>("select count(*)::int as n from contacts where user_id = $1", [s.user.id]))?.n ?? 0;
-        for (const name of names) {
-          if (total >= LIMITS.people) break;
-          total++;
-          const c = await q.one<{ id: string }>("insert into contacts (user_id, nickname) values ($1, $2) returning id", [s.user.id, name]);
-          await q("insert into contact_cards (contact_id, author_id) values ($1, $2)", [c!.id, s.user.id]);
-          const n2 = await q.one<{ id: string }>("insert into notes (author_id, contact_id, label, payload) values ($1, $2, '', $3) returning id", [s.user.id, c!.id, JSON.stringify(sealNote(s.user.id, c!.id, text))]);
-          noteIds.set(c!.id, n2!.id);
-          created.push({ id: c!.id, name });
-          done.push(c!.id);
-        }
-      }
-      if (done.length) await extra?.(q);
-      return done;
+      const r = await insertMemoNotes(q, s, text, wanted, names);
+      noteIds = r.noteIds;
+      created = r.created;
+      if (r.done.length) await extra?.(q);
+      return r.done;
     });
   } catch {
     return { ok: false, error: "failed", ids: [], created: [], notes: [], first: false };
@@ -411,8 +430,8 @@ async function commitMemo(s: Session, rawText: string, rawIds: string[], via: "v
 
 /**
  * 메모 쓰기 화면의 저장: 적은 글을 고른 사람마다 메모로 바로 남기고(사람마다 한 건, 글은 그대로) 곧바로 돌려준다. 아직 없는 사람은 이름(newNames)으로 새로 더한다.
- * AI 정리는 이어서 화면이 organizeSaved로 부른다(메모는 이미 저장됐으니 AI가 꺼져 있거나 하루 한도에 닿거나 실패하면 정리만 안 된다). 이때 정리는 고른 사람에게 더하기·바꾸기만: 새 사람은 만들지 않고(고른 사람들뿐),
- * 메모 칸(통째로 이미 저장했다)과 알레르기·못 먹는 것을 지우거나 바꾸는 줄(확인이 필요한 줄)은 건너뛴다
+ * 기억해 둘 것은 이어서 화면이 proposeSaved로 묻는다(메모는 이미 저장됐으니 AI가 꺼져 있거나 하루 한도에 닿거나 실패하면 제안만 안 된다). 제안은 아무것도 적지 않고,
+ * 사람이 확인(confirmRemember)한 줄만 적는다
  */
 export async function saveMemo(rawText: string, rawIds: string[], via: "voice" | "text", newNames: string[] = []): Promise<MemoResult> {
   const s = await requireSession();
@@ -431,149 +450,237 @@ export async function saveFirstMemo(rawText: string, rawIds: string[], via: "voi
   return r;
 }
 
-/** 정리가 어떻게 끝났나: ok 항목을 적었다 · known 말한 건 전부 이미 적혀 있었다 · ai_off AI가 꺼져 있다 · limit 하루 한도 · nothing 적을 게 없었다 · failed 실패 */
-type OrganizeResult = "ok" | "known" | "ai_off" | "limit" | "nothing" | "failed";
+// ── 기억해 둘 것 제안·확인 ─────────────────────────────────────────────
+// 메모를 저장한 뒤 AI가 '이렇게 기억해 둘까요?'를 내놓는다(proposeSaved: 아무것도 적지 않는다). 사람이 켜 둔 줄만 confirmRemember가 적는다.
+// 메모 정리(예전 organizeSaved)처럼 바로 적지 않는 이유: 다른 사람·새 사람 이야기, 알레르기 지우기·바꾸기, 날짜 풀이를 사람이 보고 정하게 하려고
 
-/** 정리 한 번의 결과: 어떻게 끝났나 + 사람(contactId)마다 이 정리가 실제로 적은 일들(그 메모의 암호화된 내용에 남은 것과 같다) */
-interface Organized {
-  result: OrganizeResult;
-  effects: Map<string, NoteEffect[]>;
+/** 한 번에 받는 메모 수 */
+const SAVED_MAX = 50;
+/** 제안·확인이 한 번에 다루는 줄 수 */
+const PROPOSAL_MAX = 60;
+
+/** 글에서 말을 찾을 때 쓰는 모양: 띄어쓰기를 없앤다 */
+const squash = (v: string) => v.replace(/\s+/g, "");
+
+/** 사람이 짚은 메모들(saveMemo가 돌려준 notes)을 DB에서 읽는다: 내가 쓴 메모만, 그 사람의 메모일 때만, 보낸 차례대로. 글은 화면이 보낸 것이 아니라 DB에 있는 것을 쓴다 */
+async function readNotes(s: Session, raw: unknown): Promise<{ contactId: string; noteId: string; body: string }[]> {
+  const wanted = new Map<string, string>(); // 메모 id → 그 사람 contactId
+  for (const n of (Array.isArray(raw) ? raw : []).slice(0, SAVED_MAX)) {
+    if (n && typeof n.contactId === "string" && typeof n.noteId === "string" && isUuid(n.contactId) && isUuid(n.noteId)) wanted.set(n.noteId, n.contactId);
+  }
+  if (!wanted.size) return [];
+  const order = [...wanted.keys()];
+  const rows = await s.tx(async (q) => {
+    const got = await q<{ id: string; contact_id: string; payload: unknown }>("select id, contact_id, payload from notes where id = any($1::uuid[]) and author_id = $2", [order, s.user.id]);
+    return got.flatMap((r) => {
+      if (wanted.get(r.id) !== r.contact_id) return [];
+      const body = openNote(r.payload, s.user.id, r.contact_id)?.body ?? "";
+      return body.trim() ? [{ contactId: r.contact_id, noteId: r.id, body }] : [];
+    });
+  });
+  return rows.sort((a, b) => order.indexOf(a.noteId) - order.indexOf(b.noteId));
 }
 
 /**
- * 저장한 메모를 그 사람들의 항목으로 정리한다(실패는 삼킨다: 메모는 이미 저장됐다). 새 사람이 방금 만들어졌으니 사람 목록은 여기서 처음 읽는다.
- * 저장 직후 화면이 기다리는 organizeSaved와 메모를 고친 뒤 응답 뒤(after)에 도는 organizeNote가 같이 쓴다. 화면에 흔적이 없는 때도 있어 실행마다 한 줄을 로그로 남긴다(Vercel 런타임 로그): 글·이름은 담지 않고 결과와 개수만.
- * people 정리할 사람 수 · items AI가 나눈 항목 수 · rows 그중 이 사람들에게 더할 항목 수(memo·다른 사람·확인이 필요한 줄은 뺀 것) · lines 실제로 적은 줄 · ms 걸린 시간
- * why 항목마다 "칸/할 일/이유"(taste.likes/add/same처럼 코드뿐, 값·이름·글은 없다): 항목은 있는데 lines가 0인 이유를 알아보려고.
- *   이유는 applied·same·limit·invalid_value·note_gone…(CaptureOutcome) 또는 행이 되지 못한 것: memo 메모 칸 · held 확인이 필요한 줄 · other 이 사람들이 아닌 대상 · no_target 누구인지 못 정함
+ * 저장한 메모를 AI가 읽어 '이렇게 기억해 둘까요?'의 줄들로 만든다(실패는 state로 알린다: 메모는 이미 저장됐다). 아무것도 적지 않는다(apply를 write 없이 돌린다).
+ * 메모를 고른 사람뿐 아니라 메모에 나온 다른 내 사람·아직 없는 사람(새로)의 이야기도 그 사람 묶음으로 올린다. 올리지 않는 것(unfitForProposal): 나 · 누구인지 못 정한 줄 · 메모 칸(메모는 이미 통째로 저장했다).
+ * 알레르기·못 먹는 것을 지우거나 바꾸는 줄도 올린다(예전처럼 조용히 버리지 않는다). 이미 그렇게 적혀 있는 줄(same)은 올리지 않는다.
+ * heard는 글 안에 실제로 있는 말일 때만 남긴다. 화면에 흔적이 없는 때도 있어 실행마다 한 줄을 로그로 남긴다(Vercel 런타임 로그): 글·이름은 담지 않고 결과와 개수만
  */
-async function organizeMemo(s: Session, text: string, ids: string[], noteOf: ReadonlyMap<string, string>): Promise<Organized> {
+async function proposeMemo(s: Session, text: string, ids: string[], noteOf: ReadonlyMap<string, string>): Promise<{ state: ProposeResult["state"]; groups: ProposalGroup[] }> {
   const t0 = Date.now();
-  let result: OrganizeResult = "nothing";
-  const effects = new Map<string, NoteEffect[]>();
+  let state: ProposeResult["state"] = "nothing";
   const stat = { people: 0, items: 0, rows: 0, lines: 0, why: "" };
   try {
     const all = await listPeopleLite(s);
     const picked = ids.map((id) => all.find((p) => p.contactId === id)).filter((p): p is Person => !!p);
     stat.people = picked.length;
-    if (!picked.length) return { result, effects };
-    // 응답을 보낸 뒤 AI가 끝나기 전에 메모를 모두 지웠으면 AI를 부르지도 않는다(하나라도 남았으면 apply가 남은 메모의 사람에게만 적는다)
+    if (!picked.length) return { state, groups: [] };
+    // 응답을 보낸 뒤 AI가 끝나기 전에 메모를 모두 지웠으면 AI를 부르지도 않는다
     const alive = await s.tx((q) => q<{ id: string }>("select id from notes where id = any($1::uuid[])", [[...noteOf.values()]]));
-    if (!alive.length) return { result, effects };
+    if (!alive.length) return { state, groups: [] };
     const pickedIds = picked.map((p) => p.contactId);
     // 여러 사람이면 글 앞에 @이름을 붙여 누구 이야기인지 짚는다(한 사람이면 그 사람 화면에서 적은 것처럼)
     const said = pickedIds.length === 1 ? text : `${picked.map((p) => `@${displayName(p)}`).join(" ")} ${text}`;
     const c = await classify(said, pickedIds.length === 1 ? pickedIds[0] : undefined, picked.map((p) => ({ id: p.contactId, label: displayName(p) })), s);
     if ("error" in c) {
-      result = c.error;
-      return { result, effects };
+      state = c.error;
+      return { state, groups: [] };
     }
     stat.items = c.items.length;
     const resolved = resolveCapture(c.items, c.people.map(asCapture), { detect: true, certain: c.certain });
-    const rows = resolved.filter((r) => !unfitForOrganize(r, pickedIds));
-    stat.rows = rows.length;
     const why = (f: string, op: CaptureOp, reason: string) => `${f}/${op}/${reason}`;
+    const rows = resolved.filter((r) => !unfitForProposal(r));
+    stat.rows = rows.length;
     const dropped = [
       ...c.items.flatMap((it, i) => (resolved.some((r) => r.idx === i) ? [] : [why(it.target, it.op, "no_target")])),
       ...resolved.flatMap((r) => {
-        const reason = unfitForOrganize(r, pickedIds);
+        const reason = unfitForProposal(r);
         return reason ? [why(r.item.target, r.item.op, reason)] : [];
       }),
     ];
     stat.why = dropped.join(", ");
-    if (!rows.length) return { result, effects };
-    const done = await apply(c.s, c.people, rows, true, false, noteOf);
-    for (const [who, list] of done.effects) effects.set(who, list);
+    if (!rows.length) return { state, groups: [] };
+    const done = await apply(c.s, c.people, rows, false);
     stat.why = [...done.outcomes.map((o) => why(o.f, o.op, o.why)), ...dropped].join(", ");
-    stat.lines = done.lines.filter((l) => !l.same).length;
-    if (done.lines.length) committed(c.s);
-    result = stat.lines ? "ok" : done.lines.length ? "known" : "nothing";
-    return { result, effects };
+    const groups: ProposalGroup[] = [];
+    const byKey = new Map<string, ProposalGroup>();
+    for (const l of done.lines) {
+      if (l.same) continue;
+      const field = captureField(l.item.target);
+      const t = l.target;
+      if (!field || (t.kind !== "person" && t.kind !== "new")) continue;
+      const key = t.kind === "person" ? t.id : `new:${nameKey(t.name)}`;
+      let g = byKey.get(key);
+      if (!g) {
+        g = { key, id: t.kind === "person" ? t.id : null, name: t.kind === "person" ? l.who : t.name, isNew: t.kind === "new", lines: [] };
+        byKey.set(key, g);
+        groups.push(g);
+      }
+      // 날짜 칸(양력 생일·기념일·챙길 날)은 날짜를 날짜 칸에 보이고 고칠 수 있게: 값에는 이름(집들이)만 남긴다
+      const date = (field.kind === "date" || field.kind === "anniversary") && editableDate(l.item.date, l.op) ? l.item.date : null;
+      const value = date ? (field.kind === "anniversary" ? (l.item.label ?? "").trim() : "") : l.value;
+      const heard = l.item.heard && squash(text).includes(squash(l.item.heard)) ? l.item.heard : null;
+      g.lines.push({ key: String(l.idx), op: l.op, section: field.section, label: l.field, value, date, heard, item: l.item });
+    }
+    // 메모를 고른 사람이 먼저(고른 차례대로), 그다음 다른 사람, 새 사람이 뒤에
+    const rank = (g: ProposalGroup) => (g.id ? (pickedIds.includes(g.id) ? pickedIds.indexOf(g.id) : 1000) : 2000);
+    groups.sort((a, b) => rank(a) - rank(b));
+    stat.lines = groups.reduce((n, g) => n + g.lines.length, 0);
+    state = stat.lines ? "ok" : done.lines.length ? "known" : "nothing";
+    return { state, groups };
   } catch (e) {
-    result = "failed";
-    console.error("[organize] failed", { message: e instanceof Error ? e.message : String(e) });
-    return { result, effects: new Map() };
+    state = "failed";
+    console.error("[propose] failed", { message: e instanceof Error ? e.message : String(e) });
+    return { state, groups: [] };
   } finally {
     // JSON 한 줄로(객체를 그대로 찍으면 길어질 때 여러 줄로 갈라진다)
-    console.info("[organize]", JSON.stringify({ result, ...stat, ms: Date.now() - t0 }));
+    console.info("[propose]", JSON.stringify({ state, ...stat, ms: Date.now() - t0 }));
   }
 }
 
 /**
- * 고친 메모 하나를 그 사람 하나의 항목으로 다시 정리한다(메모 고치기 뒤, 응답 뒤(after)에 부른다): organizeMemo와 같은 길(한 사람·한 메모)이라
- * 새로 더해진 것은 그 메모에 이미 남은 '더한 것' 뒤에 합쳐 기록되고(mergeNoteEffects: 같이 지우기·되돌리기 대상) 이미 있던 기록은 그대로다. 날짜(dates.plan 같은 한 번만 있는 일정)도 같은 흐름을 탄다.
- * 글은 화면이 보낸 것이 아니라 DB에 있는 그 메모의 글(내가 쓴 메모만)을 읽어 쓴다 — 누가 이 함수를 직접 불러도 내 메모를 내 사람에게 다시 정리할 뿐이고, AI 하루 한도(reserveAi)를 같이 쓴다.
- * 실패·AI 꺼짐·한도는 삼킨다(고친 글은 이미 저장됐다)
+ * 방금 저장한(또는 고친) 메모의 '이렇게 기억해 둘까요?'를 만든다. 메모는 saveMemo·saveFirstMemo가 돌려준 notes(또는 사람 메모장의 한 건)이고,
+ * 글은 DB에 있는 그 메모의 글을 읽어 쓴다(내가 쓴 메모만). 같은 글이 든 메모들은 한 번에 읽는다(저장 한 번이면 한 묶음: 첫 묶음만).
+ * AI 하루 한도(reserveAi)·안전 규칙은 말로 적기와 같다. 실패·AI 꺼짐·한도는 state로 알리고 던지지 않는다. 아무것도 적지 않는다
  */
-export async function organizeNote(contactId: string, noteId: string): Promise<{ ok: boolean }> {
+export async function proposeSaved(rawNotes: { contactId: string; noteId: string }[]): Promise<ProposeResult> {
   const s = await requireSession();
-  if (!isUuid(contactId) || !isUuid(noteId)) return { ok: false };
-  let body = "";
+  const none: ProposeResult = { state: "failed", groups: [], notes: [] };
+  let rows: Awaited<ReturnType<typeof readNotes>>;
   try {
-    body = await s.tx(async (q) => {
-      const row = await q.one<{ payload: unknown }>("select payload from notes where id = $1::uuid and contact_id = $2::uuid and author_id = $3", [noteId, contactId, s.user.id]);
-      return row ? (openNote(row.payload, s.user.id, contactId)?.body ?? "") : "";
-    });
-  } catch {
-    return { ok: false };
-  }
-  if (!body.trim()) return { ok: false };
-  await organizeMemo(s, body, [contactId], new Map([[contactId, noteId]]));
-  return { ok: true };
-}
-
-/** organizeSaved가 한 번에 받는 메모 수 */
-const SAVED_MAX = 50;
-
-/** 저장 직후 정리의 결과(화면의 카드): 어떻게 끝났나 + 메모마다 이번에 더한 것의 줄(더한 게 없으면 빈 줄) */
-export interface OrganizeSavedResult {
-  state: OrganizeResult;
-  people: { contactId: string; noteId: string; lines: EffectLine[] }[];
-}
-
-/**
- * 방금 저장한 메모들(saveMemo·saveFirstMemo가 돌려준 notes)을 그 사람들의 항목으로 정리하고 기다렸다가 결과를 돌려준다 — 저장 화면이 카드로 보이는 AI 정리 과정.
- * 정리 방식·AI 하루 한도·안전 규칙은 organizeMemo 그대로다(메모를 고친 뒤의 정리와 같은 길). 글은 화면이 보낸 것이 아니라 DB에 있는 그 메모의 글을 읽어 쓰고(내가 쓴 메모만, 그 사람의 메모일 때만),
- * 같은 글이 든 메모들은 한 번에 정리한다(저장 한 번이면 한 묶음). 실패·AI 꺼짐·한도는 state로 알리고 던지지 않는다(메모는 이미 저장됐다).
- * lines는 이 정리가 실제로 더한 것(이미 있던 것·다시 말한 것은 뺀다)이고, 되돌리기는 메모마다 revertNoteEffects
- */
-export async function organizeSaved(rawNotes: { contactId: string; noteId: string }[]): Promise<OrganizeSavedResult> {
-  const s = await requireSession();
-  const none: OrganizeSavedResult = { state: "failed", people: [] };
-  const wanted = new Map<string, string>(); // 메모 id → 그 사람 contactId
-  for (const n of (Array.isArray(rawNotes) ? rawNotes : []).slice(0, SAVED_MAX)) {
-    if (n && typeof n.contactId === "string" && typeof n.noteId === "string" && isUuid(n.contactId) && isUuid(n.noteId)) wanted.set(n.noteId, n.contactId);
-  }
-  if (!wanted.size) return none;
-  let rows: { contactId: string; noteId: string; body: string }[];
-  try {
-    rows = await s.tx(async (q) => {
-      const got = await q<{ id: string; contact_id: string; payload: unknown }>("select id, contact_id, payload from notes where id = any($1::uuid[]) and author_id = $2", [[...wanted.keys()], s.user.id]);
-      return got.flatMap((r) => {
-        if (wanted.get(r.id) !== r.contact_id) return [];
-        const body = openNote(r.payload, s.user.id, r.contact_id)?.body ?? "";
-        return body.trim() ? [{ contactId: r.contact_id, noteId: r.id, body }] : [];
-      });
-    });
+    rows = await readNotes(s, rawNotes);
   } catch {
     return none;
   }
   if (!rows.length) return none;
-  const groups = new Map<string, typeof rows>();
-  for (const r of rows) groups.set(r.body, [...(groups.get(r.body) ?? []), r]);
-  const states: OrganizeResult[] = [];
-  const people: OrganizeSavedResult["people"] = [];
-  for (const [body, group] of groups) {
-    const done = await organizeMemo(s, body, group.map((r) => r.contactId), new Map(group.map((r) => [r.contactId, r.noteId])));
-    states.push(done.result);
-    for (const r of group) {
-      const lines = (done.effects.get(r.contactId) ?? []).filter(isAdded).map((e) => describeEffect(e, s.profile.locale)).filter((l): l is EffectLine => !!l);
-      people.push({ contactId: r.contactId, noteId: r.noteId, lines });
-    }
+  const body = rows[0]!.body;
+  const group = rows.filter((r) => r.body === body);
+  const done = await proposeMemo(s, body, group.map((r) => r.contactId), new Map(group.map((r) => [r.contactId, r.noteId])));
+  return { ...done, notes: group.map((r) => ({ contactId: r.contactId, noteId: r.noteId })) };
+}
+
+/**
+ * '기억해 두기' 확인: 사람이 켜 둔 줄만 적는다. 화면이 보낸 줄은 믿지 않고 다시 확인한다 —
+ * 메모는 DB에서 읽고(내가 쓴 메모만), 사람은 내 사람일 때만(아니면 줄째 버린다), 항목은 AI 응답과 같은 다듬기(칸·선택지·길이·날짜)를 다시 거치고 apply가 칸에 맞는 값인지 다시 본다.
+ * 아직 없는 사람(이름)은 그 이름의 내 사람이 이미 있으면 그 사람으로, 없으면 새로 만들고(한 번에 NEW_PEOPLE_MAX명·LIMITS.people까지) 같은 메모 글을 그 사람 메모장에도 남긴다.
+ * 다른 사람에게도 같은 글의 메모가 아직 없으면 남긴다. 적은 것은 그 메모의 암호화된 내용에 '더한 것'으로 같이 남아 메모를 지울 때 같이 되돌릴 수 있다.
+ * 메모를 만드는 일과 적는 일은 따로 한 트랜잭션이다(적는 쪽은 같은 저장 잠금을 쓴다): 적다가 실패해도 메모는 남는다(화면은 실패로 알린다)
+ */
+export async function confirmRemember(rawNotes: { contactId: string; noteId: string }[], rawLines: ConfirmLine[]): Promise<ConfirmResult> {
+  const s = await requireSession();
+  const none: ConfirmResult = { ok: false, people: [], created: 0 };
+  const { locale } = s.profile;
+  let saved: Awaited<ReturnType<typeof readNotes>>;
+  try {
+    saved = await readNotes(s, rawNotes);
+  } catch {
+    return none;
   }
-  // 묶음이 여럿이면(드문 일) 더한 게 있는 쪽을 먼저 알린다
-  const state = states.includes("ok") ? "ok" : states.includes("known") ? "known" : (states[0] ?? "failed");
-  return { state, people };
+  if (!saved.length) return none;
+  const body = saved[0]!.body;
+  const own = new Map(saved.filter((r) => r.body === body).map((r) => [r.contactId, r.noteId]));
+
+  // 1. 줄 다듬기: 누구인지는 화면이 아니라 여기서 정한다(내 사람 id 또는 새 사람 이름)
+  const given = (Array.isArray(rawLines) ? rawLines : []).slice(0, PROPOSAL_MAX).filter((l): l is ConfirmLine => !!l && typeof l === "object" && !!l.item && typeof l.item === "object");
+  const entries = given.flatMap((l): CaptureItem[] => {
+    if (l.id !== null && l.id !== undefined) return typeof l.id === "string" && isUuid(l.id) ? [{ ...l.item, who: { type: "existing", contactId: l.id, name: null } }] : [];
+    const name = tidyName(typeof l.name === "string" ? l.name : "");
+    return name ? [{ ...l.item, who: { type: "new", contactId: null, name } }] : [];
+  });
+  const clean = cleanCaptureItems(entries, new Date(), PROPOSAL_MAX, todayFor(s.profile)).filter((it) => it.target !== "memo");
+  const people = await listPeopleLite(s);
+  const known = people.map(asCapture);
+  // 새 사람이라던 이름이 이미 내 사람이면 그 사람으로(같은 사람이 둘 생기지 않게), 같은 이름이 여럿이면 누구인지 모르니 버린다
+  const items = clean.flatMap((it): CaptureItem[] => {
+    if (it.who.type !== "new") return [it];
+    const hit = matchPeople(it.who.name ?? "", known).exact;
+    if (!hit.length) return [it];
+    return hit.length === 1 ? [{ ...it, who: { type: "existing", contactId: hit[0]!.id, name: null } }] : [];
+  });
+  const rows = resolveSaved(items, known).filter((r) => r.target.kind === "person" || r.target.kind === "new");
+  if (!rows.length) return { ok: true, people: [], created: 0 };
+
+  // 2. 메모 남기기: 줄이 있는 사람마다 그 메모가 있어야 한다(메모를 고른 사람은 이미 있고, 다른 사람·새 사람은 같은 글을 남긴다)
+  const personIds = [...new Set(rows.flatMap((r) => (r.target.kind === "person" ? [r.target.id] : [])))];
+  const newNames = [...new Map(rows.flatMap((r) => (r.target.kind === "new" ? [[nameKey(r.target.name), r.target.name] as const] : []))).values()].slice(0, NEW_PEOPLE_MAX);
+  const noteOf = new Map<string, string>();
+  for (const id of personIds) if (own.has(id)) noteOf.set(id, own.get(id)!);
+  let created: { id: string; name: string }[] = [];
+  try {
+    await s.tx(async (q) => {
+      const wanted: string[] = [];
+      for (const id of personIds.filter((x) => !own.has(x))) {
+        const kept = await listNotes(q, s.user.id, id);
+        const same = kept.find((n) => n.body.trim() === body.trim());
+        if (same) noteOf.set(id, same.id);
+        else wanted.push(id);
+      }
+      if (wanted.length || newNames.length) {
+        const r = await insertMemoNotes(q, s, body, wanted, newNames);
+        for (const [id, noteId] of r.noteIds) noteOf.set(id, noteId);
+        created = r.created;
+      }
+    });
+  } catch {
+    return none;
+  }
+  for (let i = 0; i < created.length; i++) track("person_add", { userId: s.user.id, source: "memo" });
+
+  // 3. 적기: 새로 만든 사람은 이제 내 사람이다(사람 목록은 이 요청에서 이미 읽어 새로 만든 사람은 여기서 보탠다)
+  const madeBy = new Map(created.map((c) => [nameKey(c.name), c.id]));
+  const fresh: Person[] = created.map((c) => ({ contactId: c.id, personId: null, name: c.name, nickname: c.name, avatar: null, card: {}, answered: {}, updatedAt: null, asking: null, folderIds: [], favorite: false, viewDays: 0, viewedOn: null }));
+  const targeted = rows.flatMap((r): ResolvedCapture[] => {
+    if (r.target.kind === "person") return [r];
+    if (r.target.kind !== "new") return [];
+    const id = madeBy.get(nameKey(r.target.name));
+    return id ? [{ ...r, target: { kind: "person", id } }] : []; // 한도에 막혀 못 만든 사람의 줄은 버린다
+  });
+  let done: Awaited<ReturnType<typeof apply>>;
+  try {
+    done = await apply(s, [...people, ...fresh], targeted, true, false, noteOf);
+  } catch (e) {
+    console.error("[confirm] failed", { message: e instanceof Error ? e.message : String(e) });
+    if (created.length) committed(s);
+    return { ok: false, people: [], created: created.length };
+  }
+  const lines = new Map<string, EffectLine[]>();
+  for (const l of done.lines) {
+    const field = captureField(l.item.target);
+    if (l.same || !field || l.target.kind !== "person") continue;
+    lines.set(l.target.id, [...(lines.get(l.target.id) ?? []), { section: field.section, label: l.field, value: proposalValue(l.op, l.value, locale) }]);
+  }
+  const made = new Set(created.map((c) => c.id));
+  const result: AppliedPerson[] = [];
+  for (const id of new Set(targeted.flatMap((r) => (r.target.kind === "person" ? [r.target.id] : [])))) {
+    const noteId = noteOf.get(id);
+    const person = [...people, ...fresh].find((p) => p.contactId === id);
+    if (!noteId || !person) continue; // 메모를 못 남긴 사람(메모 한도 등)은 적지 않았다
+    result.push({ contactId: id, noteId, name: displayName(person), isNew: made.has(id), lines: lines.get(id) ?? [], undoable: (done.effects.get(id) ?? []).some(isAdded), from: done.base.get(id) ?? 0 });
+  }
+  if (done.lines.some((l) => !l.same) || created.length) committed(s);
+  else revalidatePath("/people", "layout");
+  return { ok: true, people: result, created: created.length };
 }
 
 /**
@@ -651,10 +758,12 @@ export async function removeNote(contactId: string, noteId: string, revert: bool
   const s = await requireSession();
   if (!isUuid(contactId) || !isUuid(noteId)) return { ok: false, restore: null };
   try {
+    let existed = false;
     const restore = await s.tx(async (q) => {
       await q("select pg_advisory_xact_lock(hashtext($1))", [`capture:${s.user.id}`]);
       const row = await q.one<{ id: string; label: string; payload: unknown; created_at: Date }>("select id, label, payload, created_at from notes where id = $1::uuid and contact_id = $2::uuid for update", [noteId, contactId]);
       if (!row) return null; // 이미 없다
+      existed = true;
       const note = openNote(row.payload, s.user.id, contactId);
       const ops: UndoOp[] = [];
       if (revert && note?.effects.length) {
@@ -672,6 +781,8 @@ export async function removeNote(contactId: string, noteId: string, revert: bool
       if (!note) return null; // 풀 수 없는 메모는 되살릴 내용이 없다
       return { id: row.id, contactId, label: row.label, body: note.body, createdAt: new Date(row.created_at).toISOString(), effects: note.effects, ops } satisfies NoteRestore;
     });
+    // 지운 일을 센다(이용 기록: 같이 지우기를 켜고 지웠는지만, 글·이름은 없다)
+    if (existed) track("note_delete", { userId: s.user.id, source: revert ? "with" : "only" });
     revalidatePath("/people", "layout");
     revalidatePath("/home");
     return { ok: true, restore };

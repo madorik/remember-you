@@ -263,16 +263,21 @@ export interface CountRow {
   users: number;
 }
 
-async function features(start: string, end: string): Promise<CountRow[] | null> {
+/** 기능 기록 한 줄: avg는 기록에 값(value)이 있는 것의 평균(제안한 줄 수처럼 세는 값. 값을 안 남기는 기능은 null) */
+export interface FeatureRow extends CountRow {
+  avg: number | null;
+}
+
+async function features(start: string, end: string): Promise<FeatureRow[] | null> {
   return safe(async (q) => {
-    const rows = await q<{ name: string; n: unknown; users: unknown }>(
-      // 가입 앞 흐름 기록(로그인 누름·오류·앱 안 브라우저·스토어 누름·알림 허락)은 이름:source로 나눠 센다
-      `select e.name || case when e.name = any($3::text[]) and e.source is not null then ':' || e.source else '' end as name, count(*) as n, count(distinct coalesce(e.user_id, e.anon)) as users from app_events e left join "user" u on u.id = e.user_id
+    const rows = await q<{ name: string; n: unknown; users: unknown; avg: unknown }>(
+      // 가입 앞 흐름·기억해 둘 것 기록(로그인 누름·오류·앱 안 브라우저·스토어 누름·알림 허락·제안 결과·되돌리기·메모 지움)은 이름:source로 나눠 센다
+      `select e.name || case when e.name = any($3::text[]) and e.source is not null then ':' || e.source else '' end as name, count(*) as n, count(distinct coalesce(e.user_id, e.anon)) as users, avg(e.value) as avg from app_events e left join "user" u on u.id = e.user_id
        where e.name not in ('visit', 'page_view', 'page_time') and e.at >= $1::timestamptz and e.at < $2::timestamptz and (e.user_id is null or ${REAL})
        group by 1 order by 2 desc`,
       [start, end, [...SOURCE_SPLIT_EVENTS]],
     );
-    return rows.map((r) => ({ key: r.name, n: num(r.n), users: num(r.users) }));
+    return rows.map((r) => ({ key: r.name, n: num(r.n), users: num(r.users), avg: r.avg === null || r.avg === undefined ? null : num(r.avg) }));
   });
 }
 
@@ -393,7 +398,7 @@ export interface Stats {
   retention: Retention | null;
   pages: PageRow[] | null;
   churn: Awaited<ReturnType<typeof churn>>;
-  features: CountRow[] | null;
+  features: FeatureRow[] | null;
   acquisition: Awaited<ReturnType<typeof acquisition>>;
   devices: Awaited<ReturnType<typeof devices>>;
   gifts: Awaited<ReturnType<typeof gifts>>;

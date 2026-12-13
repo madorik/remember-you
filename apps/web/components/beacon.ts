@@ -92,8 +92,12 @@ export function beacon(n: "gift_click" | "card_share", data: { i?: string; b?: s
   google(n, { item_id: data.i, price_band: data.b, from: data.s });
 }
 
-/** 로그인 단추 누름·앱 받기 누름·알림 허락 결과처럼 이름과 source 하나뿐인 기록을 바로 보낸다. source는 영문 소문자·밑줄 20자 안(아니면 서버가 버린다). 이름·메일·메모 같은 내용은 넣지 않는다 */
-export function signal(n: ClientEvent, s: string): void {
-  send([{ n, s }], true);
-  google(n, { from: s });
+/**
+ * 로그인 단추 누름·앱 받기 누름·알림 허락 결과처럼 이름과 source 하나(와 개수 v)뿐인 기록을 바로 보낸다. source는 영문 소문자·밑줄 20자 안(아니면 서버가 버린다).
+ * v는 줄 수·메모 수 같은 세는 값만(0 이상). 이름·메일·메모 같은 내용은 넣지 않는다
+ */
+export function signal(n: ClientEvent, s: string, v?: number): void {
+  const count = typeof v === "number" && Number.isFinite(v) ? Math.max(0, Math.round(v)) : undefined;
+  send([{ n, s, ...(count === undefined ? {} : { v: count }) }], true);
+  google(n, { from: s, ...(count === undefined ? {} : { value: count }) });
 }

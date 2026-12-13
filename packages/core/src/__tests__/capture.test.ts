@@ -161,3 +161,23 @@ test("반려동물: 이름으로 같은 아이를 찾아 합치고(없으면 새
   assert.equal(describeCapture(field("pets.pet"), { label: "콩이", codes: ["dog"], text: "말티즈" }, "ko"), "콩이 · 강아지 · 말티즈");
   assert.equal(describeCapture(field("pets.treats"), { label: "콩이", text: "육포" }, "ko"), "콩이 · 육포");
 });
+
+test("건강 칸(safety.health): 짧은 글 목록, 더하고 빼고 바꾸고 모두 지운다", () => {
+  const f = field("safety.health");
+  assert.equal(f.kind, "list");
+  assert.equal(f.label.ko, "건강");
+  const first = merge(f, null, { text: "무릎이 안 좋음" })!;
+  assert.deepEqual(first.health, ["무릎이 안 좋음"]);
+  const second = merge(f, first, { text: "당뇨" })!;
+  assert.deepEqual(second.health, ["무릎이 안 좋음", "당뇨"]);
+  // 같은 말은 다시 넣지 않는다
+  assert.equal(merge(f, second, { text: "당뇨" }), null);
+  // 빼기·모두 지우기·바꾸기
+  assert.deepEqual(merge(f, second, { text: "당뇨" }, "remove")!.health, ["무릎이 안 좋음"]);
+  assert.deepEqual(merge(f, second, {}, "remove")!.health, []);
+  assert.deepEqual(merge(f, second, { text: "허리 디스크" }, "replace")!.health, ["허리 디스크"]);
+  // 다른 안전 칸은 건드리지 않는다
+  const safety = { ...emptySection("safety"), allergens: ["peanut"] };
+  assert.deepEqual(merge(f, safety, { text: "당뇨" })!.allergens, ["peanut"]);
+  assert.equal(describeCapture(f, { text: "무릎이 안 좋음" }, "ko"), "무릎이 안 좋음");
+});

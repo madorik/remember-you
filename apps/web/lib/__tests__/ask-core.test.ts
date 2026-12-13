@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { DatesData, GiftsData, PartialCard } from "@readme/core";
-import { keepAnswered, keepAskerPlans, keepAskerWishes, prefillForRecipient } from "../ask-core";
+import { sanitizeSection, type DatesData, type GiftsData, type PartialCard } from "@readme/core";
+import { keepAnswered, keepAskerHealth, keepAskerPlans, keepAskerWishes, prefillForRecipient } from "../ask-core";
 
 const gifts = (g: Partial<GiftsData>): GiftsData => ({ giftCard: null, wishlist: [], skip: [], brands: [], ...g });
 const wish = (title: string, url = "") => ({ title, url });
@@ -101,4 +101,19 @@ test("상대가 생일·기념일에 답해도 내가 적어 둔 약속은 남�
   assert.deepEqual(out.anniversaries.map((a) => a.label), ["새 기념일", "깜짝 파티"]);
   assert.equal(keepAskerPlans(dates([yearly]), dates([yearly])).anniversaries.length, 1);
   assert.equal(keepAskerPlans(dates([yearly]), null).anniversaries.length, 1);
+});
+
+test("건강(safety.health)은 상대에게 미리 채워 보내지 않고, 상대가 안전 칸에 답해도 내가 적어 둔 건강은 남는다", () => {
+  const safety = (v: object) => sanitizeSection("safety", v);
+  // 보낼 때: 알레르기는 가고 건강은 빠진다. 건강만 있던 칸은 칸째 빠진다
+  const out = prefillForRecipient({ safety: safety({ allergens: ["peanut"], health: ["당뇨"] }) });
+  assert.deepEqual(out.safety, safety({ allergens: ["peanut"] }));
+  assert.equal(JSON.stringify(out).includes("당뇨"), false);
+  assert.equal("safety" in prefillForRecipient({ safety: safety({ health: ["당뇨"] }) }), false);
+  // 받을 때: 상대의 답에 건강이 실려 와도 버리고, 내가 적어 둔 건강을 그대로 둔다
+  const answer = safety({ allergens: ["shrimp"], health: ["해킹된 글"] });
+  const stored = keepAskerHealth(answer, safety({ allergens: ["peanut"], health: ["당뇨", "무릎이 안 좋음"] }));
+  assert.deepEqual(stored.allergens, ["shrimp"]);
+  assert.deepEqual(stored.health, ["당뇨", "무릎이 안 좋음"]);
+  assert.deepEqual(keepAskerHealth(answer, undefined).health, []);
 });

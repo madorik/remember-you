@@ -11,7 +11,14 @@ export interface CaptureItem extends CaptureValue {
   who: { type: "me" | "existing" | "new"; contactId: string | null; name: string | null };
   target: (typeof CAPTURE_TARGETS)[number];
   op: CaptureOp;
+  /** 값이 '다음 주 화요일'·'내일' 같은 상대적·애매한 말을 풀어서 나온 것일 때 그 말 그대로(아니면 null). 확인 카드가 값 밑에 작게 보인다. 저장하지는 않는다 */
+  heard?: string | null;
 }
+
+/** 한 번 말한 글에서 받는 항목 수 위쪽 한도(여러 사람 이야기가 한 메모에 있어도 잘리지 않게) */
+export const CAPTURE_ITEMS_MAX = 24;
+/** 풀어 읽은 말(heard) 길이 위쪽 한도 */
+export const HEARD_MAX = 30;
 
 const nullable = (schema: object) => ({ anyOf: [schema, { type: "null" }] });
 
@@ -25,7 +32,7 @@ const SCHEMA = {
       items: {
         type: "object",
         additionalProperties: false,
-        required: ["who", "op", "target", "text", "codes", "number", "date", "label"],
+        required: ["who", "op", "target", "text", "codes", "number", "date", "label", "heard"],
         properties: {
           who: {
             type: "object",
@@ -54,6 +61,7 @@ const SCHEMA = {
             },
           }),
           label: { type: ["string", "null"] },
+          heard: { type: ["string", "null"] },
         },
       },
     },
@@ -87,8 +95,9 @@ target: the most specific field from FIELDS. Rules:
 - NEGATIVE preferences (doesn't like, avoids, can't, 싫어해, 안 좋아해, 별로, 못 먹어, 안 마셔) must NEVER be added to a "likes" field (taste.likes, taste.dessert, taste.drinks, favorites.*, culture.* text, life.*). Foods and drinks go to safety.dislikes (listed code, or the food name as text, e.g. "단 것"); gifts they don't want go to gifts.skip; anything else goes to memo, written as the negative fact.
 - Gift ideas → gifts.wishlist: things they want, and gifts the speaker plans to give them (사 줘야지, 선물해야지, 사 주고 싶다, 다음에 ~ 해 줘야지). Gifts to avoid → gifts.skip.
 - Scent and flowers they like → favorites.scent, favorites.flowers. Mood or atmosphere they like (조용한, 아늑한, 활기찬 …) → favorites.vibes. Places they like to go or hang out (바다, 한옥 카페, 성수동) → favorites.places. Places they want to travel to someday → life.travel.
-- Birthday → dates.birthday with date (lunar if 음력/lunar). A day that comes back every year (wedding anniversary, 기일, 매년 …) → dates.anniversary with label.
+- Birthday → dates.birthday with date (lunar if 음력/lunar). Set year only when the speaker said the birth year (e.g. 90년생, 1962년); never put the current year or a year worked out from a relative day. A birthday said as a relative day (생신 다음 주 화요일) → dates.birthday with that day's month and day and heard. A day that comes back every year (wedding anniversary, 기일, 매년 …) → dates.anniversary with label.
 - A plan or event on one specific upcoming day that happens once (약속, 집들이, 병원 예약, 공연, 여행 출발, 시험, 면접, 모임 …) → dates.plan: label = short title in the speaker's language, at most 20 characters, without the date, the person's name, phone numbers, addresses or other identifiers (e.g. "꽃시장 가기", "집들이"); date = that day, solar, with year (the year is required) — work it out from TODAY and CALENDAR, which are given in the input. Relative days (오늘, 내일, 모레, 이번 주 금요일, 다음 주 토요일, 다음 달 3일 …) count from TODAY; 이번 주 means the week of TODAY, 다음 주 the week after (weeks run Monday to Sunday). A date without a year means its next occurrence from TODAY. Use dates.plan only when the day is a single specific upcoming day: events that already happened, a day that is vague (언젠가, 이번 주말, 다음에, 조만간) or an event with no day → memo or nothing, never dates.plan. When TODAY is not given, never use dates.plan.
+- Health: a health condition, a body part that bothers them, a physical limit, an illness, a surgery or a hospital stay (무릎이 안 좋음, 허리 디스크, 당뇨, 고혈압, 수술 예정, 입원) → safety.health, one short fact per item in the speaker's language (e.g. "무릎이 안 좋음", "다음 달 무릎 수술"), at most 20 characters. Never memo for these. Never safety.allergens or safety.dislikes for something that is not a food or a real allergy. A surgery or hospital visit on one specific upcoming day is also a dates.plan by the rule above, in addition. Health is only about other people: for "me" (나는 허리가 안 좋아) output nothing.
 - Shoe size in mm (e.g. 270), ring size number (호).
 - How much spice they can take (매운 거 잘 먹어/못 먹어) → taste.spicy number: ${SPICY_LEVELS.map((l, i) => `${i}=${l.ko}`).join(", ")}.
 - Put a value only in a field whose meaning matches it: favorites.animal only for animals they like (not pets they keep), favorites.flowers for flowers and plants, favorites.idol for singers and celebrities, culture.* for movies, dramas, shows, music and books, favorites.places or life.travel for places, life.hobbies for activities. Never use a field just because it is a "favorite" slot.
@@ -99,6 +108,8 @@ op: what to do with the field (the speaker may add, correct or delete what was k
 - "remove": a kept fact is wrong or no longer true, or the speaker asks to delete it (아니래, 아니야, 지워 줘, 빼 줘, 이제 안 해, 이제 안 좋아해, 질렸대, no longer). Put the thing to remove as the value (text or codes, short). Leave the value null to clear the whole field (e.g. "알레르기 다 지워 줘", "생일 지워 줘"). For something they no longer like, remove it from the matching likes field; do not also add a negative fact unless the speaker states one. When they now eat or can have something they used to avoid (이제 ~ 드신대, 이제 먹어, 이제 괜찮대, 알레르기 나았대), remove it from safety.dislikes or safety.allergens; add it to a likes field only if the speaker says they like it.
 - memo is only for "add".
 text: just the value, short (e.g. "바닐라라떼"), in the speaker's language. Do not copy the whole sentence. Do not guess values that were not said.
+heard: only when the value was worked out from a relative or ambiguous expression (다음 주 화요일, 내일, 모레, 이번 주말, 다음 달 3일, 월말 …), the exact words of the note it came from (e.g. "다음 주 화요일"), at most ${HEARD_MAX} characters, copied as written. For every other value (a date written out as 3월 2일, any text, codes, numbers) heard is null.
+Several people can be named in one note (아빠 …, 동생 지수 …, 엄마 …): split the facts per person, each fact with its own person. A person who is not in PEOPLE is "new" with the name as said.
 Fill only the value properties the target needs; set the rest to null.
 
 FIELDS:
@@ -507,7 +518,15 @@ function cleanItem(raw: unknown, now: Date, today: YMD): CaptureItem {
     number: typeof r.number === "number" ? r.number : null,
     date,
     label: typeof r.label === "string" ? clip(r.label, plan ? PLAN_LABEL_MAX : 40) : null,
+    heard: tidyHeard(r.heard),
   };
+}
+
+/** 풀어 읽은 말: 앞뒤 공백을 걷고 길이를 자른다(빈 글은 null). 값이 아니라 보여 주기만 하는 말이다 */
+export function tidyHeard(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const t = clip(v.replace(/\s+/g, " ").trim(), HEARD_MAX).trim();
+  return t || null;
 }
 
 /** 항목 목록(기본 12개, 가져오기는 더 많이)의 모양을 맞춘다. 배열이 아니면 빈 목록. today: 사용자 시간대의 오늘 */

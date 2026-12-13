@@ -3,10 +3,13 @@
 import { useEffect, useState } from "react";
 import { google, send } from "@/components/beacon";
 import { isNativeApp } from "@/components/native";
-import { EMPTY_REVIEW, noteAsked, noteDay, parseReview, reviewDue, savedFresh, type ReviewState } from "@/lib/review";
+import { reviewShouldWait } from "@/lib/remind-ask";
+import { EMPTY_REVIEW, noteAsked, noteDay, noteMemo, parseReview, reviewDue, reviewSource, reviewWhy, savedFresh, type ReviewState } from "@/lib/review";
 
 // 스토어 리뷰 부탁(앱 안에서만). 아이폰은 앱이 만든 별점 창을 막아서 OS가 주는 창(iOS StoreKit·안드로이드 Play 인앱 리뷰)만 쓴다.
-// 언제 부를지는 lib/review.ts: 앱을 3일 이상 열어 본 사람에게, 좋은 일이 있은 직후(답장을 확인했을 때·기록을 저장하고 홈에 돌아왔을 때), 90일에 한 번, 평생 3번까지.
+// 언제 부를지는 lib/review.ts: 앱을 이틀 이상 열어 봤거나 메모를 둘 이상 저장한 사람에게, 좋은 일이 있은 직후(답장을 확인했을 때·'기억해 두기'로 기록이 적힌 뒤 홈·사람 화면에 갔을 때),
+// 90일에 한 번, 평생 3번까지, 앱을 켠 한 번에 한 번만. 같은 화면에서 '알림 받기' 안내가 뜨거나 곧 뜰 때는 비켜 간다(시트·OS 창은 한 화면에 하나).
+// 앱이 만든 별점 창이나 '마음에 드세요?' 같은 거름 질문은 두지 않는다(App Store 5.6.1) — 부를 사람만 고르고 창은 OS에 맡긴다.
 // 리뷰 플러그인이 없는 예전 앱(네이티브에 아직 안 들어간 빌드)에서는 호출이 실패하니 아무 일도 없고 '물어봤다'고 적지도 않는다
 
 const KEY = "rm_review";
@@ -36,7 +39,16 @@ function localYmd(d = new Date()): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
-/** 기록을 저장했다고 표시한다(홈으로 돌아와 보이는 순간 리뷰를 부탁하려고). 저장이 끝난 자리에서 부른다 */
+/** 메모를 하나 저장했다고 센다(이 기기에서 둘 이상이면 잘 쓰는 사람). 저장이 성공한 자리에서 부른다: 일반·온보딩 첫 메모·공유로 받은 글 모두 */
+export function markMemoSaved(): void {
+  if (!isNativeApp()) return;
+  save(noteMemo(load()));
+}
+
+/**
+ * 기록이 적혔다고 표시한다(이어서 홈·사람 화면에 가면 그 순간 리뷰를 부탁하려고): '기억해 두기'로 실제로 무언가 적힌 자리에서 부른다.
+ * 그냥 둘게요·더할 게 없었음·실패는 좋은 순간이 아니라 부르지 않는다
+ */
 export function markSaved(): void {
   try {
     sessionStorage.setItem(SAVED_KEY, String(Date.now()));
@@ -76,6 +88,11 @@ export function ReviewMoment({ source, delay, when = "now", armed = true }: { so
     if (!reviewDue(load(), Date.now())) return;
     const timer = setTimeout(async () => {
       if (tried) return;
+      // 같은 화면에서 '알림 받기' 안내가 뜨거나 곧 뜰 때는 이번에는 쉰다(한 화면에 하나): 시도한 것으로 치지 않아 다른 좋은 순간에는 다시 본다
+      if (reviewShouldWait()) return;
+      const now = load();
+      const why = reviewWhy(now);
+      if (!why || !reviewDue(now, Date.now())) return;
       tried = true;
       try {
         sessionStorage.removeItem(SAVED_KEY);
@@ -90,9 +107,10 @@ export function ReviewMoment({ source, delay, when = "now", armed = true }: { so
         return;
       }
       save(noteAsked(load(), Date.now()));
-      send([{ n: "review_ask", s: source }], true);
+      // 이용 기록의 source는 어느 순간에·무엇 때문에(saved_memos·saved_days·answer_both …): 통계에서 메모 때문인지 날수 때문인지 나눠 본다
+      send([{ n: "review_ask", s: reviewSource(source, why) }], true);
       // GTM·GA4에도(태그가 켜져 있을 때만): gift_click·card_share와 같게 같은 이름·from으로
-      google("review_ask", { from: source });
+      google("review_ask", { from: source, why });
     }, delay);
     return () => clearTimeout(timer);
   }, [on, source, delay, when]);

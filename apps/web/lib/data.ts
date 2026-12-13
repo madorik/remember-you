@@ -7,6 +7,7 @@ import {
   liftGiftTastes,
   sanitizeAvatar,
   sanitizeOffsets,
+  safetyWithoutHealth,
   sanitizeSection,
   sanitizeSections,
   todayIn,
@@ -112,7 +113,8 @@ export async function readCard(q: Q, ownerId: string, lock = false): Promise<{ c
   for (const row of rows) {
     if (!isSection(row.section)) continue;
     const value = openSection(row.section, row.payload, aad.card(ownerId, row.section));
-    if (value) (card as Record<string, unknown>)[row.section] = value;
+    // 건강(safety.health)은 사람 기록에만 있다: 내 기록(나)에서는 읽을 때도 비운다
+    if (value) (card as Record<string, unknown>)[row.section] = row.section === "safety" ? safetyWithoutHealth(value as CardData["safety"]) : value;
     const at = iso(row.updated_at);
     if (at && (!updatedAt || at > updatedAt)) updatedAt = at;
   }
@@ -120,7 +122,9 @@ export async function readCard(q: Q, ownerId: string, lock = false): Promise<{ c
 }
 
 export async function writeSection<S extends Section>(q: Q, ownerId: string, section: S, input: unknown): Promise<CardData[S]> {
-  const clean = sanitizeSection(section, input);
+  const sane = sanitizeSection(section, input);
+  // 건강(safety.health)은 내 기록(나)에는 두지 않는다
+  const clean = (section === "safety" ? safetyWithoutHealth(sane as CardData["safety"]) : sane) as CardData[S];
   const scope = aad.card(ownerId, section);
   const payload = sealSection(section, clean, scope);
   // 이미 있는 값이 지금 키로 안 풀리면(키가 다른 환경) 덮어쓰지 않는다. 진짜 기록이 사라지지 않게

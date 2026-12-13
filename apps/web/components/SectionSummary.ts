@@ -61,6 +61,7 @@ export function sectionSummary(section: Section, card: PartialCard, locale: Loca
           s.allergens.includes(NONE) && !allergens.length ? labelOf(ALLERGENS, NONE, locale) : "",
           s.dislikes.length ? `${t("person.wontEat")} ${codes(DISLIKES, s.dislikes)}` : "",
           s.diets.length ? codes(DIETS, s.diets) : "",
+          s.health?.length ? `${t("person.health")} ${s.health.join(and)}` : "",
           s.allergyNote ? `“${s.allergyNote}”` : "",
         ],
         lead,

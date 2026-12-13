@@ -1,6 +1,6 @@
 import "server-only";
 import type { Locale, YMD } from "@readme/core";
-import { IMPORT_ITEMS_MAX, captureRequest, importImageRequest, importRequest, parseCapture, parseImportImage, parseTranscript, transcribeImageRequest, type CaptureItem, type CapturePerson, type ImageKind, type ImageReading, type ImageTranscript, type ImportScope } from "./capture-ai";
+import { CAPTURE_ITEMS_MAX, IMPORT_ITEMS_MAX, captureRequest, importImageRequest, importRequest, parseCapture, parseImportImage, parseTranscript, transcribeImageRequest, type CaptureItem, type CapturePerson, type ImageKind, type ImageReading, type ImageTranscript, type ImportScope } from "./capture-ai";
 
 // 말로 적기: 한 문장을 (누구, 어느 칸, 값) 여러 개로 나눈다. OpenAI Responses API + JSON 스키마(구조화 출력). 요청 몸·응답 풀기는 capture-ai.ts.
 // 키(OPENAI_API_KEY)가 없으면 기능을 숨긴다. 모델은 OPENAI_MODEL(기본 gpt-6-luna), 주소는 OPENAI_BASE_URL(기본 api.openai.com/v1, 시험용 가짜 서버로 바꿀 수 있다).
@@ -29,7 +29,7 @@ export async function classifyCapture(text: string, people: CapturePerson[], loc
     signal: AbortSignal.timeout(25_000),
   });
   if (!res.ok) throw new Error(`ai_http_${res.status}`);
-  return parseCapture(await res.json(), new Date(), 12, today ?? undefined);
+  return parseCapture(await res.json(), new Date(), CAPTURE_ITEMS_MAX, today ?? undefined);
 }
 
 /** 메모 가져오기의 추론 강도: OPENAI_IMPORT_EFFORT(none·low·medium·high). 기본 low(긴 글을 조각마다 훑는 일이라 말로 적기보다 가볍게) */

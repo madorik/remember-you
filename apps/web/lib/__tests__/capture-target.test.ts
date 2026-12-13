@@ -4,7 +4,7 @@ import { sanitizeSection } from "@readme/core";
 import { cleanCaptureItems, type CaptureItem, type CapturePerson } from "../capture-ai";
 import { makeT } from "../t";
 import { personHint } from "../summary";
-import { firstPick, holdsForConfirm, matchPeople, resolveCapture, resolveSaved, retarget, sameSectionValue, sameTarget, siblingCount, tidyName, unfitForOrganize, whoOf, type CaptureTarget } from "../capture-target";
+import { firstPick, matchPeople, resolveCapture, resolveSaved, retarget, sameSectionValue, sameTarget, siblingCount, tidyName, unfitForProposal, whoOf, type CaptureTarget } from "../capture-target";
 
 const person = (id: string, name: string, nickname = ""): CapturePerson => ({ id, name, nickname });
 const item = (who: CaptureItem["who"], extra: Partial<CaptureItem> = {}): CaptureItem => ({ who, target: "favorites.flowers", op: "add", text: "수국", codes: null, number: null, date: null, label: null, ...extra });
@@ -207,42 +207,27 @@ test("되돌리기 판단: 지금 값이 말로 적은 값 그대로일 때만 �
   assert.equal(sameSectionValue("favorites", undefined, null), true);
 });
 
-test("바로 적지 않고 확인받을 것: 알레르기·못 먹는 것·식단을 지우거나 바꾸는 것만(더하기·다른 칸은 바로)", () => {
-  const hold = (target: CaptureItem["target"], op: CaptureItem["op"]) => holdsForConfirm({ target, op });
-  // 안전 칸의 지우기·바꾸기는 확인을 거친다(전체 비우기도 같은 remove)
-  for (const t of ["safety.allergens", "safety.dislikes", "safety.diets", "safety.allergyNote"] as const) {
-    assert.equal(hold(t, "remove"), true, `${t} remove`);
-    assert.equal(hold(t, "replace"), true, `${t} replace`);
-    assert.equal(hold(t, "add"), false, `${t} add`);
-  }
-  // 안전 칸이 아니면 예전처럼 바로
-  for (const t of ["favorites.flowers", "taste.drinks", "memo", "dates.birthday"] as const) {
-    for (const op of ["add", "replace", "remove"] as const) assert.equal(hold(t as CaptureItem["target"], op), false, `${t} ${op}`);
-  }
-});
-
-
-test("메모 정리: '마라탕 좋아함' 같은 칸 항목은 고른 사람에게 적고, 메모·확인이 필요한 줄·다른 대상은 이유와 함께 거른다", () => {
+test("기억해 둘 것 제안에 올릴 수 없는 줄: 나·같은 이름이 여럿인 줄·메모 칸만 거르고, 다른 사람·새 사람·안전 칸 지우기·바꾸기는 올린다", () => {
   const likes = (who: CaptureItem["who"], extra: Partial<CaptureItem> = {}) => item(who, { target: "taste.likes", text: "마라탕", ...extra });
   const rows = resolveCapture(
     [
-      likes(existing("wife")), // 고른 사람 → 적는다
-      likes(existing("mom")), // 다른 사람
+      likes(existing("wife")), // 내 사람 → 올린다
+      likes(existing("mom")), // 다른 사람도 올린다(그 사람 묶음으로)
       likes({ type: "me", contactId: null, name: null }), // 나
       likes(existing("wife"), { target: "memo", text: "마라탕을 좋아함" }), // 메모 칸
-      likes(existing("wife"), { target: "safety.dislikes", op: "remove" }), // 확인이 필요한 줄
-      likes(existing("wife"), { target: "safety.dislikes", op: "add", text: "오이" }), // 더하기는 안전 칸이라도 바로 적는다
-      likes(fresh("처제")), // 새 사람
+      likes(existing("wife"), { target: "safety.dislikes", op: "remove" }), // 지우기도 사람이 확인하니 올린다
+      likes(existing("wife"), { target: "safety.dislikes", op: "add", text: "오이" }),
+      likes(fresh("처제")), // 새 사람도 올린다
     ],
     [MOM, WIFE],
-    { detect: true, certain: new Set(["wife"]) },
+    { detect: true },
   );
   assert.deepEqual(
-    rows.map((r) => unfitForOrganize(r, ["wife"])),
-    [null, "other", "other", "memo", "held", null, "other"],
+    rows.map((r) => unfitForProposal(r)),
+    [null, null, "me", "memo", null, null, null],
   );
-  // 같은 이름 둘이 있어 못 정한 줄(pick)도 적지 않는다
+  // 같은 이름 둘이 있어 못 정한 줄(pick)은 올리지 않는다
   const [twin] = resolveCapture([likes(fresh("지수"))], [WIFE, JISU], { detect: true });
   assert.equal(twin!.target.kind, "pick");
-  assert.equal(unfitForOrganize(twin!, ["wife", "jisu"]), "other");
+  assert.equal(unfitForProposal(twin!), "pick");
 });
