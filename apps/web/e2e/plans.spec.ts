@@ -109,11 +109,11 @@ test("한 번만 있는 날: 홈·달력에는 그 하루에 D-day로 뜨고 지
 
   // 같이 지우기: 메모가 더한 일정만 기록에서 사라진다(다른 기념일·지난 약속은 그대로)
   await page.getByRole("button", { name: /내일 집들이/ }).click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet.getByText("이 메모로 더해진 것")).toBeVisible();
-  await expect(sheet.getByText("챙길 날", { exact: true })).toBeVisible();
+  const sheet = page.getByRole("region", { name: "메모", exact: true });
+  await expect(sheet.locator("[data-current]").getByText("이 메모로 더해진 것")).toBeVisible();
+  await expect(sheet.locator("[data-current]").getByText("챙길 날", { exact: true })).toBeVisible();
   await sheet.getByRole("button", { name: "같이 지우기" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(sheet).toHaveCount(0);
   await expect.poll(async () => (await readAnniversaries(author, contactId)).map((a) => a.label).sort()).toEqual(["결혼기념일", "지난 모임"]);
 
   // 5초 안에 되돌리기: 일정이 한 번만 있는 날 그대로 돌아온다

@@ -1,6 +1,6 @@
 "use client";
 
-import { IMAGE_MAX_COUNT, weekday, weekdayLong, weekdayNames, type AvatarBg, type AvatarConfig, type Locale, type YMD } from "@readme/core";
+import { IMAGE_MAX_COUNT, type AvatarConfig, type Locale, type YMD } from "@readme/core";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { saveFirstMemo, saveMemo } from "@/app/actions/capture";
@@ -8,9 +8,10 @@ import { transcribeMemoImages, type PhotoTextError } from "@/app/actions/memo-ph
 import { skipOnboarding } from "@/app/actions/onboarding";
 import AppLink from "@/components/AppLink";
 import { Avatar } from "@/components/Avatar";
-import { Notebook, RULE, RULE_AT, ruledLines } from "@/components/Binder";
+import { Notebook, RULE } from "@/components/Binder";
 import { Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
+import { BODY_FIELD, BODY_LINE, BODY_TEXT, chipTint, DateHead, RuledBody, TagChip, TagRow } from "@/components/MemoPaper";
 import { readClipboardText } from "@/components/native";
 import { markMemoSaved } from "@/components/ReviewAsk";
 import { Pill } from "@/components/ui";
@@ -123,21 +124,6 @@ const MAX = 1000;
 const SHARED_KEY = "rm_shared_memo";
 const INK = "#25233A";
 
-/** 사람 색 연한 칩(시안 M1의 이름 칩): 얼굴 배경색에 맞춰 분홍·초록·파랑·노랑, 그 밖은 연보라 */
-const CHIP_TINT: Record<AvatarBg, string> = {
-  rose: "#FFE6EE",
-  water: "#E3F6EA",
-  ocean: "#E3EEFF",
-  sky: "#FFF3CF",
-  pale: "#FFF3CF",
-  lilac: "#FFF3CF",
-  peach: "#FFF3CF",
-  violet: "#EEEBFF",
-  gray: "#F3F1FF",
-  white: "#F3F1FF",
-};
-const chipTint = (p: MemoPerson | null) => (p?.avatar ? CHIP_TINT[p.avatar.bg] : "#EEEBFF");
-
 /** 글 두 덩이를 이을 때 사이에 띄어쓰기 하나(앞이 비었거나 이미 공백으로 끝나면 그대로) */
 function join(a: string, b: string): string {
   if (!a || !b) return a + b;
@@ -179,27 +165,6 @@ function Svg({ size, strokeWidth = 1.7, stroke = INK, children }: { size: number
     <svg aria-hidden="true" viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={stroke} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
       {children}
     </svg>
-  );
-}
-
-/** 이번 주 월~일 줄(시안 M1): 오늘은 보라 동그라미에 흰 글자, 일요일은 분홍빛 빨강 */
-function WeekStrip({ today, locale }: { today: YMD; locale: Locale }) {
-  const names = weekdayNames(locale);
-  const now = weekday(today);
-  return (
-    <div aria-label={weekdayLong(today, locale)} className="flex items-center text-[13px] font-semibold text-subtle">
-      {[1, 2, 3, 4, 5, 6, 0].map((d) =>
-        d === now ? (
-          <span key={d} className="grid h-[27px] w-[27px] place-items-center rounded-full bg-violet font-extrabold text-white">
-            {names[d]}
-          </span>
-        ) : (
-          <span key={d} className={`w-6 text-center ${d === 0 ? "text-[#E0527E]" : ""}`}>
-            {names[d]}
-          </span>
-        ),
-      )}
-    </div>
   );
 }
 
@@ -1027,7 +992,6 @@ export function MemoPad({
   };
 
   const placeholder = onboarding ? onboarding.labels.example : chosen.length === 1 && chosen[0]!.person ? labels.placeholderOf.replace("{name}", nameOf(chosen[0]!.person)) : labels.placeholder;
-  const [month, day, weekdayName] = [labels.month, today.d, weekdayLong(today, locale)];
 
   // 시안 M1: 흰 종이가 아래 메뉴 윗면보다 46px 위에서 끝나고(키보드가 떠 있으면 메뉴가 접히니 18px), 마이크는 종이 오른쪽 아래 모서리 안쪽(오른쪽 16 · 아래 18)에 뜬다.
   // 온보딩은 메뉴가 없어 아래 안전 영역 위 28px에서 끝낸다
@@ -1098,45 +1062,21 @@ export function MemoPad({
         )}
         <Notebook ringsTop={70} ringsBottom={69} className="flex flex-1 flex-col" pageClassName="flex flex-1 flex-col">
           {/* 날짜 머리 */}
-          <div className="-mr-0.5 flex items-end justify-between pt-[22px]">
-            <div className="flex items-end gap-2">
-              <span className="text-[54px] font-extrabold leading-[0.9] tracking-[-0.05em]">{day}</span>
-              <span className="flex flex-col">
-                <span className="text-[13px] font-semibold text-muted">{month}</span>
-                <span className="text-[17px] font-bold leading-[1.3]">{weekdayName}</span>
-              </span>
-            </div>
-            <WeekStrip today={today} locale={locale} />
-          </div>
-          <div aria-hidden="true" className="mt-4 border-t-[1.5px] border-dashed border-dash" />
+          <DateHead date={today} month={labels.month} locale={locale} />
 
           {/* @ 이야기의 주인공: 고른 사람 칩 · 이름 칸 / + · (고르는 목록) */}
-          <div
-            className="-mr-4 mt-[3px] -mb-[6px] flex shrink-0 items-center gap-2 overflow-x-auto overflow-y-hidden py-[6px] [-webkit-mask-image:linear-gradient(90deg,#000_88%,transparent)] [mask-image:linear-gradient(90deg,#000_88%,transparent)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-            // 위아래 6px 여백: 가로로 넘기는 줄이 칩의 커진 누르는 자리(44~48px)를 잘라 먹지 않게(보이는 자리는 그대로)
-            style={{ height: starting ? 58 : 54 }}
-          >
-            <span aria-hidden="true" className="shrink-0 text-[22px] font-extrabold leading-none text-violet">
-              @
-            </span>
+          <TagRow height={starting ? 58 : 54}>
             {chosen.map((c) => {
               const label = c.person ? nameOf(c.person) : c.name;
               return (
-                <span key={c.key} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-1" style={{ background: chipTint(c.person) }}>
-                  {c.person ? <Face p={c.person} /> : <NewFace name={label} />}
-                  <span className="text-[15px] font-bold leading-none">{label}</span>
-                  {c.person ? null : <span className="inline-flex h-[18px] items-center rounded-full bg-white px-1.5 text-[11px] font-bold leading-none text-violet-ink">{labels.newBadge}</span>}
-                  <button
-                    type="button"
-                    aria-label={labels.removeTag.replace("{name}", label)}
-                    onClick={() => dropTag(c.key)}
-                    className="relative grid h-[26px] w-[26px] place-items-center rounded-full before:absolute before:-inset-x-[6px] before:-inset-y-[9px]"
-                  >
-                    <svg aria-hidden="true" viewBox="0 0 24 24" width={12} height={12} fill="none" stroke="#6E6A86" strokeWidth="3" strokeLinecap="round">
-                      <path d="M6 6l12 12M18 6L6 18" />
-                    </svg>
-                  </button>
-                </span>
+                <TagChip
+                  key={c.key}
+                  tint={chipTint(c.person?.avatar ?? null)}
+                  face={c.person ? <Face p={c.person} /> : <NewFace name={label} />}
+                  label={label}
+                  badge={c.person ? null : <span className="inline-flex h-[18px] items-center rounded-full bg-white px-1.5 text-[11px] font-bold leading-none text-violet-ink">{labels.newBadge}</span>}
+                  remove={{ label: labels.removeTag.replace("{name}", label), onClick: () => dropTag(c.key) }}
+                />
               );
             })}
             {naming ? (
@@ -1220,7 +1160,7 @@ export function MemoPad({
                   </button>
                 ))
               : null}
-          </div>
+          </TagRow>
 
           {/* 이름을 치면 뜨는 목록: 맞는 내 사람들, 맨 끝에 '새로 추가'(같은 이름이 있어도 새 사람으로 더할 수 있다) */}
           {dropOpen ? (
@@ -1259,7 +1199,7 @@ export function MemoPad({
 
           {/* 본문: 줄 위에 적는다(줄이 본문 칸에서 시작해 글줄 높이 RULE마다 되풀이되니 글이 줄 위에 앉고, 글이 늘면 줄도 같이 늘어난다. 속지 양 끝까지 닿게 안쪽 여백만큼 밖으로 펼친다).
               듣는 동안은 받아 적는 말(아직 바뀔 수 있는 부분은 연하게 + 보라 밑줄)이 보이는 글로 */}
-          <div className="relative -ml-10 -mr-4 mt-[7px] flex-1 cursor-text pb-20 pl-10 pr-[18px]" style={ruledLines(RULE_AT)} onClick={() => box.current?.focus()}>
+          <RuledBody className="cursor-text pb-20" onClick={() => box.current?.focus()}>
             {/* 메모 앱에서 복사하고 돌아왔을 때 */}
             {paste.shown && !busy && !reading ? <PastePill label={labels.paste} onPaste={pasteCopied} /> : null}
             {reading ? (
@@ -1277,7 +1217,7 @@ export function MemoPad({
               </p>
             ) : null}
             {listening || settling ? (
-              <div className="whitespace-pre-wrap text-[18px] font-medium tracking-[-0.025em]" style={{ lineHeight: `${RULE}px` }}>
+              <div className={`whitespace-pre-wrap ${BODY_TEXT}`} style={BODY_LINE}>
                 {settled}
                 {heard.interim ? (
                   <span style={{ color: "rgb(37 35 58 / 0.55)", backgroundImage: "linear-gradient(transparent 62%, rgb(91 75 214 / 0.2) 62%, rgb(91 75 214 / 0.2) 90%, transparent 90%)" }}>{join(settled, heard.interim).slice(settled.length)}</span>
@@ -1305,13 +1245,13 @@ export function MemoPad({
                 aria-label={placeholder}
                 aria-controls={atOpen ? atId : undefined}
                 aria-activedescendant={atOpen ? `${atId}-${atCurrent}` : undefined}
-                className="block w-full resize-none overflow-hidden border-0 bg-transparent p-0 text-[18px] font-medium tracking-[-0.025em] text-ink caret-violet outline-none placeholder:text-faint"
-                style={{ lineHeight: `${RULE}px` }}
+                className={BODY_FIELD}
+                style={BODY_LINE}
               />
             )}
             {/* 본문에서 @를 치면 뜨는 목록: 글 바로 밑(아래 메뉴에 가리지 않게 여유) */}
             {atOpen ? <OptionList innerRef={atList} id={atId} label={labels.people} options={atOptions} current={atCurrent} newOption={labels.newOption} onPick={pickAt} className="mt-1.5" style={{ scrollMarginBottom: 110 }} /> : null}
-          </div>
+          </RuledBody>
         </Notebook>
       </div>
 

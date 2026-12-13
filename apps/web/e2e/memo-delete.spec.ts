@@ -7,7 +7,7 @@ import { aad, openWith, sealWith } from "../lib/crypto-core";
 import { packNote } from "../lib/note-core";
 
 // 메모를 지울 때 그 메모가 사람 기록에 더한 것도 같이 지우기. AI 결과에 기대지 않는다:
-// AI 정리가 메모 안에 남기는 '더한 것'과 사람 기록을 DB에 직접 심어 두고(진짜와 같은 암호화), 시트·서버 액션·되돌리기를 눌러 본다.
+// AI 정리가 메모 안에 남기는 '더한 것'과 사람 기록을 DB에 직접 심어 두고(진짜와 같은 암호화), 메모 상세·서버 액션·되돌리기를 눌러 본다.
 
 const ENV = readFileSync(resolve(process.cwd(), ".env.local"), "utf8");
 const DB_URL = /^DATABASE_URL=(.*)$/m.exec(ENV)?.[1]?.trim();
@@ -72,12 +72,24 @@ async function newPerson(page: Page, name: string) {
   return { contactId, author };
 }
 
+const detailOf = (page: Page) => page.getByRole("region", { name: "메모", exact: true });
+/** 상세 안에서 지금 보는 메모 한 장(앞·뒤 메모의 속지도 함께 들어 있으니 글은 이 안에서 찾는다) */
+const currentOf = (page: Page) => detailOf(page).locator("[data-current]");
+
+/** 메모를 눌러 메모 상세(전체 화면)를 연다 */
 const openNote = async (page: Page, body: string) => {
   await page.getByRole("button", { name: new RegExp(body) }).click();
-  return page.getByRole("dialog");
+  await expect(detailOf(page)).toBeVisible();
+  return detailOf(page);
 };
 
-test("메모 시트: 더한 것이 남아 있으면 '이 메모로 더해진 것'과 두 단추, 같이 지우면 기록도 되돌아가고 5초 안에 되돌리기로 둘 다 되살아난다(메모만 지우기·더한 것 없는 메모의 지우기도 바로 지우고 되돌릴 수 있다)", async ({ page }) => {
+/** 위쪽 뒤로 단추로 상세를 닫고 목록으로 돌아온다 */
+const closeNote = async (page: Page) => {
+  await detailOf(page).getByRole("button", { name: "뒤로", exact: true }).click();
+  await expect(detailOf(page)).toHaveCount(0);
+};
+
+test("메모 상세: 더한 것이 남아 있으면 '이 메모로 더해진 것'과 두 단추, 같이 지우면 기록도 되돌아가고 5초 안에 되돌리기로 둘 다 되살아난다(메모만 지우기·더한 것 없는 메모의 지우기도 바로 지우고 되돌릴 수 있다)", async ({ page }) => {
   test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
   test.setTimeout(120_000);
   const { contactId, author } = await newPerson(page, "초롱이");
@@ -90,24 +102,24 @@ test("메모 시트: 더한 것이 남아 있으면 '이 메모로 더해진 것
   // 더한 것이 없는 메모(예전 메모)는 지우기 하나뿐
   let sheet = await openNote(page, "예전에 적은 메모");
   await expect(sheet.getByRole("button", { name: "지우기", exact: true })).toBeVisible();
-  await expect(sheet.getByText("이 메모로 더해진 것")).toHaveCount(0);
+  await expect(currentOf(page).getByText("이 메모로 더해진 것")).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "같이 지우기" })).toHaveCount(0);
-  await sheet.getByRole("button", { name: "닫기" }).click();
+  await closeNote(page);
 
   // 더한 것이 있는 메모: 칸 이름 · 값(바뀐 값은 전 값 → 값)과 두 단추
   sheet = await openNote(page, "마라탕 좋아함 신발 245");
-  await expect(sheet.getByText("이 메모로 더해진 것")).toBeVisible();
-  await expect(sheet.getByText("좋아하는 음식", { exact: true })).toBeVisible();
-  await expect(sheet.getByText("마라탕", { exact: true })).toBeVisible();
-  await expect(sheet.getByText("신발(mm)", { exact: true })).toBeVisible();
-  await expect(sheet.getByText("240 → 245")).toBeVisible();
+  await expect(currentOf(page).getByText("이 메모로 더해진 것")).toBeVisible();
+  await expect(currentOf(page).getByText("좋아하는 음식", { exact: true })).toBeVisible();
+  await expect(currentOf(page).getByText("마라탕", { exact: true })).toBeVisible();
+  await expect(currentOf(page).getByText("신발(mm)", { exact: true })).toBeVisible();
+  await expect(currentOf(page).getByText("240 → 245")).toBeVisible();
   await expect(sheet.getByRole("button", { name: "메모만 지우기" })).toBeVisible();
   await expect(sheet.getByRole("button", { name: "지우기", exact: true })).toHaveCount(0);
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/memo-delete-sheet.png` });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/memo-delete-detail.png` });
 
   // 같이 지우기: 메모도, 더한 것도 사라진다
   await sheet.getByRole("button", { name: "같이 지우기" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(detailOf(page)).toHaveCount(0); // 지우면 상세가 닫히고 목록으로 돌아온다
   await expect(page.getByRole("button", { name: /마라탕 좋아함 신발 245/ })).toHaveCount(0);
   await expect.poll(() => noteCount(contactId, added)).toBe(0);
   await expect.poll(async () => (await readSection<{ likes: string[] }>(author, contactId, "taste"))?.likes).toEqual([]);
@@ -123,7 +135,7 @@ test("메모 시트: 더한 것이 남아 있으면 '이 메모로 더해진 것
   await expect.poll(async () => (await readSection<{ likes: string[] }>(author, contactId, "taste"))?.likes).toEqual(["마라탕"]);
   expect((await readSection<{ shoe: number | null }>(author, contactId, "sizes"))?.shoe).toBe(245);
   sheet = await openNote(page, "마라탕 좋아함 신발 245");
-  await expect(sheet.getByText("240 → 245")).toBeVisible(); // 더한 것도 되살아났다
+  await expect(currentOf(page).getByText("240 → 245")).toBeVisible(); // 더한 것도 되살아났다
 
   // 메모만 지우기: 메모만 바로 서버에서 지워지고 기록은 그대로, 5초 안에 되돌리면 메모가 돌아온다
   await sheet.getByRole("button", { name: "메모만 지우기" }).click();
@@ -145,7 +157,7 @@ test("메모 시트: 더한 것이 남아 있으면 '이 메모로 더해진 것
   await expect.poll(() => withDb(async (db) => Number((await db.query("select count(*) as n from notes where contact_id = $1::uuid", [contactId])).rows[0]?.n))).toBe(2);
 });
 
-test("메모 시트: 다른 메모가 뒷받침하는 것·그 뒤에 직접 고친 것은 더해진 것에 보이지 않는다", async ({ page }) => {
+test("메모 상세: 다른 메모가 뒷받침하는 것·그 뒤에 직접 고친 것은 더해진 것에 보이지 않는다", async ({ page }) => {
   test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
   test.setTimeout(120_000);
   const { contactId, author } = await newPerson(page, "초롱이");
@@ -159,17 +171,17 @@ test("메모 시트: 다른 메모가 뒷받침하는 것·그 뒤에 직접 고
   await page.goto(`/people/${contactId}`);
 
   let sheet = await openNote(page, "마라탕 짜장면 좋아함");
-  await expect(sheet.getByText("짜장면", { exact: true })).toBeVisible();
-  await expect(sheet.getByText("마라탕", { exact: true })).toHaveCount(0);
+  await expect(currentOf(page).getByText("짜장면", { exact: true })).toBeVisible();
+  await expect(currentOf(page).getByText("마라탕", { exact: true })).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "같이 지우기" })).toBeVisible();
-  await sheet.getByRole("button", { name: "닫기" }).click();
+  await closeNote(page);
 
   sheet = await openNote(page, "마라탕 또 먹었음");
-  await expect(sheet.getByText("이 메모로 더해진 것")).toHaveCount(0);
+  await expect(currentOf(page).getByText("이 메모로 더해진 것")).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "지우기", exact: true })).toBeVisible();
-  await sheet.getByRole("button", { name: "닫기" }).click();
+  await closeNote(page);
 
   sheet = await openNote(page, "신발 245로 바뀜");
-  await expect(sheet.getByText("이 메모로 더해진 것")).toHaveCount(0);
+  await expect(currentOf(page).getByText("이 메모로 더해진 것")).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "지우기", exact: true })).toBeVisible();
 });

@@ -129,14 +129,21 @@ const bar = (page: Page, pct: string) => page.getByRole("button", { name: `기�
 const bubble = (page: Page) => page.getByRole("group", { name: /^기억해 둔 것 \d+%$/ });
 const memoTab = (page: Page) => page.getByRole("tab", { name: /^메모장/ });
 const rememberedTab = (page: Page) => page.getByRole("tab", { name: "기억해 둔 것" });
-/** 메모를 눌러 시트를 연다(화면이 새로 그려지는 틈에 누른 것이 사라져도 시트가 열릴 때까지 다시 누른다) */
+/** 메모를 눌러 메모 상세(전체 화면)를 연다(화면이 새로 그려지는 틈에 누른 것이 사라져도 열릴 때까지 다시 누른다) */
 const openNote = async (page: Page, body: string | RegExp) => {
-  const dialog = page.getByRole("dialog");
+  const detail = page.getByRole("region", { name: "메모", exact: true });
   await expect(async () => {
-    if (!(await dialog.isVisible())) await page.getByRole("button", { name: body }).click({ timeout: 5000 });
-    await expect(dialog).toBeVisible({ timeout: 3000 });
+    if (!(await detail.isVisible())) await page.getByRole("button", { name: body }).click({ timeout: 5000 });
+    await expect(detail).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 40_000 });
-  return dialog;
+  return detail;
+};
+/** 상세 안에서 지금 보는 메모 한 장(앞·뒤 메모의 속지도 함께 들어 있으니 글은 이 안에서 찾는다) */
+const currentNote = (page: Page) => page.getByRole("region", { name: "메모", exact: true }).locator("[data-current]");
+/** 메모 상세를 위쪽 뒤로 단추로 닫고 목록으로 돌아온다 */
+const closeNote = async (page: Page) => {
+  await page.getByRole("region", { name: "메모", exact: true }).getByRole("button", { name: "뒤로", exact: true }).click();
+  await expect(page.getByRole("region", { name: "메모", exact: true })).toHaveCount(0);
 };
 
 /** 정리 표시를 남긴다(메모 저장 직후 화면이 하는 일과 같다) */
@@ -231,7 +238,7 @@ test("작성률: 사이즈·생일·알레르기·반려동물을 적어 두면 
   await expect(page).toHaveURL(new RegExp(`/request\\?to=${contactId}&topic=taste`));
 });
 
-test("메모 고치기: 시트에서 글을 고쳐 저장하면 목록·시트가 바로 바뀌고 더해진 것은 그대로이며, 취소하면 그대로이고, 빈 글은 저장할 수 없다", async ({ page }) => {
+test("메모 고치기: 메모 상세에서 글을 고쳐 저장하면 목록·상세가 바로 바뀌고 더해진 것은 그대로이며, 취소하면 그대로이고, 빈 글은 저장할 수 없다", async ({ page }) => {
   test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
   test.setTimeout(120_000);
   await fakeOrganize(page);
@@ -243,19 +250,19 @@ test("메모 고치기: 시트에서 글을 고쳐 저장하면 목록·시트�
   await page.goto(`/people/${contactId}?tab=memo`);
 
   let sheet = await openNote(page, /마라탕 좋아함/);
-  await expect(sheet.getByText("이 메모로 더해진 것")).toBeVisible();
+  await expect(currentNote(page).getByText("이 메모로 더해진 것")).toBeVisible();
   // 고치기: 글 그대로 든 칸이 열리고, 저장·취소 단추가 아래에 나온다(지우기 단추는 가려진다)
   expect((await tapSize(sheet.getByRole("button", { name: "고치기" }))).h).toBeGreaterThanOrEqual(MIN_TAP);
   await sheet.getByRole("button", { name: "고치기" }).click();
   const area = sheet.getByRole("textbox", { name: "고치기" });
   await expect(area).toHaveValue("마라탕 좋아함");
   await expect(sheet.getByRole("button", { name: "같이 지우기" })).toHaveCount(0);
-  await expect(sheet.getByText("이 메모로 더해진 것")).toHaveCount(0);
+  await expect(currentNote(page).getByText("이 메모로 더해진 것")).toHaveCount(0);
 
   // 취소: 고친 글은 버리고 그대로
   await area.fill("버릴 글");
   await sheet.getByRole("button", { name: "취소" }).click();
-  await expect(sheet.getByText("마라탕 좋아함", { exact: true })).toBeVisible();
+  await expect(currentNote(page).getByText("마라탕 좋아함", { exact: true })).toBeVisible();
   expect((await readNote(author, contactId, id))?.body).toBe("마라탕 좋아함");
 
   // 빈 글은 저장할 수 없다
@@ -263,17 +270,21 @@ test("메모 고치기: 시트에서 글을 고쳐 저장하면 목록·시트�
   await sheet.getByRole("textbox", { name: "고치기" }).fill("   ");
   await expect(sheet.getByRole("button", { name: "저장" })).toBeDisabled();
 
-  // 저장: 앞뒤 공백은 걷고, 시트는 닫히며 목록이 새 글로 바뀐다. 더한 것은 그대로
+  // 저장: 앞뒤 공백은 걷고, 상세는 열린 채 새 글로 바뀐다(목록도). 더한 것은 그대로
   await sheet.getByRole("textbox", { name: "고치기" }).fill("  마라탕 정말 좋아함, 매운 맛 3단계  ");
   if (process.env.SHOTS) await shot(page, "memo-edit");
   await sheet.getByRole("button", { name: "저장" }).click();
-  // 시트는 닫힌다. 글이 바뀌었으니(AI가 켜져 있으면) 기억해 둘 것을 다시 찾는다: 더할 게 없다는 카드가 뜨고 닫으면 그대로다
+  // 글이 바뀌었으니(AI가 켜져 있으면) 기억해 둘 것을 다시 찾는다: 더할 게 없다는 카드가 상세 위에 뜨고 닫으면 그대로다
   const redo = page.getByRole("dialog", { name: "이렇게 기억해 둘까요?" });
   if (await page.getByRole("link", { name: "초롱이 이야기 적기" }).count()) {
     await expect(redo.getByText("새로 더할 건 없었어요")).toBeVisible();
     await redo.getByRole("button", { name: "닫기" }).click();
   }
   await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(sheet.getByRole("textbox")).toHaveCount(0);
+  await expect(currentNote(page).getByText("마라탕 정말 좋아함, 매운 맛 3단계", { exact: true })).toBeVisible();
+  await expect(currentNote(page).getByText("이 메모로 더해진 것")).toBeVisible();
+  await closeNote(page);
   await expect(page.getByRole("button", { name: /마라탕 정말 좋아함, 매운 맛 3단계/ })).toBeVisible();
   await expect(page.getByRole("button", { name: /^\d+ 마라탕 좋아함$/ })).toHaveCount(0);
   await expect.poll(async () => (await readNote(author, contactId, id))?.body).toBe("마라탕 정말 좋아함, 매운 맛 3단계");
@@ -282,9 +293,9 @@ test("메모 고치기: 시트에서 글을 고쳐 저장하면 목록·시트�
   expect(await noteCount(contactId)).toBe(2);
   // 다시 열어도 새 글이고 더해진 것은 그대로
   sheet = await openNote(page, /마라탕 정말 좋아함/);
-  await expect(sheet.getByText("마라탕 정말 좋아함, 매운 맛 3단계", { exact: true })).toBeVisible();
-  await expect(sheet.getByText("이 메모로 더해진 것")).toBeVisible();
-  await sheet.getByRole("button", { name: "닫기" }).click();
+  await expect(currentNote(page).getByText("마라탕 정말 좋아함, 매운 맛 3단계", { exact: true })).toBeVisible();
+  await expect(currentNote(page).getByText("이 메모로 더해진 것")).toBeVisible();
+  await closeNote(page);
   // 예전의 '다시 정리' 표시는 남기지 않는다(제안은 카드가 보이고 사람이 고른다)
   expect(await page.evaluate(() => sessionStorage.getItem("rm_organizing"))).toBeNull();
 
@@ -344,8 +355,8 @@ test("메모 찾기: 돋보기로 찾는 칸을 열어 메모를 글자로 거�
   // 거른 목록에서도 메모를 눌러 연다
   await find.fill("신발");
   await page.getByRole("button", { name: /신발은 245/ }).click();
-  await expect(page.getByRole("dialog").getByText("신발은 245", { exact: true })).toBeVisible();
-  await page.getByRole("dialog").getByRole("button", { name: "닫기" }).click();
+  await expect(page.getByRole("region", { name: "메모", exact: true }).getByText("신발은 245", { exact: true })).toBeVisible();
+  await closeNote(page);
 
   // Esc: 닫히고 비워져 메모가 다 보인다. 다시 열면 빈 칸
   await find.press("Escape");
@@ -413,13 +424,13 @@ test("정리 알림: 저장한 메모에 정리 결과가 생기면 한 번만 �
   expect((await readNote(author, contactId, first))?.effects).toEqual([likes("마라탕"), shoe(245, 240)]);
   expect((await readSection<{ shoe: number | null }>(author, contactId, "sizes"))?.shoe).toBe(245);
   expect(await noteCount(contactId)).toBe(2);
-  // 메모 시트에는 더는 '더해진 것'도 '같이 지우기'도 없다(지우기 하나뿐)
+  // 메모 상세에는 더는 '더해진 것'도 '같이 지우기'도 없다(지우기 하나뿐)
   await page.waitForTimeout(500);
   const sheet = await openNote(page, /짜장면도 좋아함/);
-  await expect(sheet.getByText("이 메모로 더해진 것")).toHaveCount(0);
+  await expect(currentNote(page).getByText("이 메모로 더해진 것")).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "같이 지우기" })).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "지우기", exact: true })).toBeVisible();
-  await sheet.getByRole("button", { name: "닫기" }).click();
+  await closeNote(page);
   await page.getByRole("tab", { name: "기억해 둔 것" }).click();
   await expect(page.getByRole("tabpanel").getByText("짜장면")).toHaveCount(0);
   await expect(page.getByRole("tabpanel").getByText("마라탕")).toBeVisible();
@@ -455,10 +466,11 @@ test("메모 고치기 뒤 기억해 둘 것: 고친 글로 제안이 뜨고, �
   await putSection(author, contactId, "sizes", { ...emptySection("sizes"), shoe: 240 });
   const id = await seedNote(author, contactId, "마라탕 좋아함", [likes("마라탕")]);
   await page.goto(`/people/${contactId}?tab=memo`);
+  await expect(page.getByRole("button", { name: /마라탕 좋아함/ })).toBeVisible(); // 화면이 그려진 뒤에 AI 여부(연필 단추)를 본다
   test.skip((await page.getByRole("link", { name: "초롱이 이야기 적기" }).count()) === 0, "AI가 꺼져 있다(메모 쓰기가 닫혀 있어 기억해 둘 것을 찾지 않는다)");
   const card = page.getByRole("dialog", { name: "이렇게 기억해 둘까요?" });
 
-  // 글을 고쳐 저장한다 → 시트가 닫히고 제안 카드가 뜬다. 아직 아무것도 적히지 않았다(신발은 그대로 240)
+  // 글을 고쳐 저장한다 → 상세 위로 제안 카드가 뜬다. 아직 아무것도 적히지 않았다(신발은 그대로 240)
   let sheet = await openNote(page, /마라탕 좋아함/);
   await sheet.getByRole("button", { name: "고치기" }).click();
   await sheet.getByRole("textbox", { name: "고치기" }).fill("마라탕 좋아함, 신발 245");
@@ -472,6 +484,7 @@ test("메모 고치기 뒤 기억해 둘 것: 고친 글로 제안이 뜨고, �
   await card.getByRole("button", { name: "그냥 둘게요" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   expect((await readSection<{ shoe: number | null }>(author, contactId, "sizes"))?.shoe).toBe(240);
+  await closeNote(page);
 
   // 나중에 '기억해 둘 것 찾기'로 같은 제안을 다시 받아 기억해 둔다 → 새 일(신발)이 이 메모의 일 뒤에 붙는다
   sheet = await openNote(page, /마라탕 좋아함, 신발 245/);

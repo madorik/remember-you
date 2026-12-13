@@ -27,6 +27,15 @@ export const likes = (...add: string[]): NoteEffect => ({ f: "taste.likes", t: "
 export const shoe = (next: number, prev: number): NoteEffect => ({ f: "sizes.shoe", t: "one", next, prev });
 export const TASTE = (...list: string[]) => ({ ...emptySection("taste"), likes: list });
 
+/** 메모를 심는다(메모 글 + 더한 것을 한 암호문으로). minutesAgo가 클수록 오래된 메모 */
+export async function seedNote(author: string, contactId: string, body: string, effects: NoteEffect[] = [], minutesAgo = 0): Promise<string> {
+  const payload = packNote(body, effects, (data) => sealWith(key(), data, aad.note(author, contactId), true));
+  return withDb(async (db) => {
+    const r = await db.query<{ id: string }>("insert into notes (author_id, contact_id, label, payload, created_at) values ($1, $2, '', $3::jsonb, now() - make_interval(mins => $4)) returning id", [author, contactId, JSON.stringify(payload), minutesAgo]);
+    return r.rows[0]!.id;
+  });
+}
+
 /** 메모의 글과 더한 것을 바꾼다(AI 정리가 끝나 메모에 적은 것처럼) */
 export async function setEffects(author: string, contactId: string, noteId: string, body: string, effects: NoteEffect[]) {
   const payload = packNote(body, effects, (data) => sealWith(key(), data, aad.note(author, contactId), true));

@@ -367,7 +367,7 @@ test("건강: 건강 줄은 사람의 '건강' 칸에 적히고(기억해 둔 �
   await expect(page.getByText("건강과 알레르기")).toHaveCount(0);
 });
 
-test("나중에 찾기: 답하지 않고 나가도 메모장의 메모 시트에서 '기억해 둘 것 찾기'로 같은 제안을 다시 받아 기억해 둘 수 있다", async ({ page }) => {
+test("나중에 찾기: 답하지 않고 나가도 메모장의 메모 상세에서 '기억해 둘 것 찾기'로 같은 제안을 다시 받아 기억해 둘 수 있다", async ({ page }) => {
   needDb();
   test.setTimeout(120_000);
   const { contactId, author } = await newPerson(page, "초롱이");
@@ -394,7 +394,7 @@ test("나중에 찾기: 답하지 않고 나가도 메모장의 메모 시트에
   await card.getByRole("button", { name: CONFIRM }).click();
   await expect(card.getByText("기억해 둔 것에 더했어요")).toBeVisible();
   expect((await taste(author, contactId))?.likes).toEqual(["마라탕"]);
-  // 메모 시트의 '이 메모로 더해진 것'에도 올라온다(메모가 한 일을 기록했다)
+  // 메모 상세의 '이 메모로 더해진 것'에도 올라온다(메모가 한 일을 기록했다)
   await card.getByRole("button", { name: "닫기" }).click();
   await expect(dialog(page)).toHaveCount(0);
   const note = (await noteIdsOf(contactId))[0]!;
@@ -474,8 +474,8 @@ test("사람 화면의 카드: 읽는 중에는 닫을 수 있고(늦게 끝난 
   await expect(card).toHaveCount(0);
   await page.waitForTimeout(3500);
   await expect(card).toHaveCount(0);
-  // Esc로도 닫는다
-  await page.getByRole("button", { name: /초롱이는 순대를 좋아해/ }).click();
+  // Esc로도 닫는다(메모 상세는 열려 있고, 카드만 닫힌다)
+  await expect(page.getByRole("region", { name: "메모", exact: true }).locator("[data-current]").getByText("초롱이는 순대를 좋아해", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "고치기", exact: true }).click();
   await page.getByRole("textbox", { name: "고치기", exact: true }).fill("초롱이는 순대를 좋아해, 엄마도");
   await page.getByRole("button", { name: "저장", exact: true }).click();
@@ -486,7 +486,7 @@ test("사람 화면의 카드: 읽는 중에는 닫을 수 있고(늦게 끝난 
   await expect(card).toHaveCount(0);
 
   // 이번에는 끝까지: 기억해 두면 엄마에게도 적히고, '엄마 보기'는 엄마 화면으로 간다(이 화면에 머물지 않는다)
-  await page.getByRole("button", { name: /초롱이는 순대를 좋아해, 엄마도/ }).click();
+  await expect(page.getByRole("region", { name: "메모", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "고치기", exact: true }).click();
   await page.getByRole("textbox", { name: "고치기", exact: true }).fill("초롱이는 순대를 좋아해, 엄마도 좋아해");
   await page.getByRole("button", { name: "저장", exact: true }).click();

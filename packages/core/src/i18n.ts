@@ -799,6 +799,11 @@ export const ko = {
   "memo.card.change": "{value|으로} 바꾸기",
   "memo.card.group": "{name} 모두 고르기",
   "memo.find": "기억해 둘 것 찾기",
+  // 메모장에서 메모를 눌러 연 메모 보기: 화면 이름 · 옆 메모로 가는 단추 · 몇 번째(3 / 12)
+  "memo.detail": "메모",
+  "memo.prevNote": "이전 메모",
+  "memo.nextNote": "다음 메모",
+  "memo.position": "{n} / {total}",
   "person.welcome": "{name} 메모장이 생겼어요",
   // 첫 메모를 저장하고 사람 화면에 왔을 때 한 번 뜨는 알림 안내(날을 짚을 수 있으면 dated, 아니면 generic)
   "remindAsk.dated": "{event} {n}일 전에 알려 드릴까요?",

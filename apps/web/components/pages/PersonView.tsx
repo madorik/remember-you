@@ -179,6 +179,7 @@ export function PersonView({ locale, back, today, person: p, name, notes, tab, f
       <PersonBook
         contactId={p.contactId}
         name={displayName}
+        avatar={p.avatar}
         locale={locale}
         today={today}
         notes={notes.map((n) => ({ id: n.id, body: n.body, date: n.date, adds: n.adds, fx: n.fx }))}
@@ -203,6 +204,11 @@ export function PersonView({ locale, back, today, person: p, name, notes, tab, f
           search: t("memo.search"),
           searchEmpty: t("memo.searchEmpty"),
           find: t("memo.find"),
+          back: t("common.back"),
+          detail: t("memo.detail"),
+          prevNote: t("memo.prevNote"),
+          nextNote: t("memo.nextNote"),
+          position: t("memo.position", { n: "{n}", total: "{total}" }),
           card: cardLabels(t),
           newBadge: t("memo.newBadge"),
         }}

@@ -636,7 +636,7 @@ test("메모장: 사람 화면의 칸막이(메모장 · 기억해 둔 것)와 �
   await shot(page, "memo-write");
   await page.getByRole("button", { name: "저장", exact: true }).click();
 
-  // 저장하면 카드가 뜬다(저장했어요 → 정리 결과). '엄마 보기'로 그 사람 화면(더한 게 없었으니 메모장 칸)으로: 방금 적은 메모가 맨 위에 있다. 누르면 시트에서 전부 보고 지울 수 있다(되돌리기 5초)
+  // 저장하면 카드가 뜬다(저장했어요 → 정리 결과). '엄마 보기'로 그 사람 화면(더한 게 없었으니 메모장 칸)으로: 방금 적은 메모가 맨 위에 있다. 누르면 전체 화면 메모 상세에서 전부 보고 지울 수 있다(되돌리기 5초)
   const card = page.getByRole("dialog", { name: "엄마 메모장에 저장했어요" });
   await expect(card.getByText("새로 더할 건 없었어요")).toBeVisible();
   await card.getByRole("button", { name: "엄마 보기" }).click();
@@ -644,10 +644,10 @@ test("메모장: 사람 화면의 칸막이(메모장 · 기억해 둔 것)와 �
   const note = page.getByText("목도리 줬음. 잘 하고 다님");
   await expect(note).toBeVisible();
   await note.click();
-  const sheet = page.getByRole("dialog");
-  await expect(sheet.getByText("목도리 줬음. 잘 하고 다님")).toBeVisible();
-  await sheet.getByRole("button", { name: "지우기" }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const detail = page.getByRole("region", { name: "메모", exact: true });
+  await expect(detail.locator("[data-current]").getByText("목도리 줬음. 잘 하고 다님")).toBeVisible();
+  await detail.getByRole("button", { name: "지우기" }).click();
+  await expect(detail).toHaveCount(0);
   await expect(note).toHaveCount(0);
 
   // 기억해 둔 것 칸: 기록 목록(항목 줄은 고치는 화면으로)과 오른쪽 끝 고치기 연필. 메모는 안 보인다
