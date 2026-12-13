@@ -38,7 +38,7 @@ export function FolderView({ locale, folder, rows, byName, memberIds, people, op
         </div>
       </div>
 
-      <ListNotebook mascot={false} above={127} minHeight={480}>
+      <ListNotebook above={127} minHeight={480}>
         {memberIds.length > 1 ? (
           <div className="mb-1 mt-1 flex gap-1 rounded-full bg-violet-pale p-1">
             <Link href={`/people/folder/${folder.id}`} replace scroll={false} aria-current={!byName ? "true" : undefined} className={seg(!byName)}>

@@ -80,25 +80,39 @@ export function RowBody({ row, hideHeart = false }: { row: PersonRow; avatarLabe
   );
 }
 
+/** 머리 줄 바로 아래 것(찾기 칸·스프링 노트)과 머리 사이 간격(px). 캐릭터가 이만큼 머리 줄 밖으로 내려와 그 윗선에 손을 얹는다 */
+export const HEAD_GAP = 14;
+
 /**
- * 사람들·폴더 화면의 스프링 노트 한 권(시안 P1): 바깥 여백 좌24·우16, 위에 캐릭터가 고개를 내민다(mascot).
- * 노트는 화면 바닥 가까이까지 길고(내용이 적어도), 길어지면 같이 늘어난다. 아래 메뉴 뒤로 흘러 들어가므로
- * 종이 안쪽 아래 여백은 메뉴 윗면 위 28px가 비도록(노트 바닥은 화면 바닥에서 36px 위) 마지막 줄이 가리지 않는다.
- * above: 이 노트 위에 있는 것들의 높이 합(상태바 제외, px). 노트 바닥이 화면 바닥 36px 위에 오도록 최소 높이를 잡는다.
- * roomy: 위에 찾기 칸이 없어 캐릭터가 머리 줄에 닿을 때(사람이 아직 없는 화면) 위 여백을 12px 더
+ * 사람들 화면 머리 줄 가운데 빈자리(왼쪽 제목·요약과 오른쪽 단추 사이)에서, 바로 아래 것(찾기 칸. 사람이 없으면 노트)의 윗선에 손을 얹고 빼꼼 내다보는 캐릭터.
+ * 높이 0짜리 칸이라 자리를 따로 차지하지 않는다: 몸이 머리 줄과 겹쳐 있고, 제목·요약·단추는 칸 밖이라 가리지 않는다(칸이 몸보다 좁으면 손 얹은 아랫부분만 줄 아래 빈 틈으로 넘친다).
+ * 장식이라 스크린리더에서 숨기고 눌리지도 않는다. 머리 줄 안에서(flex 자식) 쓴다
  */
-export function ListNotebook({ children, mascot = true, above = 121, minHeight = 520, roomy = false }: { children: React.ReactNode; mascot?: boolean; above?: number; minHeight?: number; roomy?: boolean }) {
+export function HeaderPeek() {
   return (
-    <div className={`relative ml-6 mr-4 pb-9 ${mascot ? (roomy ? "mt-[52px]" : "mt-10") : "mt-5"}`}>
-      {mascot ? (
-        <div aria-hidden="true" className="pointer-events-none absolute right-[18px] top-[-48px] z-[2]">
-          <Mascot pose={2} size={52} />
-        </div>
-      ) : null}
+    <div aria-hidden="true" className="pointer-events-none relative h-0 min-w-0 flex-1 self-end">
+      {/* 손 얹은 선이 아래 것의 윗선에 닿도록: 그림 바닥은 선보다 4px쯤 아래(투명)라 그만큼 더 내린다 */}
+      <div className="absolute right-1 z-[2]" style={{ bottom: -(HEAD_GAP + 4) }}>
+        <Mascot pose={2} size={46} />
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 사람들·폴더 화면의 스프링 노트 한 권(시안 P1): 바깥 여백 좌24·우16. 노트는 화면 바닥 가까이까지 길고(내용이 적어도), 길어지면 같이 늘어난다.
+ * 아래 메뉴 뒤로 흘러 들어가므로 종이 안쪽 아래 여백은 메뉴 윗면 위 28px가 비도록(노트 바닥은 화면 바닥에서 36px 위) 마지막 줄이 가리지 않는다.
+ * 사람들 화면의 캐릭터는 노트 위에 자리를 잡지 않고 머리 줄 빈자리에서 내다본다(HeaderPeek)
+ * above: 이 노트 위에 있는 것들의 높이 합(상태바 제외, px). 노트 바닥이 화면 바닥 36px 위에 오도록 최소 높이를 잡는다.
+ * top: 위 것과의 간격(px)
+ */
+export function ListNotebook({ children, above = 121, minHeight = 520, top = 20 }: { children: React.ReactNode; above?: number; minHeight?: number; top?: number }) {
+  return (
+    <div className="relative ml-6 mr-4 pb-9" style={{ marginTop: top }}>
       <Notebook
         ringsBottom={103}
         pageClassName="pt-2 pb-[calc(var(--nav-top)_-_8px)]"
-        pageStyle={{ minHeight: `max(${minHeight}px, calc(100dvh - max(var(--sat), 11px) - ${above + (mascot ? (roomy ? 52 : 40) : 20) + 36}px))` }}
+        pageStyle={{ minHeight: `max(${minHeight}px, calc(100dvh - max(var(--sat), 11px) - ${above + top + 36}px))` }}
       >
         {children}
       </Notebook>

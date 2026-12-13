@@ -9,7 +9,7 @@ import { FaceStack, FOLDER_TILE, FolderMini } from "@/components/FolderArt";
 import { FolderSheet } from "@/components/FolderSheet";
 import { Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
-import { ListNotebook, ROW_LINE, RowBody, type PersonRow } from "@/components/PersonRow";
+import { HEAD_GAP, HeaderPeek, ListNotebook, ROW_LINE, RowBody, type PersonRow } from "@/components/PersonRow";
 import { ROW_MENU_CLASS, usePersonRowMenu } from "@/components/PersonRowMenu";
 import { Sheet } from "@/components/Sheet";
 import { Pill } from "@/components/ui";
@@ -528,6 +528,8 @@ export function PeopleBoard({
             <h1 className="text-[28px] font-extrabold leading-[1.15] tracking-[-0.045em]">{labels.title}</h1>
             {rows.length ? <p className="mt-1 text-[13px] font-semibold leading-[1.2] text-muted">{labels.summary.replace("{n}", String(rows.length)).replace("{f}", String(favCount))}</p> : null}
           </div>
+          {/* 캐릭터는 가운데 빈자리에서 아래 찾기 칸(사람이 없으면 노트) 윗선에 손을 얹고 내다본다: 자리를 따로 먹지 않는다 */}
+          <HeaderPeek />
           <div className="flex shrink-0 items-center gap-2">
             {/* 직접 적기: 사람 아이콘 + */}
             <Link href="/people/new" aria-label={labels.add} className="relative grid h-11 w-11 place-items-center rounded-full bg-white shadow-soft transition-transform active:scale-95">
@@ -544,7 +546,7 @@ export function PeopleBoard({
       )}
 
       {rows.length ? (
-        <div className="mx-4 mt-3.5 flex h-[46px] items-center gap-[9px] rounded-2xl bg-white pl-3.5 pr-1 shadow-[0_2px_8px_rgba(76,62,180,0.05)] focus-within:ring-2 focus-within:ring-violet">
+        <div style={{ marginTop: HEAD_GAP }} className="mx-4 flex h-[46px] items-center gap-[9px] rounded-2xl bg-white pl-3.5 pr-1 shadow-[0_2px_8px_rgba(76,62,180,0.05)] focus-within:ring-2 focus-within:ring-violet">
           <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="pointer-events-none shrink-0 text-subtle">
             <circle cx="11" cy="11" r="6.5" />
             <path d="M16 16l4 4" />
@@ -566,7 +568,7 @@ export function PeopleBoard({
         </div>
       ) : null}
 
-      <ListNotebook roomy={!rows.length}>
+      <ListNotebook top={HEAD_GAP}>
         {picking ? (
           <div className="flex flex-col">
             {/* 빠른 고르기 칩 한 줄: 나도 같이(켜고 끈다) + 폴더 모두 선택. 정렬 칩은 고르는 동안 뺀다 */}
