@@ -24,14 +24,16 @@ export function personTone(avatar: AvatarConfig | null): Tone {
   return avatar ? TONE[avatar.bg] : VIOLET;
 }
 
-/** 구역 제목 줄: 왼쪽 제목(17/800), 오른쪽 작은 링크(14/600 보조색). linkLabel은 읽어 주는 이름(보이는 글자와 다를 때) */
-export function SectionHead({ title, href, linkText, linkLabel }: { title: string; href: string; linkText: string; linkLabel?: string }) {
+/** 구역 제목 줄: 왼쪽 제목(17/800), 오른쪽 작은 링크(14/600 보조색). linkLabel은 읽어 주는 이름(보이는 글자와 다를 때). 링크(href·linkText)를 안 주면 제목만(처음 쓰는 사람의 초대 구역) */
+export function SectionHead({ title, href, linkText, linkLabel }: { title: string; href?: string; linkText?: string; linkLabel?: string }) {
   return (
     <div className="mx-4 mt-6 flex shrink-0 items-baseline justify-between px-1.5">
       <h2 className="text-[17px] font-extrabold leading-[1.2]">{title}</h2>
-      <Link href={href} aria-label={linkLabel} className="relative py-1 text-[14px] font-semibold leading-[1.15] text-muted before:absolute before:-inset-x-2 before:-inset-y-2 before:content-['']">
-        {linkText}
-      </Link>
+      {href && linkText ? (
+        <Link href={href} aria-label={linkLabel} className="relative py-1 text-[14px] font-semibold leading-[1.15] text-muted before:absolute before:-inset-x-2 before:-inset-y-2 before:content-['']">
+          {linkText}
+        </Link>
+      ) : null}
     </div>
   );
 }

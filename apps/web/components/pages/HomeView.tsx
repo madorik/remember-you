@@ -4,6 +4,7 @@ import { Avatar } from "@/components/Avatar";
 import { Wordmark } from "@/components/chrome";
 import { HolidayArt } from "@/components/HolidayArt";
 import { EventCard, GiftGlyph, HeroBig, HeroLabel, HeroSub, MemoCard, SectionHead } from "@/components/HomeParts";
+import { FirstMemoCard, FirstPeopleCard } from "@/components/HomeStart";
 import { Mascot } from "@/components/Mascot";
 import { ReplyAlertsPrompt } from "@/components/native";
 import { NotificationBell, type BellItem } from "@/components/NotificationBell";
@@ -19,6 +20,7 @@ import { makeT } from "@/lib/t";
 // → 다가오는 날(얼굴 카드 가로 줄, 달력 링크) → 최근 메모(2열 카드, 사람 메모장으로).
 // 보라 카드: 사람 기념일이 두 달 안에 있으면 그 사람 카드. 하나도 없을 때만 30일 안의 명절·챙기는 날, 그것도 없으면 '새 친구 추가해 봐요'. 변형들도 같은 보라 카드.
 // 연말(크리스마스 45일 전~당일)엔 더 가까운 사람 기념일이 없으면(사람이 하나도 없을 때 포함) 크리스마스 카드(감성 문구 + 상태를 따라가는 단추)가 보라 카드 자리를 채운다.
+// 처음 쓰는 사람의 빈 홈(components/HomeStart.tsx): 아무도 없으면 '다가오는 날 없어요' 빈 상자 자리를 사람 칩 카드가, 메모가 하나도 없으면 최근 메모 자리를 첫 메모 카드가 채운다. 단계를 마치면 알아서 평소 홈으로 돌아간다.
 
 /** 보라 카드 머리 큰 글: 'n일 남았어요' · 내일이에요 · 오늘이에요 */
 function daysText(n: number, t: ReturnType<typeof makeT>): string {
@@ -232,7 +234,7 @@ export function HomeView({ locale, avatar, today, people, answers, memos, isAdmi
       {/* 답장을 기다리는 중인데 아직 알림을 안 켰으면(앱에서만) 알림 켜기 단추 */}
       {people.some((p) => p.asking?.state === "active") ? <ReplyAlertsPrompt label={t("home.replyAlerts")} className="mx-[22px] mt-3 self-start" /> : null}
 
-      {/* 다가오는 날: 얼굴 카드 가로 줄. 누르면 그 사람 화면, 제목 옆 '달력'은 월별 달력 */}
+      {/* 다가오는 날: 얼굴 카드 가로 줄. 누르면 그 사람 화면, 제목 옆 '달력'은 월별 달력. 빈 상자 자리: 아무도 없으면 사람 칩 카드('누구부터 챙겨 볼까요?', 누르면 그 이름·폴더·얼굴로 사람 추가하기), 사람은 있는데 날이 없으면 빈 상자 */}
       <SectionHead title={t("home.upcoming")} href="/calendar" linkText={t("home.calendar")} linkLabel={t("home.openCalendar")} />
       {followUps.length ? (
         <div className="mt-2.5 flex shrink-0 gap-2.5 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -247,11 +249,13 @@ export function HomeView({ locale, avatar, today, people, answers, memos, isAdmi
             />
           ))}
         </div>
+      ) : people.length === 0 ? (
+        <FirstPeopleCard t={t} />
       ) : (
         <p className="mx-4 mt-2.5 flex h-[72px] shrink-0 items-center justify-center rounded-[24px] bg-white text-[14px] font-semibold text-muted">{t("cal.upcomingEmpty")}</p>
       )}
 
-      {/* 최근 메모: 사람 메모장에 적은 글(여러 사람에게 쓴 같은 글은 한 장). 누르면 그 사람(여럿이면 첫 사람) 화면 */}
+      {/* 최근 메모: 사람 메모장에 적은 글(여러 사람에게 쓴 같은 글은 한 장). 누르면 그 사람(여럿이면 첫 사람) 화면. 하나도 없으면 그 자리가 첫 메모 카드(사람이 딱 한 명이면 그 사람을 붙여서 연다) */}
       {memos.length ? (
         <>
           <SectionHead title={t("home.recentMemos")} href="/people" linkText={t("home.all")} />
@@ -262,7 +266,12 @@ export function HomeView({ locale, avatar, today, people, answers, memos, isAdmi
             })}
           </div>
         </>
-      ) : null}
+      ) : (
+        <>
+          <SectionHead title={t("home.startMemo")} />
+          <FirstMemoCard href={people.length === 1 ? `/voice?to=${people[0]!.contactId}` : "/voice"} t={t} />
+        </>
+      )}
 
       <div className="page-end min-h-0 flex-1" />
     </>

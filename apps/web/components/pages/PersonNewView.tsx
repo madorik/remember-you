@@ -9,7 +9,7 @@ import { makeT } from "@/lib/t";
 
 // 직접 적어 두기: 이름(부르는 말)·프로필(얼굴)·폴더만 받고 카드를 만든다. 나머지(생일 포함)는 그 사람 화면에서 항목별로 적는다.
 // 한 줄 머리(닫기 · 제목 · 만들기 알약) 아래에 캐릭터 만들기 카드가 있고, 이름·폴더 칸은 미리보기 오른쪽에 있다. 메모 가져오기는 맨 아래 알약
-export function PersonNewView({ locale, folders, error, name, ai, xmas }: PersonNewData) {
+export function PersonNewView({ locale, folders, error, name, folderId, avatar, ai, xmas }: PersonNewData) {
   const t = makeT(locale);
   return (
     <form action={createPerson} className="flex flex-1 flex-col">
@@ -28,6 +28,7 @@ export function PersonNewView({ locale, folders, error, name, ai, xmas }: Person
       <div className="px-4 pt-3">
         <AvatarField
           locale={locale}
+          initial={avatar ?? undefined}
           side={
             <>
               {/* 이름이나 부르는 말: 위에 작은 라벨, 칸은 연보라 밑줄 */}
@@ -41,7 +42,7 @@ export function PersonNewView({ locale, folders, error, name, ai, xmas }: Person
               <label className="flex flex-col gap-0.5">
                 <span className="text-[12.5px] font-semibold text-subtle">{t("folder.label")}</span>
                 <span className="relative flex">
-                  <select name="folderId" defaultValue="" className="h-11 w-full min-w-0 appearance-none rounded-2xl border-[1.5px] border-dash bg-white pl-9 pr-9 text-[16px] font-semibold outline-none focus:border-violet">
+                  <select name="folderId" defaultValue={folderId ?? ""} className="h-11 w-full min-w-0 appearance-none rounded-2xl border-[1.5px] border-dash bg-white pl-9 pr-9 text-[16px] font-semibold outline-none focus:border-violet">
                     <option value="">{t("folder.none")}</option>
                     {folders.map((f) => (
                       <option key={f.id} value={f.id}>

@@ -1,4 +1,4 @@
-import type { Locale } from "@readme/core";
+import type { AvatarConfig, Locale } from "@readme/core";
 
 // 직접 적어 두기 화면 데이터(lib/pages/person-new.ts가 만들고 components/pages/PersonNewView가 그린다). 타입만 둔다
 
@@ -8,8 +8,12 @@ export interface PersonNewData {
   folders: { id: string; name: string }[];
   /** 주소 ?error=name: 이름이 비었다 */
   error: string | null;
-  /** 주소 ?name=…: 미리 채울 이름 */
+  /** 주소 ?name=…(또는 ?first=…의 이름): 미리 채울 이름 */
   name: string | null;
+  /** 주소 ?first=…: 처음 골라 둘 폴더(기본 폴더 가족·친구들). 없으면 폴더 없음 */
+  folderId: string | null;
+  /** 주소 ?first=…: 처음 보여 줄 얼굴(없으면 기본 얼굴) */
+  avatar: AvatarConfig | null;
   /** 메모 가져오기를 쓸 수 있나(AI 키가 있을 때) */
   ai: boolean;
   /** 주소 ?xmas=1: 홈 연말 카드에서 왔다(만든 뒤 곧바로 그 사람에게 받고 싶은 것을 물어보기로) */

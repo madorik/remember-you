@@ -26,7 +26,7 @@ export function ruledLines(first: number, rule: number = RULE): CSSProperties {
 }
 
 /** 고리 하나: 흰→연보라 그라데이션 캡슐에 안쪽 1.5px 보라 선. 종이 왼쪽 가장자리를 15px 넘어 나온다 */
-function Ring({ top, bottom }: { top?: number; bottom?: number }) {
+export function Ring({ top, bottom }: { top?: number; bottom?: number }) {
   return (
     <span
       aria-hidden="true"
