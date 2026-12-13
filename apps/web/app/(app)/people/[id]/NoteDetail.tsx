@@ -6,8 +6,7 @@ import { Avatar } from "@/components/Avatar";
 import { Notebook } from "@/components/Binder";
 import { TOP_ICON_BTN } from "@/components/chrome";
 import { Icon } from "@/components/marks";
-import { Mascot } from "@/components/Mascot";
-import { BODY_FIELD, BODY_LINE, BODY_TEXT, chipTint, DateHead, RuledBody, TagChip, TagRow } from "@/components/MemoPaper";
+import { BODY_FIELD, BODY_LINE, BODY_TEXT, chipTint, DateHead, MemoPeek, PEEK_GAP, RuledBody, TagChip, TagRow } from "@/components/MemoPaper";
 import { SectionIcon } from "@/components/SectionIcon";
 import { useLatest } from "@/components/UndoToast";
 
@@ -64,6 +63,8 @@ const EASE = "cubic-bezier(0.22, 0.8, 0.24, 1)";
 const SLIDE_MS = 220;
 /** 끝 메모에서 더 밀면 이만큼만 따라온다(고무줄) */
 const RUBBER = 0.25;
+/** 속지가 이만큼(px) 넘게 내려가면 위 줄의 캐릭터를 감춘다 */
+const SCROLLED_AT = 4;
 
 const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
@@ -71,9 +72,24 @@ const still = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matc
  * 좌우로 넘기기: 속지 석 장(앞·지금·뒤)을 가로로 나란히 둔 줄(track)이 손가락을 따라오고, 놓으면 짧게 미끄러져 옆 메모로 가거나 제자리로 돌아온다.
  * 끝 메모에서 더 밀면 고무줄처럼 덜 따라온다. 세로 스크롤은 건드리지 않는다: 속지에 touch-action: pan-y를 걸어 두어 브라우저는 세로 움직임만 맡고, 가로로 뚜렷하게 움직일 때(10px 넘게, 세로의 1.2배)만 잡는다.
  * 움직임 줄이기를 켠 사람은 따라오거나 미끄러지지 않고 넘기기만 한다. 고치는 중(enabled=false)에는 안 넘긴다.
- * 단추·화살표 키는 step()으로 같은 움직임을 쓴다
+ * 단추·화살표 키는 step()으로 같은 움직임을 쓴다.
+ * 줄이 움직이는 동안(따라오기 · 미끄러지기 · 제자리로 돌아오기) onMoving(true)로 알려, 위 줄에 붙은 캐릭터가 속지 위가 아닌 데서 손을 얹고 있지 않게 한다. 끝나면 onMoving(false)
  */
-function usePager({ enabled, currentId, prevId, nextId, onMove }: { enabled: boolean; currentId: string; prevId: string | null; nextId: string | null; onMove: (id: string) => void }) {
+function usePager({
+  enabled,
+  currentId,
+  prevId,
+  nextId,
+  onMove,
+  onMoving,
+}: {
+  enabled: boolean;
+  currentId: string;
+  prevId: string | null;
+  nextId: string | null;
+  onMove: (id: string) => void;
+  onMoving: (on: boolean) => void;
+}) {
   const view = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
   // 넘기는 중(끝날 때까지 새 몸짓·단추를 받지 않는다). 새 메모가 그려지면 풀린다
@@ -83,7 +99,7 @@ function usePager({ enabled, currentId, prevId, nextId, onMove }: { enabled: boo
   const raf = useRef(0);
   const dx = useRef(0);
   const g = useRef<{ x: number; y: number; lastX: number; lastT: number; v: number; drag: boolean; width: number } | null>(null);
-  const live = useLatest({ enabled, prevId, nextId, onMove });
+  const live = useLatest({ enabled, prevId, nextId, onMove, onMoving });
 
   // 새 메모가 그려진 바로 그 틈에 줄을 제자리(0)로 돌리고, 떠난 메모는 맨 위로 되감아 둔다
   useLayoutEffect(() => {
@@ -108,6 +124,7 @@ function usePager({ enabled, currentId, prevId, nextId, onMove }: { enabled: boo
     const el = track.current;
     if (!el) return;
     busy.current = true;
+    live.current.onMoving(true);
     const token = seq.current;
     const ms = Math.max(120, SLIDE_MS * (1 - Math.min(1, Math.abs(from) / width)));
     const run = el.animate([{ transform: `translate3d(${from}px, 0, 0)` }, { transform: `translate3d(${-dir * width}px, 0, 0)` }], { duration: ms, easing: EASE, fill: "forwards" });
@@ -124,19 +141,25 @@ function usePager({ enabled, currentId, prevId, nextId, onMove }: { enabled: boo
       for (const a of el.getAnimations()) a.cancel();
       paint(0);
       busy.current = false;
+      live.current.onMoving(false);
     }, 1500);
   };
 
   /** 덜 밀었거나 끝이면 제자리로 돌아온다 */
   const settle = (from: number) => {
     const el = track.current;
-    if (!el || !from) return paint(0);
+    if (!el || !from) {
+      paint(0);
+      live.current.onMoving(false);
+      return;
+    }
     busy.current = true;
     const run = el.animate([{ transform: `translate3d(${from}px, 0, 0)` }, { transform: "translate3d(0, 0, 0)" }], { duration: SLIDE_MS, easing: EASE, fill: "forwards" });
     const done = () => {
       run.cancel();
       paint(0);
       busy.current = false;
+      live.current.onMoving(false);
     };
     void run.finished.then(done, done);
   };
@@ -181,6 +204,7 @@ function usePager({ enabled, currentId, prevId, nextId, onMove }: { enabled: boo
       }
       s.drag = true;
       s.width = view.current?.clientWidth ?? window.innerWidth;
+      if (!still()) live.current.onMoving(true);
     }
     const dt = e.timeStamp - s.lastT;
     if (dt > 0) s.v = 0.7 * ((t.clientX - s.lastX) / dt) + 0.3 * s.v;
@@ -268,9 +292,8 @@ function NotePage({
   return (
     // 아래 32px: 속지 그림자(번짐 34px)가 속지 칸 끝에서 뚝 잘려 줄처럼 보이지 않게. 넓은 화면은 양옆에도 64px(아래 view의 -mx-16)
     <div className="flex min-h-full flex-col pb-8 sm:px-16">
-      <div className="relative ml-6 mr-4 mt-[54px] flex flex-1 flex-col">
-        {/* 노트 위로 빼꼼 내민 캐릭터(손이 종이 윗선에 걸친다) */}
-        <Mascot pose={2} size={55} className="absolute right-5 z-[4]" style={{ top: -48 }} />
+      {/* 속지 위 간격은 PEEK_GAP뿐: 캐릭터는 속지 위에 자리를 잡지 않고 위 줄(NoteDetail)에서 내려와 손을 얹는다 */}
+      <div className="relative ml-6 mr-4 flex flex-1 flex-col" style={{ marginTop: PEEK_GAP }}>
         <Notebook ringsTop={70} ringsBottom={44} className="flex flex-1 flex-col" pageClassName="flex flex-1 flex-col">
           <DateHead date={note.date} month={monthLabel(note.date, today)} locale={locale} />
           <TagRow height={54}>
@@ -371,7 +394,18 @@ export function NoteDetail({
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const editing = draft !== null && draft.id === note.id;
-  const { view, track, step, touch } = usePager({ enabled: !editing, currentId: note.id, prevId: prev?.id ?? null, nextId: next?.id ?? null, onMove });
+  // 위 줄 캐릭터를 감춘다: 지금 보는 메모가 조금이라도 내려갔거나(위 줄 아래로 글이 지나간다) 옆 메모로 넘기는 중(속지가 가로로 움직인다).
+  // 어느 메모인지를 같이 적어 두니 다른 메모로 넘어가면 저절로 풀린다
+  const [scrolledId, setScrolledId] = useState<string | null>(null);
+  const [movingId, setMovingId] = useState<string | null>(null);
+  const { view, track, step, touch } = usePager({
+    enabled: !editing,
+    currentId: note.id,
+    prevId: prev?.id ?? null,
+    nextId: next?.id ?? null,
+    onMove,
+    onMoving: (on) => setMovingId(on ? note.id : null),
+  });
   const live = useLatest({ id: note.id, editing, onClose });
   const stepper = useLatest(step);
 
@@ -451,17 +485,18 @@ export function NoteDetail({
   return (
     <div ref={root} role="region" aria-label={labels.detail} className="fixed inset-0 z-[26] bg-bg">
       <div className="mx-auto flex h-full max-w-[432px] flex-col" style={{ paddingTop: "max(var(--sat), 11px)", paddingBottom: "var(--above-tab)" }}>
-        {/* 위 줄: 뒤로(목록으로) · 몇 번째 */}
-        <div className="flex min-h-11 shrink-0 items-center pl-1.5 pr-2">
+        {/* 위 줄: 뒤로(목록으로) · 몇 번째. 몇 번째 칸의 오른쪽에서 캐릭터가 아래 속지 윗선에 손을 얹고 내다본다(속지 위로 내려오니 속지 칸보다 위에 그린다) */}
+        <div className="relative z-[3] flex min-h-11 shrink-0 items-center pl-1.5 pr-2">
           <button type="button" aria-label={labels.back} onClick={onClose} className={TOP_ICON_BTN}>
             <Icon name="back" size={24} strokeWidth={2} />
           </button>
-          <div className="flex min-w-0 flex-1 items-center justify-center px-1">
+          <div className="relative flex min-w-0 flex-1 items-center justify-center self-stretch px-1">
             {notes.length > 1 ? (
               <span aria-live="polite" className="text-[15px] font-bold tabular-nums text-muted">
                 {labels.position.replace("{n}", String(index + 1)).replace("{total}", String(notes.length))}
               </span>
             ) : null}
+            <MemoPeek away={scrolledId === note.id || movingId === note.id} className="absolute inset-x-0 bottom-0" />
           </div>
           <span className="w-11 shrink-0" />
         </div>
@@ -479,6 +514,10 @@ export function NoteDetail({
                 aria-hidden={rel !== 0 ? true : undefined}
                 className="absolute inset-0 touch-pan-y overflow-y-auto overscroll-contain outline-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 style={{ transform: `translate3d(${rel * 100}%, 0, 0)` }}
+                onScroll={(e) => {
+                  const down = e.currentTarget.scrollTop > SCROLLED_AT;
+                  setScrolledId((now) => (down ? n.id : now === n.id ? null : now));
+                }}
               >
                 <NotePage
                   note={n}

@@ -231,6 +231,54 @@ test("넘겨 보기: 세로로 긴 메모를 위아래로 끌면 속지만 스�
   await expect(currentOf(page).getByText("짧은 메모", { exact: true })).toBeVisible();
 });
 
+test("위 줄 캐릭터: 속지 윗선에 손을 얹고(위 줄 밖 14px), 속지를 내리거나 옆으로 끌면 사라졌다가 제자리에 돌아오면 다시 보인다", async ({ page }) => {
+  test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
+  test.setTimeout(150_000);
+  const { contactId, author } = await newPerson(page, "초롱이");
+  const ids: string[] = [];
+  ids.push(await seedNote(author, contactId, "마라탕 좋아함", [], 60));
+  ids.push(await seedNote(author, contactId, "긴 메모 ".repeat(150), [], 120));
+  ids.push(await seedNote(author, contactId, "생일 선물은 책", [], 180));
+  const cdp = await page.context().newCDPSession(page);
+  await page.goto(`/people/${contactId}?tab=memo&note=${ids[1]}`);
+  const detail = detailOf(page);
+  await expect(detail).toBeVisible();
+  const peek = detail.locator("div.pointer-events-none[aria-hidden='true'] > div").first();
+  const opacity = () => peek.evaluate((el) => getComputedStyle(el).opacity);
+  await expect.poll(opacity).toBe("1");
+
+  // 속지는 위 줄 바로 아래 14px에서 시작하고(캐릭터가 자리를 따로 먹지 않는다), 캐릭터 바닥은 그 윗선에 닿는다(그림 바닥의 투명한 4px 빼고)
+  const bar = (await position(page).evaluate((el) => el.parentElement!.parentElement!.getBoundingClientRect().bottom)) as number;
+  const paperTop = await currentOf(page).evaluate((el) => el.querySelector<HTMLElement>("div.relative.ml-6")!.getBoundingClientRect().top);
+  expect(Math.round(paperTop - bar)).toBe(14);
+  const mascot = (await peek.locator("> span").boundingBox())!;
+  expect(Math.abs(mascot.y + mascot.height - 4 - paperTop)).toBeLessThanOrEqual(1);
+
+  // 속지를 내리면 사라지고, 맨 위로 올리면 돌아온다
+  const slide = currentOf(page);
+  await slide.evaluate((el) => (el.scrollTop = 300));
+  await expect.poll(opacity).toBe("0");
+  await slide.evaluate((el) => (el.scrollTop = 0));
+  await expect.poll(opacity).toBe("1");
+
+  // 내린 채로 옆 메모로 넘어가면 새 메모에서는 보이고, 돌아온 메모도 맨 위라 보인다
+  await slide.evaluate((el) => (el.scrollTop = 300));
+  await expect.poll(opacity).toBe("0");
+  await swipe(page, cdp, "next");
+  await expect(position(page)).toHaveText("3 / 3");
+  await expect.poll(opacity).toBe("1");
+  await swipe(page, cdp, "prev");
+  await expect(position(page)).toHaveText("2 / 3");
+  await expect.poll(opacity).toBe("1");
+
+  // 끌고 있는 동안은 감춰지고, 놓아서 제자리로 돌아오면 다시 보인다
+  await swipe(page, cdp, "next", { hold: true, distance: 80 });
+  await expect.poll(opacity).toBe("0");
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+  await expect(position(page)).toHaveText("2 / 3");
+  await expect.poll(opacity).toBe("1");
+});
+
 test("메모 상세 고치기: 글 그대로 든 칸에서 고치고 저장하면 그 자리에서 새 글로 바뀌며, 고치는 동안에는 밀어도 넘어가지 않고 취소하면 그대로다", async ({ page }) => {
   test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
   test.setTimeout(150_000);

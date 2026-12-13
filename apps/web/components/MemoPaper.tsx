@@ -1,5 +1,6 @@
 import { weekday, weekdayLong, weekdayNames, type AvatarBg, type AvatarConfig, type Locale, type YMD } from "@readme/core";
 import { RULE, RULE_AT, ruledLines } from "@/components/Binder";
+import { Mascot } from "@/components/Mascot";
 
 // 메모 쓰기(app/(app)/voice/MemoPad.tsx)와 사람 화면의 메모 보기(app/(app)/people/[id]/NoteDetail.tsx)가 같이 쓰는 메모지의 생김새:
 // 날짜 머리 · @ 사람 칩 줄 · 줄 위에 앉는 본문. 한 곳에서 그려야 쓸 때와 볼 때 같은 종이로 보인다.
@@ -24,6 +25,26 @@ const CHIP_TINT: Record<AvatarBg, string> = {
   white: "#F3F1FF",
 };
 export const chipTint = (avatar: AvatarConfig | null) => (avatar ? CHIP_TINT[avatar.bg] : "#EEEBFF");
+
+/** 위 줄 바로 아래 속지와 위 줄 사이 간격(px). 캐릭터가 이만큼 위 줄 밖으로 내려와 속지 윗선에 손을 얹는다 */
+export const PEEK_GAP = 14;
+
+/**
+ * 메모 쓰기·메모 보기 위 줄 빈자리(닫기·뒤로와 오른쪽 단추 사이)에서, 아래 속지 윗선에 손을 얹고 빼꼼 내다보는 캐릭터(사람들 화면 HeaderPeek과 같은 생각).
+ * 높이 0짜리 칸이라 속지 위에 자리를 따로 잡지 않는다: 몸은 위 줄과 겹쳐 있고 단추·제목은 칸 밖이라 가리지 않으며, 손 얹은 아랫부분만 줄 아래 PEEK_GAP 틈으로 내려온다.
+ * 위 줄이 화면에 붙어 따라오는 동안 글이 아래로 지나가니, away일 때(글이 내려갔거나 옆 메모로 넘기는 중) 서서히 사라진다.
+ * 장식이라 스크린리더에서 숨기고 눌리지도 않는다. 위 줄 안에서 쓴다: 기본은 줄의 flex 자식(남는 자리를 채움), 줄 안 다른 칸 위에 얹으려면 className으로 자리를 준다(예: "absolute inset-x-0 bottom-0")
+ */
+export function MemoPeek({ away = false, className = "relative flex-1" }: { away?: boolean; className?: string }) {
+  return (
+    <div aria-hidden="true" className={`pointer-events-none h-0 min-w-0 self-end ${className}`}>
+      {/* 손 얹은 선이 속지 윗선에 닿도록: 그림 바닥은 선보다 4px쯤 아래(투명)라 그만큼 더 내린다 */}
+      <div className={`absolute right-1 z-[2] transition-opacity duration-150 motion-reduce:transition-none ${away ? "opacity-0" : ""}`} style={{ bottom: -(PEEK_GAP + 4) }}>
+        <Mascot pose={2} size={52} />
+      </div>
+    </div>
+  );
+}
 
 /** 그 날이 든 주 월~일 줄(시안 M1): 그 날은 보라 동그라미에 흰 글자, 일요일은 분홍빛 빨강 */
 function WeekStrip({ date, locale }: { date: YMD; locale: Locale }) {

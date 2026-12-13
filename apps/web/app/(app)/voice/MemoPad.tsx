@@ -11,7 +11,7 @@ import { Avatar } from "@/components/Avatar";
 import { Notebook, RULE } from "@/components/Binder";
 import { Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
-import { BODY_FIELD, BODY_LINE, BODY_TEXT, chipTint, DateHead, RuledBody, TagChip, TagRow } from "@/components/MemoPaper";
+import { BODY_FIELD, BODY_LINE, BODY_TEXT, chipTint, DateHead, MemoPeek, PEEK_GAP, RuledBody, TagChip, TagRow } from "@/components/MemoPaper";
 import { readClipboardText } from "@/components/native";
 import { markMemoSaved } from "@/components/ReviewAsk";
 import { Pill } from "@/components/ui";
@@ -323,6 +323,16 @@ function SaveButton({ onClick, disabled, label }: { onClick: () => void; disable
       {label}
     </Pill>
   );
+}
+
+/** 화면이 조금이라도 내려갔다(긴 글을 쓰거나 키보드가 떠서). 위 줄은 화면에 붙어 따라오니, 이때는 그 아래로 지나가는 글 위에 캐릭터가 떠 있지 않게 감춘다 */
+const SCROLLED_AT = 4;
+const watchScroll = (notify: () => void) => {
+  window.addEventListener("scroll", notify, { passive: true });
+  return () => window.removeEventListener("scroll", notify);
+};
+function useScrolled() {
+  return useSyncExternalStore(watchScroll, () => window.scrollY > SCROLLED_AT, () => false);
 }
 
 /** 위에서 잠깐 떴다 사라지는 알림 줄(하단 메뉴 위, 온보딩은 메뉴가 없어 바닥 가까이). 오류는 role=alert */
@@ -997,11 +1007,12 @@ export function MemoPad({
   // 온보딩은 메뉴가 없어 아래 안전 영역 위 28px에서 끝낸다
   const bottomGap = onboarding ? "mb-[max(calc(var(--sab)+12px),28px)]" : "mb-[calc(var(--nav-top)+46px)]";
   const micBottom = onboarding ? "bottom-[calc(max(calc(var(--sab)+12px),28px)+18px)]" : "bottom-[calc(var(--nav-top)+64px)]";
+  const scrolled = useScrolled();
   const saveButton = <SaveButton onClick={save} disabled={saving || skipping || !hasText} label={labels.save} />;
 
   return (
     <div className="flex flex-1 flex-col">
-      {/* 위 줄(시안 M1): 닫기 · 가져오기 아이콘 · 저장 알약(글이 없으면 흐리게).
+      {/* 위 줄(시안 M1): 닫기 · (가운데 빈자리에서 속지 윗선에 손을 얹고 내다보는 캐릭터) · 가져오기 아이콘 · 저장 알약(글이 없으면 흐리게).
           온보딩(첫 메모)은 닫기 대신 제목, 오른쪽에 건너뛰기와(글이 있으면) 저장.
           긴 글을 쓰며 화면이 내려가도 저장이 손 닿는 곳에 있게 위에 붙는다(화면 윗 여백까지 덮어 글이 비치지 않게) */}
       <div className="sticky top-0 z-30 -mt-[max(var(--sat),11px)] shrink-0 bg-bg pt-[max(var(--sat),11px)]">
@@ -1020,7 +1031,9 @@ export function MemoPad({
             <AppLink href={fixed ? `/people/${fixed.id}` : "/home"} aria-label={labels.close} className="relative grid h-11 w-11 place-items-center">
               <Icon name="close" size={22} strokeWidth={2} />
             </AppLink>
-            <div className="ml-auto flex items-center gap-1.5">
+            {/* 가운데 빈자리: 캐릭터가 아래 속지 윗선에 손을 얹고 내다본다(속지 위에 자리를 따로 먹지 않는다) */}
+            <MemoPeek away={scrolled} />
+            <div className="flex items-center gap-1.5">
               <ImportMenu
                 labels={labels.menu}
                 disabled={busy || saving || reading}
@@ -1040,7 +1053,7 @@ export function MemoPad({
         )}
       </div>
 
-      <div className={`relative ml-6 mr-4 flex flex-1 flex-col [html[data-kb]_&]:mb-[18px] ${bottomGap}`} style={{ marginTop: onboarding ? 58 : 54 }}>
+      <div className={`relative ml-6 mr-4 flex flex-1 flex-col [html[data-kb]_&]:mb-[18px] ${bottomGap}`} style={{ marginTop: onboarding ? 58 : PEEK_GAP }}>
         {onboarding ? (
           <>
             {/* 캐릭터(아직 이야기할 사람이 없으면 책 읽는 모습, 사람을 고르고 글을 적었으면 하트) + 말풍선 한 줄 */}
@@ -1056,10 +1069,7 @@ export function MemoPad({
               </div>
             ) : null}
           </>
-        ) : (
-          /* 노트 위로 빼꼼 내민 캐릭터(손이 종이 윗선에 걸친다) */
-          <Mascot pose={2} size={55} className="absolute right-5 z-[4]" style={{ top: -48 }} />
-        )}
+        ) : null}
         <Notebook ringsTop={70} ringsBottom={69} className="flex flex-1 flex-col" pageClassName="flex flex-1 flex-col">
           {/* 날짜 머리 */}
           <DateHead date={today} month={labels.month} locale={locale} />
