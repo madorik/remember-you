@@ -134,7 +134,11 @@ export async function createPerson(form: FormData): Promise<void> {
   // 홈 연말 카드에서 온 사람 추가(?xmas=1): 만든 뒤 곧바로 그 사람에게 받고 싶은 것을 물어보기로 이어 간다
   const xmas = form.get("xmas") === "1";
   const again = xmas ? "&xmas=1" : "";
-  if (!name) redirect(`/people/new?error=name${again}`);
+  // 폴더 화면에서 왔으면(?folder=) 되돌아갈 그 폴더. 에러로 입력 화면을 다시 열 때도 이어 가고, uuid 모양이 아니면 버린다
+  const backRaw = String(form.get("backFolder") ?? "");
+  const back = isUuid(backRaw) ? backRaw : null;
+  const backQuery = back ? `&folder=${back}` : "";
+  if (!name) redirect(`/people/new?error=name${again}${backQuery}`);
   // 프로필(얼굴): 화면이 보낸 것을 걸러서 받는다. 없거나 깨졌으면 비워 둔다(이니셜 원)
   let avatar: AvatarConfig | null = null;
   if (form.get("avatar")) {
@@ -164,12 +168,15 @@ export async function createPerson(form: FormData): Promise<void> {
     return { id: c!.id, created: true };
   });
   // 사람 수 한도(LIMITS.people)를 넘으면 이름이 비었을 때처럼 입력 화면으로 되돌린다(화면은 error=name일 때만 문구를 보이니 새 문구는 없다)
-  if (!made) redirect(`/people/new?error=limit${again}`);
+  if (!made) redirect(`/people/new?error=limit${again}${backQuery}`);
   const contactId = made.id;
   if (made.created) track("person_add", { userId: s.user.id });
   revalidatePath("/people");
   revalidatePath("/home");
-  redirect(xmas ? `/request?to=${contactId}&xmas=1` : `/people/${contactId}`);
+  if (xmas) redirect(`/request?to=${contactId}&xmas=1`);
+  // 그 폴더에 넣어 만들었으면 폴더 화면으로(든 사람이 바로 보이고 이어서 다음 사람을 넣는다). 다른 폴더를 골랐거나 폴더 없음이면 그 사람 화면
+  if (back && String(form.get("folderId") ?? "") === back) redirect(`/people/folder/${back}`);
+  redirect(`/people/${contactId}`);
 }
 
 /** 사람 기록의 항목 하나 저장(답받은 항목도 내가 고친다) */

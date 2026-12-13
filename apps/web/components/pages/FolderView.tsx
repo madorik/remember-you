@@ -1,22 +1,27 @@
 import Link from "@/components/AppLink";
-import { FolderMembers } from "@/app/(app)/people/folder/[id]/FolderMembers";
+import { FolderBoard, type FolderChip } from "@/app/(app)/people/folder/[id]/FolderBoard";
 import { FolderSheets } from "@/app/(app)/people/folder/[id]/FolderSheets";
 import { TOP_ICON_BTN, TopBar } from "@/components/chrome";
-import { FolderArt } from "@/components/FolderArt";
+import { Mascot } from "@/components/Mascot";
 import { Icon } from "@/components/marks";
-import { ListNotebook } from "@/components/PersonRow";
 import { folderSheetLabels } from "@/lib/folders";
+import { FIRST_SPEC, FOLDER_FIRST } from "@/lib/first-people";
 import type { FolderData } from "@/lib/pages/folder.data";
 import { makeT } from "@/lib/t";
 
-// 폴더 하나(시안이 없어 사람들 P1과 같은 톤): 위 줄(뒤로·고치기) · 폴더 그림(든 사람 얼굴이 빼꼼) + 이름 + 몇 명 · 스프링 노트 한 권(생일 가까운 순/이름순, 든 사람 줄, 끝에 사람 넣기)
-export function FolderView({ locale, folder, rows, byName, memberIds, people, open }: FolderData) {
+// 폴더 하나: 위 줄(뒤로·고치기) 아래에 하얀 카드 한 장이 위 줄 밑에서 화면 바닥까지 이어진다(위 머리와 아래 노트로 나누지 않는다).
+// 카드 뒤 윗선 위로 연보라 한 장이 9px 비쳐(사람들 화면 폴더 카드와 같은 겹침) 있고, 오른쪽 위 연보라 달 위에 큰 하트 든 캐릭터가 있다.
+// 카드 안(app/(app)/people/folder/[id]/FolderBoard): 얼굴 겹침 · 폴더 이름 · 몇 명 → 비어 있으면 '누구부터 넣어 볼까요?' 칩(가족·친구들·회사만, 직접 추가는 늘 끝에),
+// 들어 있으면 정렬 토글과 든 사람 줄 → 점선 밑 '적어 둔 사람'(이 폴더에 안 든 내 사람, 누르면 바로 넣기·되돌리기, 많으면 더 보기, 들어 있을 땐 새로 적기)
+export function FolderView({ locale, folder, all, byName, memberIds, people, open }: FolderData) {
   const t = makeT(locale);
   const here = `/people/folder/${folder.id}${byName ? "?sort=name" : ""}`;
   const withParam = (key: string) => `${here}${byName ? "&" : "?"}${key}=1`;
-  const faces = rows.map((r) => ({ key: r.contactId, avatar: r.avatar, label: r.name }));
-  // 정렬 토글(노트 맨 위 알약 두 칸): 고른 쪽은 보라
-  const seg = (on: boolean) => `flex h-[34px] flex-1 items-center justify-center whitespace-nowrap rounded-full text-[13px] font-bold ${on ? "bg-violet" : "text-violet-ink"}`;
+  // 빈 폴더 칩: 기본 폴더 종류에 맞는 사람들. 같은 이름의 사람이 이미 있으면 뺀다
+  const taken = new Set(people.flatMap((p) => [p.name.trim(), p.tag.trim()]));
+  const chips: FolderChip[] = (folder.kind ? FOLDER_FIRST[folder.kind] : [])
+    .map((key) => ({ key, label: t(FIRST_SPEC[key].label), avatar: FIRST_SPEC[key].avatar }))
+    .filter((c) => !taken.has(c.label));
 
   return (
     <>
@@ -30,38 +35,43 @@ export function FolderView({ locale, folder, rows, byName, memberIds, people, op
         }
       />
 
-      <div className="flex items-center gap-4 pl-[22px] pr-4 pt-2">
-        <FolderArt icon={folder.icon} color={folder.color} size={96} faces={faces} />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="line-clamp-2 break-words text-[28px] font-extrabold leading-[1.15] tracking-[-0.045em]">{folder.name}</h1>
-          <span className="text-[13px] font-semibold leading-[1.2] text-muted">{t("folder.count", { n: memberIds.length })}</span>
-        </div>
-      </div>
-
-      <ListNotebook above={127} minHeight={480}>
-        {memberIds.length > 1 ? (
-          <div className="mb-1 mt-1 flex gap-1 rounded-full bg-violet-pale p-1">
-            <Link href={`/people/folder/${folder.id}`} replace scroll={false} aria-current={!byName ? "true" : undefined} className={seg(!byName)}>
-              {t("folder.sortSoon")}
-            </Link>
-            <Link href={`/people/folder/${folder.id}?sort=name`} replace scroll={false} aria-current={byName ? "true" : undefined} className={seg(byName)}>
-              {t("folder.sortName")}
-            </Link>
+      {/* 카드 뒤 연보라 한 장은 카드 안(overflow-hidden)에 못 넣으니 같은 층에서 뒤에 깐다 */}
+      <div className="relative mx-4 mt-4 flex flex-1 flex-col">
+        <span aria-hidden="true" className="absolute inset-x-[18px] -top-[9px] h-[34px] rounded-[18px] bg-[#E4DFFA]" />
+        <section className="relative flex flex-1 flex-col overflow-hidden rounded-[28px] bg-white px-5 pt-5 shadow-card">
+          <span aria-hidden="true" className="absolute -right-[22px] -top-[30px] h-[150px] w-[150px] rounded-full bg-violet-pale" />
+          <div aria-hidden="true" className="pointer-events-none absolute right-2.5 top-2.5">
+            <Mascot pose={4} size={104} />
           </div>
-        ) : null}
-        <FolderMembers
-          folderId={folder.id}
-          rows={rows}
-          here={here}
-          locale={locale}
-          labels={{
-            remove: t("folder.removeMember", { name: "{name}" }),
-            removed: t("folder.removed"),
-            addPeople: t("folder.addPeople"),
-            error: t("common.error"),
-          }}
-        />
-      </ListNotebook>
+          <div className="relative flex flex-1 flex-col">
+            <FolderBoard
+              folderId={folder.id}
+              folderName={folder.name}
+              all={all}
+              memberIds={memberIds}
+              chips={chips}
+              byName={byName}
+              here={here}
+              locale={locale}
+              labels={{
+                remove: t("folder.removeMember", { name: "{name}" }),
+                removed: t("folder.removed"),
+                add: t("folder.addMember", { name: "{name}" }),
+                added: t("folder.added", { name: "{name}" }),
+                count: t("folder.count", { n: "{n}" }),
+                emptyWho: t("folder.emptyWho"),
+                addOther: t("home.startOther"),
+                others: t("folder.others"),
+                more: t("folder.more"),
+                newPerson: t("folder.newPerson"),
+                sortSoon: t("folder.sortSoon"),
+                sortName: t("folder.sortName"),
+                error: t("common.error"),
+              }}
+            />
+          </div>
+        </section>
+      </div>
 
       <FolderSheets
         folder={folder}

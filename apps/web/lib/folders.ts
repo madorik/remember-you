@@ -45,6 +45,8 @@ export interface FolderView {
   color: FolderColor;
   /** 기본 폴더(가족·친구들·회사)는 이름을 못 바꾸고 못 지운다 */
   builtin: boolean;
+  /** 기본 폴더의 종류(직접 만든 폴더는 null). 빈 폴더에 보일 칩을 고르는 데 쓴다 */
+  kind: "family" | "friends" | "work" | null;
   /** 들어 있는 사람(contactId, 사람들 목록 순서) */
   memberIds: string[];
 }

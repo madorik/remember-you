@@ -7,11 +7,11 @@ import type { FolderView } from "@/lib/folders";
 export interface FolderData {
   locale: Locale;
   folder: FolderView;
-  /** 든 사람 줄(고른 순서로 세운 것) */
-  rows: PersonRow[];
+  /** 내 사람 모두의 줄(고른 순서로 세운 것). 든 사람은 memberIds로 가르고, 나머지가 '적어 둔 사람'이다(넣으면 이 줄이 그대로 든 사람 줄이 된다) */
+  all: PersonRow[];
   /** 주소 ?sort=name: 이름순(아니면 생일 가까운 순) */
   byName: boolean;
-  /** 든 사람(사람들 목록 순서). 몇 명인지와 정렬 칩을 보일지에 쓴다 */
+  /** 든 사람(사람들 목록 순서). 서버가 아는 처음 든 사람이다(바로 넣고 빼는 건 화면이 들고 있다) */
   memberIds: string[];
   /** 사람 넣기 시트에 보일 내 사람들 */
   people: { contactId: string; name: string; tag: string; avatar: AvatarConfig | null }[];

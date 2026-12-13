@@ -453,6 +453,7 @@ export function folderViews(folders: Folder[], people: Person[], t: T): FolderVi
     icon: f.icon,
     color: f.color,
     builtin: !!f.builtin,
+    kind: f.builtin,
     memberIds: people.filter((p) => p.folderIds.includes(f.id)).map((p) => p.contactId),
   }));
 }

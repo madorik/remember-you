@@ -12,6 +12,8 @@ export interface PersonNewData {
   name: string | null;
   /** 주소 ?first=…: 처음 골라 둘 폴더(기본 폴더 가족·친구들). 없으면 폴더 없음 */
   folderId: string | null;
+  /** 주소 ?folder=…: 폴더 화면에서 왔다(내 폴더일 때만). 닫거나 그 폴더에 넣어 만들면 그 폴더 화면으로 돌아간다 */
+  backFolder: string | null;
   /** 주소 ?first=…: 처음 보여 줄 얼굴(없으면 기본 얼굴) */
   avatar: AvatarConfig | null;
   /** 메모 가져오기를 쓸 수 있나(AI 키가 있을 때) */

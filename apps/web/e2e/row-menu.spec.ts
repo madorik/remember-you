@@ -238,12 +238,11 @@ test("폴더 안 사람 줄: 꾹 누르면 지우기 메뉴, 지우면 줄이 �
   // 가족 폴더에 두 사람을 넣는다
   await page.getByRole("link", { name: /^가족 / }).click();
   await expect(page.getByRole("heading", { name: "가족" })).toBeVisible();
-  await page.getByRole("link", { name: "사람 넣기" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: /나무/ }).click();
-  await page.getByRole("dialog").getByRole("button", { name: /바다/ }).click();
-  // 비어 있던 폴더라 단추가 'N명 넣기'(이미 사람이 있으면 '완료')
-  await page.getByRole("dialog").getByRole("button", { name: /^(2명 넣기|완료)$/ }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+  // 이 폴더에 안 든 사람은 '적어 둔 사람'에 있고, 누르면 바로 든 사람 줄이 된다
+  await page.getByRole("button", { name: "나무 폴더에 넣기" }).click();
+  await page.getByRole("button", { name: "바다 폴더에 넣기" }).click();
+  // 서버에 차례로 보내는 중이니 다 끝난 뒤에 이어 간다(사람 화면에 다녀오면 서버 목록을 다시 읽는다)
+  await page.waitForLoadState("networkidle");
 
   const row = (name: string) => page.getByRole("link", { name: new RegExp(name) });
   await expect(row("나무")).toBeVisible();

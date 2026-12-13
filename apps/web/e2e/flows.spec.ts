@@ -995,11 +995,11 @@ test("사람들: 폴더(기본 3개 + 직접 만들기, 한 사람이 여러 폴
     await expect(jisu.getByRole("heading", { name: "가족" })).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 20000 });
   await expect(jisu.getByRole("link", { name: /아빠/ })).toBeVisible();
-  await jisu.getByRole("link", { name: "사람 넣기" }).click();
-  await jisu.getByRole("dialog").getByRole("button", { name: /단짝/ }).click();
-  await jisu.getByRole("dialog").getByRole("button", { name: "완료" }).click();
-  await expect(jisu.getByRole("dialog")).toHaveCount(0);
+  // 이 폴더에 안 든 사람은 '적어 둔 사람'에 있고, 누르면 바로 든 사람 줄이 된다(사람 넣기 시트는 더 보기·새 폴더 뒤에 열린다)
+  await jisu.getByRole("button", { name: "단짝 폴더에 넣기" }).click();
   await expect(jisu.getByRole("link", { name: /단짝/ })).toBeVisible();
+  await expect(jisu.getByRole("button", { name: "단짝 폴더에 넣기" })).toHaveCount(0);
+  await jisu.waitForLoadState("networkidle");
   // 기본 폴더는 이름을 못 바꾸고 못 지운다
   await jisu.getByRole("link", { name: "폴더 고치기" }).click();
   await expect(jisu.getByRole("dialog").getByLabel("이름")).toBeDisabled();

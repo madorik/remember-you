@@ -9,13 +9,14 @@ import { makeT } from "@/lib/t";
 
 // 직접 적어 두기: 이름(부르는 말)·프로필(얼굴)·폴더만 받고 카드를 만든다. 나머지(생일 포함)는 그 사람 화면에서 항목별로 적는다.
 // 한 줄 머리(닫기 · 제목 · 만들기 알약) 아래에 캐릭터 만들기 카드가 있고, 이름·폴더 칸은 미리보기 오른쪽에 있다. 메모 가져오기는 맨 아래 알약
-export function PersonNewView({ locale, folders, error, name, folderId, avatar, ai, xmas }: PersonNewData) {
+export function PersonNewView({ locale, folders, error, name, folderId, backFolder, avatar, ai, xmas }: PersonNewData) {
   const t = makeT(locale);
   return (
     <form action={createPerson} className="flex flex-1 flex-col">
       {xmas ? <input type="hidden" name="xmas" value="1" /> : null}
+      {backFolder ? <input type="hidden" name="backFolder" value={backFolder} /> : null}
       <TopBar
-        close="/people"
+        close={backFolder ? `/people/folder/${backFolder}` : "/people"}
         label={t("common.close")}
         center={<h1 className="min-w-0 truncate text-[16px] font-bold leading-none tracking-[-0.03em]">{t("people.newTitle")}</h1>}
         right={
