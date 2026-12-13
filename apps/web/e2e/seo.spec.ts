@@ -99,12 +99,13 @@ test("IndexNow 키 파일은 로그인 없이 열리고 키와 같은 글이다(
 
 const APP_STORE = "https://apps.apple.com/kr/app/id6834970170";
 
-test("시작 화면: '기억해유 앱' 제목·H1, App Store 단추(/get?from=seo_landing), 스마트 배너 메타, iOS 앱·조직 구조화 데이터", async ({ page, request }) => {
+test("시작 화면: '기억해유 앱' 제목, '기억해유' H1, App Store 단추(/get?from=seo_landing), 스마트 배너 메타, iOS 앱·조직 구조화 데이터", async ({ page, request }) => {
   await page.goto("/");
   await expect(page).toHaveTitle(/^기억해유 앱 - 소울메이트 컨닝페이퍼/);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", /^기억해유 앱은 .*음력 포함.*무료 iPhone 앱/);
   const h1 = page.getByRole("heading", { level: 1 });
-  await expect(h1).toContainText("기억해유 앱");
+  await expect(h1).toContainText("기억해유");
+  await expect(h1).not.toContainText("기억해유 앱");
   await expect(h1).toContainText("소울메이트 컨닝페이퍼");
   // 첫 화면 제목이 투명에서 시작하지 않는다(LCP)
   expect(await h1.evaluate((el) => getComputedStyle(el).animationName)).not.toMatch(/hero-rise/);
@@ -131,7 +132,7 @@ test("시작 화면: 안드로이드 브라우저에는 App Store 단추를 보�
   const ctx = await browser.newContext({ userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36" });
   const page = await ctx.newPage();
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("기억해유 앱");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("기억해유");
   await expect(page.getByRole("link", { name: "App Store에서 받기" })).toHaveCount(0);
   await ctx.close();
 });
