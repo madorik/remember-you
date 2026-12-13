@@ -6,7 +6,7 @@ import { Wordmark } from "@/components/chrome";
 import { CATALOG_BY_ID } from "@/lib/gift-catalog";
 import { loadStats, parsePeriod, parseTab, TABS, type CountRow, type FunnelStep, type Kpis, type Tab } from "@/lib/stats";
 import { BROWSER_LABEL, CHANNEL_LABEL, featureLabel, pageLabel } from "@/lib/usage";
-import { adminLogin, adminLogout, isAdmin } from "./auth";
+import { adminLogin, isAdmin } from "./auth";
 
 // 우리 통계: 기간(오늘·7일·30일·90일·직접)을 고르면 그 기간과 바로 앞 같은 길이 기간을 견준다.
 // 탭: 요약·추이(DAU·가입·방문) / 유입 / 퍼널(가입→…→쿠팡) / 리텐션 / 화면(조회·머문 시간·나간 곳) / 기능 / 기기 / 선물 / 누적. 데모 계정은 뺀다
@@ -191,7 +191,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
   const keep = sp.from || sp.to ? `&from=${encodeURIComponent(period.from)}&to=${encodeURIComponent(period.to)}` : sp.range ? `&range=${encodeURIComponent(sp.range)}` : "";
   const tabHref = (t: Tab) => `/admin?tab=${t}${keep}`;
   const range = (n: number) => `/admin?tab=${tab}&range=${n}`;
-  const isRange = (n: number) => !sp.from && (Number(sp.range) || 30) === n;
+  const isRange = (n: number) => !sp.from && ([1, 7, 30, 90].includes(Number(sp.range)) ? Number(sp.range) : 1) === n;
   const kv = (f: (x: Kpis) => number) => (k ? f(k) : 0);
   const kp = (f: (x: Kpis) => number) => (p ? f(p) : undefined);
   const visits = st.acquisition?.channels.reduce((a, c) => a + c.visits, 0) ?? 0;
@@ -229,9 +229,6 @@ export default async function Admin({ searchParams }: { searchParams: Promise<{ 
             <Link href="/home" className="flex h-9 items-center rounded-full bg-white px-3.5 text-[13px] font-bold text-accent shadow-[inset_0_0_0_1px_var(--color-edge)]">
               앱으로 이동하기
             </Link>
-            <form action={adminLogout}>
-              <button className="flex h-9 items-center px-2 text-[13px] font-semibold text-muted">나가기</button>
-            </form>
           </div>
         </div>
         <nav aria-label="탭" className="mx-auto flex max-w-[1008px] gap-1 overflow-x-auto px-4 pb-2 [scrollbar-width:none] md:px-8">

@@ -58,7 +58,7 @@ function watchEscape(onStay: () => void) {
  * 빠져나가지 못하고 이 화면이 그대로면 1.5초 뒤 '주소 복사' 줄을 보인다.
  * 누른 뒤에만 움직인다(화면을 열 때 알아서 보내지 않는다)
  */
-export function AuthButtons({ locale, next, google, apple, demo: showDemo = true }: { locale: Locale; next: string; google: boolean; apple: boolean; demo?: boolean }) {
+export function AuthButtons({ locale, next, google, apple, demo: showDemo = true, pcStart = false }: { locale: Locale; next: string; google: boolean; apple: boolean; demo?: boolean; /** 넓은 화면(lg)에서는 예전처럼 왼쪽 정렬 알약(PC 시작 화면 왼쪽 칸) */ pcStart?: boolean }) {
   const t = useT(locale);
   const native = useIsNative();
   const [busy, setBusy] = useState<null | "google" | "apple" | "demo">(null);
@@ -122,11 +122,14 @@ export function AuthButtons({ locale, next, google, apple, demo: showDemo = true
     demoForm.current?.requestSubmit();
   };
 
-  // 단추는 글자만큼 차지하는 알약(최소 폭을 맞춰 세로로 쌓는다): 소셜은 흰 알약 + 작은 그림자, 데모는 연보라 알약(로그인 수단이 없을 때만 보라 주 단추)
+  // 단추는 줄 폭을 꽉 채운 알약(세로로 쌓는다, pcStart면 넓은 화면에서만 글자만큼): 소셜은 흰 알약 + 작은 그림자, 데모는 연보라 알약(로그인 수단이 없을 때만 보라 주 단추)
+  const col = pcStart ? "items-stretch lg:items-start" : "items-stretch";
+  const mid = pcStart ? "text-center lg:pl-1 lg:text-left" : "text-center";
+  const row = pcStart ? "justify-center lg:justify-start lg:pl-1" : "justify-center";
   const base = "inline-flex h-12 min-w-[248px] items-center justify-center gap-2.5 whitespace-nowrap rounded-full px-7 text-[15px] font-bold tracking-[-0.02em] transition-transform active:scale-[0.98] disabled:opacity-60";
   const white = `${base} bg-white text-ink shadow-soft`;
   return (
-    <div className="flex flex-col items-start gap-2.5">
+    <div className={`flex flex-col gap-2.5 ${col}`}>
       {google ? (
         <button type="button" disabled={!!busy} onClick={() => tap("google")} className={white}>
           <GoogleGlyph />
@@ -144,11 +147,11 @@ export function AuthButtons({ locale, next, google, apple, demo: showDemo = true
           <button type="button" disabled={!!busy} onClick={() => void demo()} className={`${base} ${google || apple ? "bg-violet-soft text-violet-ink" : "bg-violet text-white"}`}>
             {t("start.demo")}
           </button>
-          <span className="pl-1 text-[12.5px] font-medium leading-[1.3] text-subtle">{t("start.demoNote")}</span>
+          <span className={`text-[12.5px] font-medium leading-[1.3] text-subtle ${mid}`}>{t("start.demoNote")}</span>
         </>
       ) : null}
       {copyRow ? (
-        <div role="status" className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pl-1">
+        <div role="status" className={`flex flex-wrap items-center gap-x-2.5 gap-y-1.5 ${row}`}>
           <span className="text-[13px] font-semibold leading-[1.35] text-muted">{t("login.openSafari")}</span>
           <Pill size="sm" tone="soft" onClick={() => void copyHere()}>
             {copyRow === "copied" ? t("login.copiedShort") : t("common.copyLink")}
@@ -156,7 +159,7 @@ export function AuthButtons({ locale, next, google, apple, demo: showDemo = true
         </div>
       ) : null}
       {failed ? (
-        <p role="alert" className="pl-1 text-[13px] font-semibold text-red">
+        <p role="alert" className={`text-[13px] font-semibold text-red ${mid}`}>
           {t("login.failed")}
         </p>
       ) : null}

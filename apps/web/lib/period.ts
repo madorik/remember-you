@@ -28,7 +28,7 @@ export function parsePeriod(sp: { from?: string; to?: string; range?: string }, 
     if (to > today) to = today;
     if (from > to) from = to;
   } else {
-    const n = [1, 7, 30, 90].includes(Number(sp.range)) ? Number(sp.range) : 30;
+    const n = [1, 7, 30, 90].includes(Number(sp.range)) ? Number(sp.range) : 1; // 기본은 오늘
     to = today;
     from = ymd(kstStart(today) - (n - 1) * DAY);
   }

@@ -41,8 +41,3 @@ export async function adminLogin(form: FormData): Promise<void> {
   }
   redirect("/admin?wrong=1");
 }
-
-export async function adminLogout(): Promise<void> {
-  (await cookies()).delete({ name: COOKIE, path: "/admin" });
-  redirect("/admin");
-}

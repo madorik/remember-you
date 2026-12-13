@@ -45,7 +45,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
           </p>
         ) : null}
         <AuthButtons locale={locale} next={next} google={PROVIDERS.google} apple={PROVIDERS.apple} demo={!session && demoEnabled()} />
-        <StartLegal className="justify-start" />
+        <StartLegal className="justify-center" />
       </div>
     </main>
   );

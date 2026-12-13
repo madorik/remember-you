@@ -101,8 +101,8 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
         </section>
 
         <div className="px-6 pt-6 lg:col-start-1 lg:row-start-2 lg:self-start lg:px-0 lg:pt-4">
-          <AuthButtons locale={locale} next={next} google={PROVIDERS.google} apple={PROVIDERS.apple} demo={demoEnabled()} />
-          <StartLegal className="justify-start" />
+          <AuthButtons locale={locale} next={next} google={PROVIDERS.google} apple={PROVIDERS.apple} demo={demoEnabled()} pcStart />
+          <StartLegal className="justify-center lg:justify-start" />
         </div>
       </div>
 

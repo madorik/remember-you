@@ -41,12 +41,13 @@ test("기기: OS와 브라우저(앱·인앱 포함)", () => {
 });
 
 test("통계 기간: 빠른 범위·직접 고른 날·이전 같은 길이 기간", () => {
-  assert.deepEqual(parsePeriod({}, "2026-11-16"), { from: "2026-10-18", to: "2026-11-16", days: 30, prevFrom: "2026-09-18", prevTo: "2026-10-17" });
+  assert.deepEqual(parsePeriod({}, "2026-11-16"), { from: "2026-11-16", to: "2026-11-16", days: 1, prevFrom: "2026-11-15", prevTo: "2026-11-15" });
+  assert.deepEqual(parsePeriod({ range: "30" }, "2026-11-16"), { from: "2026-10-18", to: "2026-11-16", days: 30, prevFrom: "2026-09-18", prevTo: "2026-10-17" });
   assert.deepEqual(parsePeriod({ range: "7" }, "2026-11-16"), { from: "2026-11-10", to: "2026-11-16", days: 7, prevFrom: "2026-11-03", prevTo: "2026-11-09" });
   assert.deepEqual(parsePeriod({ range: "1" }, "2026-11-16"), { from: "2026-11-16", to: "2026-11-16", days: 1, prevFrom: "2026-11-15", prevTo: "2026-11-15" });
   assert.deepEqual(parsePeriod({ from: "2026-11-20", to: "2026-11-01" }, "2026-11-16"), { from: "2026-11-01", to: "2026-11-16", days: 16, prevFrom: "2026-10-16", prevTo: "2026-10-31" });
   assert.equal(parsePeriod({ from: "2024-01-01", to: "2026-11-16" }, "2026-11-16").days, 366);
-  assert.equal(parsePeriod({ from: "bad", to: "2026-11-01" }, "2026-11-16").days, 30);
+  assert.equal(parsePeriod({ from: "bad", to: "2026-11-01" }, "2026-11-16").days, 1);
 });
 
 test("가입 앞 흐름 기록: 화면에서 보내는 이름에 들어 있고, 통계 화면에서 source별로 읽힌다", () => {
