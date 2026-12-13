@@ -79,7 +79,8 @@ iOS 앱은 Firebase 없이 Capacitor 푸시 플러그인이 주는 **APNs 기기
 
 ### 데이터 보안
 
-- 데이터 수집: 예. 전송 중 암호화: 예. 계정 만들기: OAuth + 기타("Demo account: \"Try the demo\" creates a temporary anonymous account with no personal info. It is deleted automatically after 7 days."). 계정 삭제 URL https://remember-you.watalabs.com/delete-account, 일부 데이터 삭제 URL https://remember-you.watalabs.com/delete-account#partial(그 페이지의 '계정은 두고 일부만 지우기').
+- 데이터 수집: 예. 전송 중 암호화: 예. 계정 만들기: OAuth만(2026-12-13 운영 데모가 닫혀 '기타(데모 계정)'를 뺌). 계정 삭제 URL https://remember-you.watalabs.com/delete-account, 일부 데이터 삭제 URL https://remember-you.watalabs.com/delete-account#partial(그 페이지의 '계정은 두고 일부만 지우기'). 2026-12-13 전까지 Play에는 옛 주소 readme.watalabs.com(404)이 들어 있었다 — 처리방침 URL(앱 콘텐츠 > 개인정보처리방침)도 같이 https://remember-you.watalabs.com/privacy-policy로 고침.
+- 고치는 법: 앱 콘텐츠 > 데이터 보안 > 'CSV 파일로 내보내기' → 값 고치기 → Play API `POST /applications/kr.readme.app/dataSafety` `{ safetyLabels: <CSV> }`(play.mjs의 play()) → 게시 개요에서 '검토를 위해 변경사항 제출'. 같은 개발자 계정에 맹고 앱도 있으니 앱 ID를 꼭 확인(기억해유 4975276465281685348).
 - **공유(제3자 제공): 없음.** 사용자가 직접 고른 사람에게 보여 주는 것과 위탁(Vercel·Supabase)은 Play 기준 '공유'가 아니다.
 
 | 데이터 유형 | 수집 | 필수/선택 | 목적 |
@@ -89,12 +90,13 @@ iOS 앱은 Firebase 없이 Capacitor 푸시 플러그인이 주는 **APNs 기기
 | 개인 정보 > 사용자 ID | 예 | 필수 | 앱 기능, 계정 관리 |
 | 개인 정보 > 기타 정보(생일·기념일, 옷·신발 사이즈) | 예 | 선택 | 앱 기능 |
 | 건강 및 피트니스 > 건강 정보(알레르기·못 먹는 음식, 2026-12-13부터 다른 사람에 대해 적는 건강 메모) | 예 | 선택(별도 동의) | 앱 기능 |
-| 앱 활동 > 앱 상호작용(누가 언제 봤는지 기록) | 예 | 필수 | 앱 기능 |
+| 앱 활동 > 앱 상호작용(누가 언제 봤는지 기록, 이용 통계) | 예 | 필수 | 앱 기능, 분석 |
 | 앱 활동 > 기타 사용자 생성 콘텐츠(취향·선물·나만 보는 메모) | 예 | 선택 | 앱 기능 |
+| 기기 또는 기타 ID(푸시 토큰, 이용 통계용 무작위 식별값) | 예 | 필수 | 앱 기능, 분석 |
 
 모두 '수집됨', 임시 처리 아님. 이메일 주소는 목적 '계정 관리'만, 이름·사용자 ID는 '앱 기능, 계정 관리'.
 
-수집하지 않음: 위치, 연락처(기기 주소록), 사진·동영상, 오디오(말로 입력은 기기 음성 인식이 처리), 금융 정보, 기기 ID(서버 푸시를 켜기 전까지), 웹 기록, 비정상 종료 로그.
+수집하지 않음: 위치, 연락처(기기 주소록), 사진·동영상, 오디오(말로 입력은 기기 음성 인식이 처리), 금융 정보, 웹 기록, 비정상 종료 로그.
 
 ## 4. 비공개 테스트 트랙
 
