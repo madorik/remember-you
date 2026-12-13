@@ -54,11 +54,24 @@ export interface AppliedPerson {
   isNew: boolean;
   /** 적은 줄(더하기·바꾸기·빼기 모두) */
   lines: EffectLine[];
-  /** 되돌릴 수 있는 것(더하기·바꾸기)이 있다 */
-  undoable: boolean;
-  /** 이번 확인 앞에 그 메모에 이미 남아 있던 일의 수: 되돌리기는 그 뒤(이번에 붙은 일)만 되돌린다 */
+  /**
+   * 이번 확인이 바꾼 칸(더하기·바꾸기·빼기 모두)의 옛 값과 적은 값: 되돌리기가 그대로 쓴다(지금 값이 적은 값 그대로일 때만 옛 값으로).
+   * 바뀐 칸이 없으면 빈 목록 — 되돌릴 게 없으니 되돌리기를 내놓지 않는다
+   */
+  undo: UndoStep[];
+  /** 이번 확인 앞에 그 메모에 이미 남아 있던 일의 수: 되돌리기가 메모에서 이번에 붙은 일(그 뒤)만 걷어 낸다 */
   from: number;
 }
+
+/** 칸 하나를 되돌릴 때 쓰는 값: 이번 확인 앞의 칸(없었으면 null)과 이번에 적은 칸 */
+export interface UndoStep {
+  section: Section;
+  before: unknown;
+  after: unknown;
+}
+
+/** 되돌릴 수 있나: 바뀐 칸이 하나라도 있다 */
+export const undoable = (p: Pick<AppliedPerson, "undo">): boolean => p.undo.length > 0;
 
 /** 확인한 결과 */
 export interface ConfirmResult {
@@ -66,6 +79,22 @@ export interface ConfirmResult {
   people: AppliedPerson[];
   /** 이번에 새로 만든 사람 수 */
   created: number;
+  /** 아직 저장하지 않은 메모를 이번에 처음 저장했고, 이 계정의 첫 메모다(저장해 둔 메모를 확인한 때는 늘 false). 화면이 첫 메모 뒤 '알림 받기' 안내를 띄울 차례를 정한다 */
+  first: boolean;
+}
+
+/** 아직 저장하지 않은 메모(사람을 못 골라 AI가 먼저 사람을 찾은 메모): '기억해 두기'가 메모까지 저장한다. via는 말로·글로 적었나(이용 기록) */
+export interface UnsavedMemo {
+  text: string;
+  via: "voice" | "text";
+}
+
+/**
+ * 처음부터 꺼 둘 줄: 알레르기·못 먹는 것을 빼거나 바꾸는 줄(안전에 관한 것이라 사람이 직접 켜야 적는다).
+ * 켜지 않으면 적지 않으니, 말을 잘못 알아들어 알레르기가 조용히 지워지는 일이 없다
+ */
+export function defaultOff(groups: readonly ProposalGroup[]): string[] {
+  return groups.flatMap((g) => g.lines.filter((l) => l.section === "safety" && l.op !== "add").map((l) => l.key));
 }
 
 /** 줄의 값 글: 더하기는 값 그대로, 바꾸기는 '땅콩으로 바꾸기', 빼기는 '땅콩 빼기'(값이 없으면 '모두 지우기') */

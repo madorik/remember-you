@@ -45,5 +45,6 @@ test("선물 칸: 다른 사람 기록의 '해주고 싶은 선물'은 기본으
 test("보낼 항목들: 적어 둔 것만, 중요한 순서(생일 → 알레르기 → …)", () => {
   const parts = shareParts(SECTIONS_BY_IMPORTANCE, card, "ko", ko);
   assert.deepEqual(parts.map((p) => p.section), ["dates", "safety", "taste", "gifts", "sizes", "favorites"]);
-  assert.equal(parts[1]!.title, "건강과 알레르기");
+  // 나의 기록에는 건강 칸이 없어 예전 이름 그대로(사람 기록의 항목 이름만 '건강과 알레르기')
+  assert.equal(parts[1]!.title, "알레르기와 못 먹는 음식");
 });

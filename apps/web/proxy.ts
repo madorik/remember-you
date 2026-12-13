@@ -40,7 +40,7 @@ export function proxy(request: NextRequest) {
     // 로그인한 채로 앱을 열면 시작 화면을 그리지(세션 확인 DB 왕복) 않고 바로 홈으로. 온보딩 전이면 홈이 온보딩으로 보낸다.
     // 쿠키가 낡았으면 홈이 /?next=…로 돌려보내고, ?next가 있으면 여기서 다시 튕기지 않으니 돌고 돌지 않는다
     const home = request.nextUrl.clone();
-    // 웹은 로그인·가입만이라 막는 브라우저는 앱 받기 화면으로(앱 안은 그대로 홈). 거기서도 쿠키가 낡았으면 /?next=…로 돌려보내 돌고 돌지 않는다
+    // 폰 브라우저(아이폰, Play 공개 뒤엔 안드로이드 폰도)는 로그인·가입까지만이라 앱 받기 화면으로(앱 안·PC·태블릿은 그대로 홈). 거기서도 쿠키가 낡았으면 /?next=…로 돌려보내 돌고 돌지 않는다
     home.pathname = webGateFor(request.headers.get("user-agent")) ? "/app" : "/home";
     home.search = "";
     return NextResponse.redirect(home);

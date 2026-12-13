@@ -251,14 +251,14 @@ export function HomeView({ locale, avatar, today, people, answers, memos, isAdmi
         <p className="mx-4 mt-2.5 flex h-[72px] shrink-0 items-center justify-center rounded-[24px] bg-white text-[14px] font-semibold text-muted">{t("cal.upcomingEmpty")}</p>
       )}
 
-      {/* 최근 메모: 사람 메모장에 적은 글. 누르면 그 사람 화면 */}
+      {/* 최근 메모: 사람 메모장에 적은 글(여러 사람에게 쓴 같은 글은 한 장). 누르면 그 사람(여럿이면 첫 사람) 화면 */}
       {memos.length ? (
         <>
           <SectionHead title={t("home.recentMemos")} href="/people" linkText={t("home.all")} />
           <div className="mx-4 mt-2.5 grid shrink-0 grid-cols-2 gap-2.5">
             {memos.map((m) => {
-              const who = personOf(m.contactId);
-              return <MemoCard key={m.id} href={`/people/${m.contactId}`} avatar={who?.avatar ?? null} name={who ? displayName(who) : ""} body={m.body} when={memoWhen(m)} />;
+              const who = m.contactIds.flatMap((id) => personOf(id) ?? []).map((p) => ({ avatar: p.avatar, name: displayName(p) }));
+              return <MemoCard key={m.id} href={`/people/${m.contactIds[0]}`} people={who} body={m.body} when={memoWhen(m)} />;
             })}
           </div>
         </>

@@ -11,7 +11,7 @@ export interface Faq {
 }
 
 /** 시작 화면 내용(질문·가이드 링크)을 마지막으로 고친 날(YYYY-MM-DD). 고치면 이 날짜도 바꾼다(사이트맵 수정일·구조화 데이터) */
-export const LANDING_UPDATED_ON = "2026-12-12";
+export const LANDING_UPDATED_ON = "2026-12-13";
 
 export const START_FAQ: Faq[] = [
   {
@@ -50,6 +50,6 @@ export const START_FAQ: Faq[] = [
   },
   {
     q: "어디서 쓸 수 있나요?",
-    a: "iPhone 앱(App Store)에서 써요. 안드로이드 앱은 준비 중이에요. 웹은 소개·선물 가이드를 보고 가입하는 곳이고, 상대가 답하는 물어보기 링크는 앱 없이 웹에서 열려요.",
+    a: "iPhone 앱(App Store)에서 써요. 안드로이드 앱은 준비 중이에요. 컴퓨터·태블릿에서는 웹에서도 쓸 수 있고, 상대가 답하는 물어보기 링크는 앱 없이 웹에서 열려요.",
   },
 ];

@@ -20,6 +20,8 @@ export function cardLabels(t: T): CardLabels {
     ask: t("memo.card.ask"),
     confirm: t("memo.card.confirm"),
     skip: t("memo.card.skip"),
+    found: t("memo.card.found"),
+    pick: t("memo.card.pick"),
     date: t("memo.card.date"),
     group: t("memo.card.group", { name: "{name}" }),
   };

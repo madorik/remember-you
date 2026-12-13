@@ -427,9 +427,6 @@ export function MemoPad({
   const [toast, setToast] = useState<{ id: number; text: string; error: boolean } | null>(null);
   const [saving, startSave] = useTransition();
   const [skipping, startSkip] = useTransition();
-  // 저장한 뒤 메모 화면 위에 뜨는 카드('이렇게 기억해 둘까요?'까지의 진행): 상태는 useRemember가 든다
-  const rem = useRemember({ onError: () => say(labels.error, true) });
-  const flow = rem.flow;
   // 사진에서 글을 읽어 오는 중
   const [reading, setReading] = useState(false);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -456,6 +453,10 @@ export function MemoPad({
   const liveRef = useRef<Heard>(NOTHING);
   // 말로 적은 글이 들어 있나(저장 기록에 말로·글로를 가른다)
   const voiced = useRef(false);
+  // 사람을 못 골라 AI에게 사람을 찾게 했는데 아무도 못 찾은 글(같은 글을 다시 저장해도 AI를 또 부르지 않는다)
+  const missed = useRef("");
+  // 사람을 찾는 중(저장 단추를 연달아 눌러도 한 번만)
+  const finding = useRef(false);
   const toastTimer = useRef(0);
   const listId = useId();
   const atId = useId();
@@ -548,6 +549,19 @@ export function MemoPad({
     setToast({ id: Date.now(), text: message, error });
     toastTimer.current = window.setTimeout(() => setToast(null), 3200);
   };
+
+  // 저장한 뒤 메모 화면 위에 뜨는 카드('이렇게 기억해 둘까요?'까지의 진행): 상태는 useRemember가 든다
+  const rem = useRemember({
+    onError: () => say(labels.error, true),
+    // 사람을 못 골라 저장 전에 사람을 찾았던 메모가 '기억해 두기'로 실제 저장됐다: 저장 뒤 해 오던 일을 이때 한다(리뷰 부탁의 메모 수 · 첫 메모 뒤 알림 안내 · 쓰던 글 지우기)
+    onSaved: (r) => {
+      markMemoSaved();
+      if (r.first) markRemindPending(r.people.map((p) => p.contactId), !!onboarding);
+      voiced.current = false;
+      clearDraft(tabStore(), draftId);
+    },
+  });
+  const flow = rem.flow;
 
   // 앱이 '공유 받기'로 넘긴 글(sessionStorage)을 꺼내 본문에 채우고, 키와 주소의 shared=1을 지운다(새로고침해도 다시 채우지 않게).
   // 이 화면이 이미 열려 있을 때 두 번째 공유가 와도(같은 주소로 다시 /voice?shared=1) shared=1이 다시 나타나는 때마다 읽는다:
@@ -805,11 +819,10 @@ export function MemoPad({
     );
     const ids = picked.flatMap((t) => (t.kind === "person" ? [t.id] : []));
     const newNames = picked.flatMap((t) => (t.kind === "new" ? [t.name] : []));
-    // 아무도 못 정했으면 추천 사람 칩이나 이름 칸이 이미 보이는 상태라 알리기만 한다
-    if (!ids.length && !newNames.length) return say(labels.pickWho, true);
-    putTags(picked);
-    if (pending.kind === "tag" || pending.kind === "dup") resetName(picked);
-    if (listening) {
+    const via = voiced.current ? "voice" : "text";
+    // 듣는 중에 눌렀으면 지금까지 들은 말까지 본문으로 굳히고 듣기를 끝낸다
+    const settleListening = () => {
+      if (!listening) return;
       halt();
       web.current = null;
       native.current?.cancel();
@@ -817,8 +830,30 @@ export function MemoPad({
       setListening(false);
       hear(NOTHING);
       setText(body);
+    };
+    // 아무도 못 정했으면(칩·@이름·적어 둔 이름이 하나도 없다) AI가 글에서 사람을 먼저 찾아 '이렇게 기억해 둘까요?'로 묻는다: 아직 아무것도 저장하지 않는다.
+    // 아무도 못 찾으면(같은 글을 이미 못 찾았던 때도) 추천 사람 칩이나 이름 칸이 이미 보이는 상태라 알리기만 한다
+    if (!ids.length && !newNames.length) {
+      if (finding.current) return;
+      if (missed.current === body) return say(labels.pickWho, true);
+      settleListening();
+      // 저장 전이라 startSave(전환)로 감싸지 않는다: 읽는 중 카드가 바로 떠야 하고, 카드가 뜨면 뒤 화면은 막힌다
+      finding.current = true;
+      void (async () => {
+        try {
+          const r = await rem.find({ text: body, via, tz: onboarding ? browserZone() : null }, dropped.current);
+          if (r.found || !alive.current) return;
+          if (r.state === "nothing" || r.state === "known") missed.current = body;
+          say(labels.pickWho, true);
+        } finally {
+          finding.current = false;
+        }
+      })();
+      return;
     }
-    const via = voiced.current ? "voice" : "text";
+    putTags(picked);
+    if (pending.kind === "tag" || pending.kind === "dup") resetName(picked);
+    settleListening();
     startSave(async () => {
       // 첫 메모는 저장하면 온보딩이 끝난다
       const r = await (onboarding ? saveFirstMemo(body, ids, via, newNames, browserZone()) : saveMemo(body, ids, via, newNames)).catch(() => null);
@@ -833,6 +868,10 @@ export function MemoPad({
       void rem.start(saved, r.notes, r.created.length > 0);
     });
   };
+
+  /** 카드 첫 줄: 저장한 메모는 '{이름} 메모장에 저장했어요', 아직 저장하지 않은 메모(사람을 못 골라 사람을 찾았다)는 읽는 중에는 없고 제안에는 '메모에서 사람을 찾았어요'(저장하고 나면 저장했어요) */
+  const cardHeader = (f: NonNullable<typeof flow>) =>
+    f.unsaved && !f.saved.length ? (f.phase === "thinking" ? "" : labels.card.found) : labels.savedTo.replace("{names}", f.saved.map((p) => p.name).join(", "));
 
   /** 카드의 '{이름} 보기': 그 사람 화면으로(더한 것이 있으면 기억해 둔 것 칸, 없으면 메모장 칸). 정리가 끝난 뒤라 화면은 새 기록 그대로 그려진다 */
   const openPerson = (personId: string, added: boolean) => {
@@ -858,11 +897,18 @@ export function MemoPad({
     window.setTimeout(() => box.current?.focus(), 0);
   };
 
-  /** 카드의 '그냥 둘게요'(또는 Esc): 아무것도 적지 않고 닫는다(메모는 이미 저장됐다). 온보딩에서는 가려던 곳(없으면 방금 만든 사람 화면)으로 간다 */
+  /** 카드의 '그냥 둘게요'(또는 Esc): 아무것도 적지 않고 닫는다(메모는 이미 저장됐다). 온보딩에서는 가려던 곳(없으면 방금 만든 사람 화면)으로 간다. 저장 전 메모 카드의 '직접 고를게요'는 닫고 이름 칸을 연다 */
   const skipAsk = () => {
     const f = flow;
     if (!f || f.phase !== "ask") return;
     rem.skip();
+    // 아직 저장하지 않은 메모('직접 고를게요'·Esc): 아무것도 저장하지 않고 카드만 닫는다. 글은 그대로 두고 사람을 직접 고르게 이름 칸을 연다
+    if (f.unsaved) {
+      rem.close();
+      // 기억해 두다 실패했지만 사람은 이미 만들어졌다면 이름 칸·추천이 그 사람을 알도록 목록을 다시 받는다
+      if (f.fresh) router.refresh();
+      return openNaming();
+    }
     if (onboarding) return openPerson(f.saved[0]!.id, false);
     continueWriting();
   };
@@ -1309,7 +1355,7 @@ export function MemoPad({
           flow={flow}
           today={today}
           avatars={avatars}
-          labels={{ ...labels.card, newBadge: labels.newBadge, saved: labels.savedTo.replace("{names}", flow.saved.map((p) => p.name).join(", ")), view: onboarding && onboarding.next !== "/home" ? onboarding.labels.next : labels.card.view }}
+          labels={{ ...labels.card, newBadge: labels.newBadge, saved: cardHeader(flow), view: onboarding && onboarding.next !== "/home" ? onboarding.labels.next : labels.card.view }}
           oneButton={!!onboarding && onboarding.next !== "/home"}
           onToggle={rem.toggle}
           onToggleAll={rem.toggleAll}

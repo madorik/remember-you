@@ -8,7 +8,7 @@ import { Icon } from "@/components/marks";
 import { Mascot } from "@/components/Mascot";
 import { useDialog } from "@/components/Sheet";
 import { Pill } from "@/components/ui";
-import { checkedCount, dateFromInput, dateInputValue, groupState, proposalValue, type ProposalGroup, type ProposalLine } from "@/lib/remember";
+import { checkedCount, dateFromInput, dateInputValue, groupState, proposalValue, undoable, type ProposalGroup, type ProposalLine } from "@/lib/remember";
 import { groupResults, lineText, resultKind, type PersonResult } from "@/lib/save-result";
 import type { RememberFlow } from "./useRemember";
 
@@ -33,6 +33,10 @@ export interface SaveCardLabels {
   confirm: string;
   /** 그냥 둘게요 */
   skip: string;
+  /** 메모를 아직 저장하지 않은 카드의 첫 줄(사람을 못 골라 AI가 사람을 찾았다): 부른 쪽이 saved 자리에 채운다 */
+  found: string;
+  /** 직접 고를게요(저장 전 메모 카드의 그냥 둘게요 자리) */
+  pick: string;
   /** 날짜 바꾸기(날짜 칸의 이름) */
   date: string;
   /** "{name} 모두 고르기"(한 사람 묶음을 켜고 끄는 단추의 이름) */
@@ -188,8 +192,9 @@ function Group({
  * ① 저장했어요 ✓(saved 글이 있을 때) → ② 읽는 중(캐릭터가 책을 읽으며 살짝 흔들린다. 움직임 줄이기면 멈춘다) →
  * ③ '이렇게 기억해 둘까요?': 사람마다 묶은 줄(칸 · 값, 다 켜져 있다. 눌러 끄고 켠다, 사람 머리는 그 사람 줄을 한꺼번에) 아래에 '그냥 둘게요' · '기억해 두기'(켠 줄만) →
  * ④ 기억해 둠: '기억해 둔 것에 더했어요'와 적은 줄, '{이름} 보기' · '되돌리기' · '계속 쓰기' — 제안할 게 없었으면 '새로 더할 건 없었어요'·'이미 알고 있던 내용이에요'·'정리하지 못했어요'.
- * 단추 줄은 안쪽 스크롤 밖에 붙어 줄이 많아도 가려지지 않고, 카드는 화면 위아래(홈 막대·아래 메뉴) 안에 들어간다. 읽는 중·적는 중에는 눌러 닫을 곳이 없다.
- * 답하지 않고 닫으면(Esc·그냥 둘게요) 아무것도 적지 않는다
+ * 단추 줄은 안쪽 스크롤 밖에 붙어 줄이 많아도 가려지지 않고, 카드는 화면 위아래(홈 막대·아래 메뉴) 안에 들어간다. 읽는 중에는 onCancel을 줬을 때만(사람 화면) 닫을 수 있고, 적는 중에는 눌러 닫을 곳이 없다.
+ * 답하지 않고 닫으면(Esc·그냥 둘게요) 아무것도 적지 않는다.
+ * 메모를 아직 저장하지 않은 카드(flow.unsaved: 사람을 못 골라 AI가 사람을 찾았다)는 첫 줄이 '저장했어요' 대신 사람을 찾았다는 제목이고, '그냥 둘게요' 자리에 '직접 고를게요'가 오며, 기억해 두면 그때 메모가 저장된다
  */
 export function SaveCard({
   flow,
@@ -205,6 +210,8 @@ export function SaveCard({
   onOpen,
   onUndo,
   onContinue,
+  onCancel,
+  cancelLabel = "",
 }: {
   flow: RememberFlow;
   labels: SaveCardLabels;
@@ -225,6 +232,10 @@ export function SaveCard({
   onUndo: () => void;
   /** 닫고 이어서(계속 쓰기). 없으면(온보딩) 보이지 않는다 */
   onContinue?: () => void;
+  /** AI가 읽는 중에 닫는다(Esc·닫기 단추). 늦게 끝난 결과는 카드를 다시 띄우지 않는다. 없으면 읽는 중에는 닫을 곳이 없다 */
+  onCancel?: () => void;
+  /** 읽는 중 닫기 단추의 이름(onCancel과 같이 준다) */
+  cancelLabel?: string;
 }) {
   const { phase, state, groups, off, dates, reverted, reverting } = flow;
   const asking = phase === "ask" || phase === "applying";
@@ -234,9 +245,12 @@ export function SaveCard({
   );
   const dialog = useDialog(() => {
     if (phase === "ask") onSkip();
+    else if (phase === "thinking") onCancel?.();
     else if (phase === "result" || phase === "applied") onContinue?.();
   });
   const added = !reverted && results.some((r) => r.lines.length > 0);
+  // 되돌리기는 이번에 바뀐 칸이 있을 때만 내놓는다(되돌릴 게 없는데 되돌렸다고 하지 않게)
+  const canUndo = phase === "applied" && added && flow.applied.some(undoable);
   // 메모가 들어간 사람이 여럿이면 적은 줄마다 누구 것인지 이름을 붙인다(한 사람 것만 적어도)
   const many = results.length > 1;
   // 단계가 바뀌어 단추가 나오면 큰 단추로 포커스를 옮긴다(키보드·스크린리더가 바로 이어 가게)
@@ -333,10 +347,17 @@ export function SaveCard({
         </div>
 
         {/* 단추 줄: 안쪽 스크롤 밖에 붙는다 */}
+        {phase === "thinking" && onCancel && cancelLabel ? (
+          <div className="flex shrink-0 items-center justify-end px-5 pb-[18px] pt-2">
+            <button type="button" onClick={onCancel} className="relative flex min-h-11 items-center rounded-full pl-3 text-[14px] font-semibold text-muted">
+              {cancelLabel}
+            </button>
+          </div>
+        ) : null}
         {asking ? (
           <div className="flex shrink-0 items-center justify-end gap-2 px-5 pb-[18px] pt-2">
             <Pill tone="soft" className="!h-11 !px-4" disabled={phase === "applying"} onClick={onSkip}>
-              {labels.skip}
+              {flow.unsaved ? labels.pick : labels.skip}
             </Pill>
             <Pill data-primary="" tone="primary" className="!h-11 !px-5" disabled={!confirmable} onClick={onConfirm}>
               {labels.confirm}
@@ -359,9 +380,9 @@ export function SaveCard({
                   );
                 })}
             </div>
-            {(phase === "applied" && added) || onContinue ? (
+            {canUndo || onContinue ? (
               <div className="flex items-center justify-between gap-2">
-                {phase === "applied" && added ? (
+                {canUndo ? (
                   <button type="button" onClick={onUndo} disabled={reverting} className="relative flex min-h-11 items-center gap-1 rounded-full pr-3 text-[14px] font-semibold text-muted disabled:opacity-60">
                     <Icon name="undo" size={16} strokeWidth={2} />
                     {labels.undo}

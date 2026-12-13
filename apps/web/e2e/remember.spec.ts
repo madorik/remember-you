@@ -244,7 +244,7 @@ test("상대적인 날짜 풀이: 풀어 읽은 말을 값 밑에 작게 보이�
   expect(saved?.anniversaries[0]).toMatchObject({ label: "생신 식사", once: true, spec: { year: picked.year, month: picked.month, day: picked.day } });
 });
 
-test("알레르기·못 먹는 것을 빼거나 바꾸는 줄도 조용히 버리지 않고 보여 주고, 켜 두면 적는다", async ({ page }) => {
+test("알레르기·못 먹는 것을 빼거나 바꾸는 줄은 조용히 버리지 않고 보여 주되 처음엔 꺼져 있고(직접 켜야 한다), 켜면 적는다", async ({ page }) => {
   needDb();
   const { contactId, author } = await newPerson(page, "초롱이");
   await putSection(author, contactId, "safety", { allergens: ["peanut", "shrimp"], allergyNote: "", dislikes: [], diets: [], health: [] });
@@ -255,6 +255,7 @@ test("알레르기·못 먹는 것을 빼거나 바꾸는 줄도 조용히 버�
         id: contactId,
         name: "초롱이",
         lines: [
+          likes("2", "마라탕"),
           { key: "0", op: "remove", section: "safety", label: "알레르기", value: "땅콩", target: "safety.allergens", codes: ["peanut"] },
           { key: "1", op: "replace", section: "safety", label: "식단", value: "채식", target: "safety.diets", codes: ["vegetarian"] },
         ],
@@ -263,13 +264,71 @@ test("알레르기·못 먹는 것을 빼거나 바꾸는 줄도 조용히 버�
   }));
   await write(page, contactId, "초롱이는 이제 땅콩 괜찮고 채식을 해");
   const card = dialog(page);
-  await expect(card.getByRole("checkbox", { name: "알레르기 · 땅콩 빼기" })).toBeChecked();
-  await expect(card.getByRole("checkbox", { name: "식단 · 채식으로 바꾸기" })).toBeChecked();
+  // 안전에 관한 줄(빼기·바꾸기)은 꺼져 있고, 더하기만 켜져 있다
+  await expect(card.getByRole("checkbox", { name: "알레르기 · 땅콩 빼기" })).not.toBeChecked();
+  await expect(card.getByRole("checkbox", { name: "식단 · 채식으로 바꾸기" })).not.toBeChecked();
+  await expect(card.getByRole("checkbox", { name: "좋아하는 음식 · 마라탕" })).toBeChecked();
+  // 켜지 않으면 적지 않는다: 마라탕만 적는다
+  await card.getByRole("checkbox", { name: "좋아하는 음식 · 마라탕" }).uncheck();
+  await expect(card.getByRole("button", { name: CONFIRM })).toBeDisabled();
+  await card.getByRole("checkbox", { name: "알레르기 · 땅콩 빼기" }).check();
+  await card.getByRole("checkbox", { name: "식단 · 채식으로 바꾸기" }).check();
   await card.getByRole("button", { name: CONFIRM }).click();
   await expect(card.getByText("기억해 둔 것에 더했어요")).toBeVisible();
   const s = await readSection<{ allergens: string[]; diets: string[] }>(author, contactId, "safety");
   expect(s?.allergens).toEqual(["shrimp"]);
   expect(s?.diets).toEqual(["vegetarian"]);
+  expect((await taste(author, contactId))?.likes ?? []).toEqual([]);
+});
+
+test("빼기·바꾸기도 되돌린다: 알레르기만 빼도 되돌리기가 있고, 눌러야 옛 값이 돌아오며(더하기와 섞여도 같이), 직접 고친 칸이면 되돌렸다고 하지 않고 오류를 보인다", async ({ page }) => {
+  needDb();
+  test.setTimeout(120_000);
+  const { contactId, author } = await newPerson(page, "초롱이");
+  const allergic = { allergens: ["peanut", "shrimp"], allergyNote: "", dislikes: [], diets: [], health: [] };
+  await putSection(author, contactId, "safety", allergic);
+  const removal = { key: "0", op: "remove" as const, section: "safety", label: "알레르기", value: "땅콩", target: "safety.allergens", codes: ["peanut"] };
+  await fakeOrganize(page, () => ({ state: "ok", groups: [{ id: contactId, name: "초롱이", lines: [removal] }] }));
+  await write(page, contactId, "초롱이는 이제 땅콩 괜찮아");
+  const card = dialog(page);
+
+  // ① 알레르기 빼기만 확인: 되돌리기가 있고, 누르면 땅콩이 돌아온다
+  await card.getByRole("checkbox", { name: "알레르기 · 땅콩 빼기" }).check();
+  await card.getByRole("button", { name: CONFIRM }).click();
+  await expect(card.getByText("기억해 둔 것에 더했어요")).toBeVisible();
+  expect((await safety(author, contactId))?.allergens).toEqual(["shrimp"]);
+  await card.getByRole("button", { name: "되돌리기" }).click();
+  await expect(card.getByText("되돌렸어요")).toBeVisible();
+  expect((await safety(author, contactId))?.allergens).toEqual(["peanut", "shrimp"]);
+  await expect.poll(() => events(page, "undo_press")).toEqual([{ source: "all", value: 1 }]);
+
+  // ② 더하기와 빼기가 섞인 확인: 둘 다 되돌린다(메모는 그대로, 메모가 더한 일은 걷어 낸다)
+  await fakeOrganize(page, () => ({ state: "ok", groups: [{ id: contactId, name: "초롱이", lines: [likes("1", "마라탕"), removal] }] }));
+  await write(page, contactId, "초롱이는 마라탕 좋아하고 땅콩 괜찮아");
+  await card.getByRole("checkbox", { name: "알레르기 · 땅콩 빼기" }).check();
+  await card.getByRole("button", { name: CONFIRM }).click();
+  await expect(card.getByText("기억해 둔 것에 더했어요")).toBeVisible();
+  expect((await safety(author, contactId))?.allergens).toEqual(["shrimp"]);
+  expect((await taste(author, contactId))?.likes).toEqual(["마라탕"]);
+  await card.getByRole("button", { name: "되돌리기" }).click();
+  await expect(card.getByText("되돌렸어요")).toBeVisible();
+  expect((await safety(author, contactId))?.allergens).toEqual(["peanut", "shrimp"]);
+  expect((await taste(author, contactId))?.likes ?? []).toEqual([]);
+  const noteIds = await noteIdsOf(contactId);
+  expect((await readNote(author, contactId, noteIds[noteIds.length - 1]!))?.effects).toEqual([]);
+
+  // ③ 확인한 뒤 그 칸을 직접 고쳤으면 되돌리지 못한다: '되돌렸어요'를 보이지 않고 오류를 알리고, 고친 값은 그대로다
+  await card.getByRole("button", { name: "계속 쓰기" }).click();
+  await fakeOrganize(page, () => ({ state: "ok", groups: [{ id: contactId, name: "초롱이", lines: [removal] }] }));
+  await write(page, contactId, "초롱이는 이제 땅콩 괜찮아");
+  await card.getByRole("checkbox", { name: "알레르기 · 땅콩 빼기" }).check();
+  await card.getByRole("button", { name: CONFIRM }).click();
+  await expect(card.getByText("기억해 둔 것에 더했어요")).toBeVisible();
+  await putSection(author, contactId, "safety", { ...allergic, allergens: ["shrimp", "egg"] });
+  await card.getByRole("button", { name: "되돌리기" }).click();
+  await expect(page.getByText("문제가 생겼어요. 다시 해 주세요.")).toBeVisible();
+  await expect(card.getByText("되돌렸어요")).toHaveCount(0);
+  expect((await safety(author, contactId))?.allergens).toEqual(["shrimp", "egg"]);
 });
 
 test("건강: 건강 줄은 사람의 '건강' 칸에 적히고(기억해 둔 것에 '건강'), 고치는 화면에 건강 칸이 있다. 나의 기록에는 건강 칸이 없다", async ({ page }) => {
@@ -298,9 +357,14 @@ test("건강: 건강 줄은 사람의 '건강' 칸에 적히고(기억해 둔 �
   await page.goto(`/people/${contactId}/edit/safety`);
   await expect(page.getByRole("heading", { name: "건강과 알레르기" })).toBeVisible();
   await expect(page.getByRole("textbox", { name: "건강", exact: true })).toHaveValue("무릎이 안 좋음");
+  // 나의 기록은 건강 칸이 없어 항목 이름도 예전 그대로('건강과 알레르기'는 사람 기록에만)
   await page.goto("/me/edit/safety");
-  await expect(page.getByRole("heading", { name: "건강과 알레르기" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "알레르기와 못 먹는 음식" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "건강과 알레르기" })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "건강", exact: true })).toHaveCount(0);
+  await page.goto("/me/edit");
+  await expect(page.getByText("알레르기와 못 먹는 음식", { exact: true })).toBeVisible();
+  await expect(page.getByText("건강과 알레르기")).toHaveCount(0);
 });
 
 test("나중에 찾기: 답하지 않고 나가도 메모장의 메모 시트에서 '기억해 둘 것 찾기'로 같은 제안을 다시 받아 기억해 둘 수 있다", async ({ page }) => {
@@ -376,6 +440,62 @@ test("메모 고치기: 글을 고치면 자동으로 적지 않고 같은 제�
   await card.getByRole("button", { name: SKIP }).click();
   await expect(dialog(page)).toHaveCount(0);
   expect((await taste(author, contactId))?.likes ?? []).toEqual([]);
+});
+
+test("사람 화면의 카드: 읽는 중에는 닫을 수 있고(늦게 끝난 제안은 카드를 다시 띄우지 않는다), 같은 메모의 다른 사람 '보기'는 그 사람 화면으로 간다", async ({ page }) => {
+  needDb();
+  test.setTimeout(120_000);
+  const { contactId } = await newPerson(page, "초롱이");
+  const mom = await idOf(page, "엄마");
+  // 메모 하나를 심는다(제안은 더할 게 없다고 하고 닫는다)
+  await fakeOrganize(page);
+  await write(page, contactId, "초롱이는 마라탕");
+  await expect(dialog(page).getByRole("button", { name: "계속 쓰기" })).toBeVisible();
+
+  // 이제 제안이 늦게(2.5초) 온다: 초롱이와 엄마 이야기
+  await fakeOrganize(page, () => ({
+    state: "ok",
+    delayMs: 2500,
+    groups: [
+      { id: contactId, name: "초롱이", lines: [likes("0", "순대")] },
+      { id: mom, name: "엄마", lines: [likes("1", "순대")] },
+    ],
+  }));
+  await page.goto(`/people/${contactId}?tab=memo`);
+  await page.getByRole("button", { name: /초롱이는 마라탕/ }).click();
+  await page.getByRole("button", { name: "고치기", exact: true }).click();
+  await page.getByRole("textbox", { name: "고치기", exact: true }).fill("초롱이는 순대를 좋아해");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+
+  // 읽는 중: 닫기가 있다. 닫으면 카드가 사라지고, 늦게 끝난 제안이 와도 다시 뜨지 않는다
+  const card = dialog(page);
+  await expect(card.getByText("기억해 둔 것으로 정리하는 중")).toBeVisible();
+  await card.getByRole("button", { name: "닫기" }).click();
+  await expect(card).toHaveCount(0);
+  await page.waitForTimeout(3500);
+  await expect(card).toHaveCount(0);
+  // Esc로도 닫는다
+  await page.getByRole("button", { name: /초롱이는 순대를 좋아해/ }).click();
+  await page.getByRole("button", { name: "고치기", exact: true }).click();
+  await page.getByRole("textbox", { name: "고치기", exact: true }).fill("초롱이는 순대를 좋아해, 엄마도");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(card.getByText("기억해 둔 것으로 정리하는 중")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+  await page.waitForTimeout(3500);
+  await expect(card).toHaveCount(0);
+
+  // 이번에는 끝까지: 기억해 두면 엄마에게도 적히고, '엄마 보기'는 엄마 화면으로 간다(이 화면에 머물지 않는다)
+  await page.getByRole("button", { name: /초롱이는 순대를 좋아해, 엄마도/ }).click();
+  await page.getByRole("button", { name: "고치기", exact: true }).click();
+  await page.getByRole("textbox", { name: "고치기", exact: true }).fill("초롱이는 순대를 좋아해, 엄마도 좋아해");
+  await page.getByRole("button", { name: "저장", exact: true }).click();
+  await expect(card.getByRole("heading", { name: ASK })).toBeVisible({ timeout: 15_000 });
+  await card.getByRole("button", { name: CONFIRM }).click();
+  await expect(card.getByText("기억해 둔 것에 더했어요")).toBeVisible();
+  await card.getByRole("button", { name: "엄마 보기" }).click();
+  await expect(page).toHaveURL(new RegExp(`/people/${mom}\\?tab=remembered$`));
+  await expect(page.getByRole("heading", { name: "엄마" })).toBeVisible();
 });
 
 test("되돌리기·지우기 기록: 카드의 되돌리기는 더한 것만 되돌리고, 메모 지우기는 같이 지웠는지를 남긴다(이용 기록에는 코드와 개수만)", async ({ page }) => {

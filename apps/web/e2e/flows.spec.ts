@@ -1246,7 +1246,7 @@ test("검색·AI 답변: 선물 가이드는 로그인 없이 열리고 구조�
   expect(hub.status()).toBe(200);
   expect(hub.headers()["x-robots-tag"]).toBeUndefined();
   await page.goto("/gifts");
-  await expect(page.getByRole("heading", { name: "누구에게, 얼마로 줄까요?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "마음 전할 선물, 금액대별로 골라 봤어요" })).toBeVisible();
   // 쿠팡 파트너스 대가성 고지: 공개 페이지도 맨 위(제목 H1 위)에 한 번만
   await expectDisclosureAboveTitle(page);
   await page.getByRole("link", { name: "부모님 선물" }).first().click();

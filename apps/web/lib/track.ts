@@ -91,10 +91,8 @@ export function track(name: ServerEvent | EventName, info: TrackInfo = {}): void
   trackMany([{ name, info }]);
 }
 
-/** 미리보기 수집기·검색 로봇이 연 것은 세지 않는다 */
-export function isBot(userAgent: string | null): boolean {
-  return /bot|crawl|spider|slurp|facebookexternalhit|kakaotalk-scrap|scrap|preview|whatsapp|telegram|discord|line\/|headless|lighthouse/i.test(userAgent ?? "");
-}
+// 미리보기 수집기·검색 로봇이 연 것은 세지 않는다(isBot은 시험에서 바로 돌리려고 lib/usage.ts에 있다)
+export { isBot } from "./usage";
 
 /** 요청 머리글로 어디서(앱 웹뷰 'ReadmeApp (ios|android)' 아니면 웹) */
 export function platformOf(userAgent: string | null): "ios" | "android" | "web" {

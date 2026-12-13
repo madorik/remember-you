@@ -520,6 +520,9 @@ export const ko = {
 
   "section.safety": "건강과 알레르기",
   "section.safety.sub": "건강, 알레르기, 못 먹는 것, 식단, 꼭 알려 둘 말",
+  // 나의 기록에는 건강 칸이 없다(사람 기록에만): 나는 예전 이름
+  "section.safety.me": "알레르기와 못 먹는 음식",
+  "section.safety.me.sub": "알레르기, 못 먹는 것, 식단, 꼭 알려 둘 말",
   "section.taste": "좋아하는 음식과 매운맛",
   "section.taste.sub": "좋아하는 음식, 매운맛, 디저트, 요즘 마시는 것, 술",
   "section.sizes": "사이즈",
@@ -705,11 +708,10 @@ export const ko = {
   "privacy.appVersion": "앱 버전",
   "privacy.update": "업데이트",
   "privacy.latest": "최신 버전",
-  // 앱 받기 화면(/app): 웹은 로그인·가입만이라 로그인한 웹 방문자에게 보이는 화면
+  // 앱 받기 화면(/app): 폰 브라우저는 로그인·가입까지만이라 로그인한 폰 웹 방문자에게 보이는 화면
   "webGate.title": "기억해유는 앱에서 만나요",
   "webGate.appStore": "App Store에서 받기",
   "webGate.googlePlay": "Google Play에서 받기",
-  "webGate.scan": "휴대폰 카메라로 QR 코드를 찍어 앱을 받으세요",
   "webGate.deleteGuide": "계정 삭제 안내",
 
   "me.title": "나에 대한 기록",
@@ -789,6 +791,8 @@ export const ko = {
   "memo.card.ask": "이렇게 기억해 둘까요?",
   "memo.card.confirm": "기억해 두기",
   "memo.card.skip": "그냥 둘게요",
+  "memo.card.found": "메모에서 사람을 찾았어요",
+  "memo.card.pick": "직접 고를게요",
   "memo.card.date": "날짜 바꾸기",
   "memo.card.remove": "{value} 빼기",
   "memo.card.clear": "모두 지우기",

@@ -2,6 +2,7 @@
 
 import type { Locale } from "@readme/core";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useT } from "@/components/editors/shared";
 import { ShareButtons } from "@/components/ShareButtons";
 import { Sheet } from "@/components/Sheet";
@@ -9,7 +10,8 @@ import type { QrShape } from "@/lib/qr";
 
 /**
  * 설정의 '앱 공유하기' 줄: 누르면 시트가 올라와 다운로드 QR(옆 사람이 휴대폰 카메라로 찍는 용)과 보내기·링크 복사 단추를 보여 준다(링크 글자는 보이지 않는다).
- * 링크 하나(/get?from=share)가 보는 사람 기기에 맞는 스토어(아이폰 App Store, 안드로이드 Play)로 이어 준다
+ * 링크 하나(/get?from=share)가 보는 사람 기기에 맞는 스토어(아이폰 App Store, 안드로이드 Play)로 이어 준다.
+ * 이 줄은 노트 종이(Binder, z-index 1이 만드는 쌓임 층) 안에 있어서 시트를 그 안에 그리면 하단 메뉴(z 30) 뒤에 깔려 보내기 단추가 가려진다 → 눌렀을 때만 body에 바로 그린다
  */
 export function ShareAppRow({ locale, url, qr }: { locale: Locale; url: string; qr: QrShape }) {
   const t = useT(locale);
@@ -33,19 +35,22 @@ export function ShareAppRow({ locale, url, qr }: { locale: Locale; url: string; 
           </svg>
         </span>
       </button>
-      {open ? (
-        <Sheet id="share-app-sheet" title={t("privacy.shareApp")} closeLabel={t("common.close")} onClose={() => setOpen(false)} footer={<ShareButtons locale={locale} url={url} text={t("privacy.shareAppText")} />}>
-          <div className="flex flex-col gap-4 px-6 pb-3 pt-2">
-            {/* QR은 밝은 바탕에 어두운 점이어야 잘 읽혀서 흰 바탕 카드 안에 둔다 */}
-            <div className="mx-auto mt-2 rounded-[20px] bg-white p-3.5 shadow-card">
-              <svg role="img" aria-label={t("privacy.shareAppQr")} viewBox={`${-pad} ${-pad} ${span} ${span}`} width="208" height="208" shapeRendering="crispEdges" className="block">
-                <rect x={-pad} y={-pad} width={span} height={span} fill="#fff" />
-                <path d={qr.d} fill="#25233A" />
-              </svg>
-            </div>
-          </div>
-        </Sheet>
-      ) : null}
+      {open
+        ? createPortal(
+            <Sheet id="share-app-sheet" title={t("privacy.shareApp")} closeLabel={t("common.close")} onClose={() => setOpen(false)} footer={<ShareButtons locale={locale} url={url} text={t("privacy.shareAppText")} />}>
+              <div className="flex flex-col gap-4 px-6 pb-3 pt-2">
+                {/* QR은 밝은 바탕에 어두운 점이어야 잘 읽혀서 흰 바탕 카드 안에 둔다 */}
+                <div className="mx-auto mt-2 rounded-[20px] bg-white p-3.5 shadow-card">
+                  <svg role="img" aria-label={t("privacy.shareAppQr")} viewBox={`${-pad} ${-pad} ${span} ${span}`} width="208" height="208" shapeRendering="crispEdges" className="block">
+                    <rect x={-pad} y={-pad} width={span} height={span} fill="#fff" />
+                    <path d={qr.d} fill="#25233A" />
+                  </svg>
+                </div>
+              </div>
+            </Sheet>,
+            document.body,
+          )
+        : null}
     </>
   );
 }

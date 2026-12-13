@@ -28,6 +28,7 @@ import {
   type PartialCard,
   type Section,
 } from "@readme/core";
+import { meSectionTitle } from "./section-title";
 import type { T } from "./t";
 
 // 적어 둔 기록을 항목별 줄로 풀어 보여 주는 것(보내는 쪽 시트의 미리보기, 링크로 받은 기록을 보여 주는 화면). 화면의 항목 보기(components/SectionBody)와 같은 순서·같은 이름표로 쓴다.
@@ -153,6 +154,6 @@ export function sectionShareLines(section: Section, card: PartialCard, locale: L
 /** 보낼 수 있는 항목들(적어 둔 것만, 중요한 순서) */
 export function shareParts(sections: readonly Section[], card: PartialCard, locale: Locale, t: T, opts: { wishlist?: boolean } = {}): SharePart[] {
   return sections
-    .map((section) => ({ section, title: t(`section.${section}`), lines: sectionShareLines(section, card, locale, t, opts) }))
+    .map((section) => ({ section, title: meSectionTitle(t, section), lines: sectionShareLines(section, card, locale, t, opts) }))
     .filter((p) => p.lines.length > 0);
 }

@@ -67,7 +67,7 @@ export default async function Start({ searchParams }: { searchParams: Promise<{ 
             name: BRAND.ko.name,
             alternateName: ["기억해유 앱", "기억해U"],
             applicationCategory: "LifestyleApplication",
-            // iPhone 앱만(안드로이드는 Play 공개 전, 웹은 소개·가입·물어보기 답하기까지)
+            // iPhone 앱만(안드로이드는 Play 공개 전, 컴퓨터·태블릿은 웹에서도 쓸 수 있다)
             operatingSystem: "iOS",
             identifier: APP_ID,
             url: absoluteUrl("/"),

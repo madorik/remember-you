@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { DateSpec } from "@readme/core";
 import type { CaptureItem } from "../capture-ai";
-import { checkedCount, confirmKind, confirmLines, dateFromInput, dateInputValue, editableDate, groupState, lineCount, proposalText, proposalValue, toggleGroup, toggleLine, type ProposalGroup, type ProposalLine } from "../remember";
+import { checkedCount, confirmKind, confirmLines, dateFromInput, defaultOff, dateInputValue, editableDate, groupState, lineCount, proposalText, proposalValue, toggleGroup, toggleLine, undoable, type ProposalGroup, type ProposalLine } from "../remember";
 
 const item = (over: Partial<CaptureItem> = {}): CaptureItem => ({ who: { type: "existing", contactId: "mom", name: null }, op: "add", target: "taste.likes", text: "마라탕", codes: null, number: null, date: null, label: null, heard: null, ...over });
 const line = (key: string, over: Partial<ProposalLine> = {}): ProposalLine => ({ key, op: "add", section: "taste", label: "좋아하는 음식", value: "마라탕", date: null, heard: null, item: item(), ...over });
@@ -89,4 +89,24 @@ test("확인으로 보낼 줄: 켠 줄만, 새 사람은 이름으로·내 사�
   // 원본 항목은 바뀌지 않는다
   assert.deepEqual(plan.item.date, { calendar: "solar", month: 12, day: 15, year: 2026 });
   assert.deepEqual(confirmLines(groups, ["0", "1", "2", "3"], {}), []);
+});
+
+test("처음부터 꺼 둘 줄: 알레르기·못 먹는 것·식단·건강을 빼거나 바꾸는 줄만(더하기와 다른 칸은 켜 둔다)", () => {
+  const safety = (key: string, op: ProposalLine["op"]) => line(key, { op, section: "safety", label: "알레르기", value: "땅콩" });
+  const groups = [
+    group("엄마", "mom", [line("0"), safety("1", "remove"), safety("2", "replace"), safety("3", "add"), line("4", { op: "remove" })]),
+    group("아빠", null, [safety("5", "remove")], true),
+  ];
+  assert.deepEqual(defaultOff(groups), ["1", "2", "5"]);
+  // 처음 상태로 확인하면 꺼진 줄은 보내지 않는다(직접 켜야 적는다)
+  assert.deepEqual(
+    confirmLines(groups, defaultOff(groups), {}).map((l) => l.item.target),
+    ["taste.likes", "taste.likes", "taste.likes"],
+  );
+  assert.deepEqual(defaultOff([]), []);
+});
+
+test("되돌릴 수 있나: 이번 확인이 바꾼 칸이 하나라도 있을 때(빼기만 한 확인도)", () => {
+  assert.equal(undoable({ undo: [] }), false);
+  assert.equal(undoable({ undo: [{ section: "safety", before: { allergens: ["peanut"] }, after: { allergens: [] } }] }), true);
 });

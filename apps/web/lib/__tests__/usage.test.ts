@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parsePeriod } from "../period";
-import { CLIENT_EVENTS, SERVER_EVENTS, SOURCE_SPLIT_EVENTS, channelOf, featureLabel, normalizePath, pageLabel, uaInfo } from "../usage";
+import { CLIENT_EVENTS, LOGIN_FAIL_CODES, SERVER_EVENTS, SOURCE_SPLIT_EVENTS, channelOf, featureLabel, isBot, loginFailCode, normalizePath, pageLabel, uaInfo } from "../usage";
 
 test("화면 주소: 사람 id·토큰·쿼리를 지우고, 통계·API는 남기지 않는다", () => {
   assert.equal(normalizePath("/people/66e88902-1600-448b-a9e2-e17129846116/reminder?skip=a,b#picks"), "/people/:id/reminder");
@@ -89,4 +89,40 @@ test("리뷰 창 기록: source가 순간_까닭이라 통계 화면에서 메�
   assert.ok((SOURCE_SPLIT_EVENTS as readonly string[]).includes("review_ask"));
   assert.equal(featureLabel("review_ask:saved_memos"), "스토어 리뷰 창 띄움 · saved_memos");
   assert.equal(featureLabel("review_ask:answer_days"), "스토어 리뷰 창 띄움 · answer_days");
+});
+
+test("로봇 거르기: 라인 앱 안 브라우저(Line/13.x)는 사람이니 세고, 미리보기 수집기·검색 로봇만 뺀다", () => {
+  const IOS = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148";
+  // 사람이 여는 앱 안 브라우저
+  assert.equal(isBot(`${IOS} Safari/604.1 Line/13.1.0`), false);
+  assert.equal(isBot(`${IOS} KAKAOTALK 10.4.5`), false);
+  assert.equal(isBot(`${IOS} Instagram 330.0.0.20.113`), false);
+  assert.equal(isBot("Mozilla/5.0 (Linux; Android 14) Chrome/130.0.0.0 Mobile Safari/537.36"), false);
+  assert.equal(isBot(null), false);
+  // 라인의 미리보기 수집기와 그 밖의 로봇
+  assert.equal(isBot("Line-Poker/1.0"), true);
+  assert.equal(isBot("Linebot/2.0 (+https://help.line.me/)"), true);
+  assert.equal(isBot("facebookexternalhit/1.1"), true);
+  assert.equal(isBot("Googlebot/2.1 (+http://www.google.com/bot.html)"), true);
+  assert.equal(isBot("kakaotalk-scrap/1.0"), true);
+  assert.equal(isBot("Mozilla/5.0 HeadlessChrome/120.0"), true);
+});
+
+test("로그인 오류 코드 기록: 소셜 로그인이 붙이는 아는 코드만 남기고(긴 것은 20자 안 이름으로), 주소에 아무 글을 붙여도 other, 없으면 unknown", () => {
+  for (const code of ["access_denied", "invalid_code", "state_mismatch", "email_not_found"]) assert.equal(loginFailCode(code), code);
+  assert.equal(loginFailCode("unable_to_get_user_info"), "no_user_info");
+  assert.equal(loginFailCode("user_cancelled_authorize"), "user_cancelled");
+  assert.equal(loginFailCode("account_already_linked_to_different_user"), "linked_other_user");
+  assert.equal(loginFailCode("ACCESS_DENIED"), "access_denied");
+  assert.equal(loginFailCode(" invalid_code "), "invalid_code");
+  assert.equal(loginFailCode("hello_world_i_am_flooding"), "other");
+  assert.equal(loginFailCode("access_denied; drop table"), "other");
+  assert.equal(loginFailCode("a".repeat(500)), "other");
+  assert.equal(loginFailCode("constructor"), "other");
+  assert.equal(loginFailCode("__proto__"), "other");
+  assert.equal(loginFailCode(""), "unknown");
+  assert.equal(loginFailCode(undefined), "unknown");
+  assert.equal(loginFailCode(["access_denied"]), "unknown");
+  // 기록 source는 영문 소문자·밑줄 20자 안(이용 기록 DB 제약): 남는 이름은 모두 그 모양이다
+  for (const name of [...Object.values(LOGIN_FAIL_CODES), "other", "unknown"]) assert.match(name, /^[a-z_]{1,20}$/);
 });

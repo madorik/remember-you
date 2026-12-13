@@ -124,6 +124,16 @@
     color: inherit;
     letter-spacing: inherit;
   }
+  /* 마우스가 있는 기기(PC)에서는 누를 수 있는 것 위에서 손가락 커서(Tailwind 4는 단추 커서를 화살표로 둔다). 터치 기기는 해당 없음 */
+  @media (hover: hover) and (pointer: fine) {
+    button:not(:disabled),
+    a[href],
+    summary,
+    select,
+    [role="button"]:not([aria-disabled="true"]) {
+      cursor: pointer;
+    }
+  }
   /* 제목은 굵게(Pretendard 800), 크기는 각 화면이 정한다(화면 제목 28, 구역 제목 16~17) */
   h1,
   h2,

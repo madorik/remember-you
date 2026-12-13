@@ -14,10 +14,11 @@ test("시작 화면 질문: 빈 칸이 없고 질문이 겹치지 않는다", ()
   }
 });
 
-test("시작 화면 질문: 안드로이드 앱은 '준비 중'까지만(Play 공개 전), 스토어 주소·'웹에서 쓴다'는 말은 없다", () => {
+test("시작 화면 질문: 안드로이드 앱은 '준비 중'까지만(Play 공개 전), 스토어 주소는 없고 웹은 컴퓨터·태블릿에서 쓸 수 있다고만 한다", () => {
   const where = START_FAQ.find((f) => f.q === "어디서 쓸 수 있나요?")!.a;
   assert.match(where, /iPhone 앱/);
   assert.match(where, /안드로이드 앱은 준비 중/);
+  assert.match(where, /컴퓨터·태블릿에서는 웹에서도/);
   const all = START_FAQ.map((f) => f.a).join(" ");
   assert.doesNotMatch(all, /Google Play|구글 플레이|웹 브라우저에서 쓸/i);
   // 안드로이드를 말하는 곳은 그 한 곳뿐

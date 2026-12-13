@@ -2,7 +2,8 @@ import { expect, test, type Browser, type Page } from "@playwright/test";
 import { ko } from "@readme/core";
 import { ADMIN_KEY, signIn } from "./helpers";
 
-// 웹은 로그인·가입만(lib/web-gate-core.ts): 웹 브라우저로 로그인하면 앱 화면 대신 앱 받기 화면(/app)으로 간다.
+// 폰 브라우저는 로그인·가입까지만(lib/web-gate-core.ts): 아이폰 웹 브라우저로 로그인하면 앱 화면 대신 앱 받기 화면(/app)으로 간다.
+// PC·맥·태블릿(아이패드, 'Mobile'이 없는 안드로이드)은 막지 않고 웹 앱을 그대로 쓴다.
 // 개발 서버는 기본으로 막지 않으니 이 파일은 WEB_GATE=on으로 띄운 서버에서만 돈다. 예:
 //   WEB_GATE=on NEXT_PUBLIC_SITE_URL=http://localhost:3202 npx next dev --port 3202 --webpack
 //   WEB_GATE=on E2E_BASE_URL=http://localhost:3202 npx playwright test e2e/web-gate.spec.ts
@@ -12,6 +13,8 @@ test.skip(process.env.WEB_GATE !== "on", "WEB_GATE=on으로 띄운 서버에서�
 const IPHONE_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
 const DESKTOP_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const ANDROID_UA = "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
+const IPAD_UA = "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1";
+const ANDROID_TABLET_UA = "Mozilla/5.0 (Linux; Android 14; SM-X710) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
 const APP_UA = `${IPHONE_UA} ReadmeApp (ios)`;
 const SHOTS = process.env.SHOTS;
 const DESKTOP = { userAgent: DESKTOP_UA, viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 } as const;
@@ -85,7 +88,7 @@ test.describe("아이폰 브라우저", () => {
 
   test("로그인 없이 열리는 곳은 그대로 열린다(선물 가이드·약관·삭제 안내·지원·받은 기록·통계)", async ({ page, request }) => {
     for (const [path, name] of [
-      ["/gifts", /줄까요/],
+      ["/gifts", /선물/],
       ["/privacy-policy", /개인정보/],
       ["/terms", /이용약관/],
       ["/delete-account", /계정 삭제/],
@@ -132,26 +135,30 @@ test.describe("아이폰 브라우저", () => {
   });
 });
 
+/** 막지 않는 기기: 가입하면 평소처럼 온보딩, 건너뛰면 홈, 앱 화면은 그대로 열리고 /app·시작 화면은 홈으로 */
+async function expectFullWeb(page: Page) {
+  await login(page);
+  await expect(page).toHaveURL(/\/onboarding$/);
+  await page.getByRole("button", { name: "건너뛰기" }).click();
+  await expect(page).toHaveURL(/\/home$/);
+  for (const path of ["/people", "/voice", "/me", "/privacy", "/calendar"]) {
+    await page.goto(path);
+    await expect(page, path).toHaveURL(new RegExp(`${path}$`));
+  }
+  // 앱 받기 화면은 막지 않는 기기에서는 쓸 일이 없어 홈으로, 로그인한 채 시작 화면을 열어도 홈으로
+  await page.goto("/app");
+  await expect(page).toHaveURL(/\/home$/);
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByRole("heading", { name: ko["webGate.title"] })).toHaveCount(0);
+}
+
 test.describe("PC 브라우저", () => {
   test.use(DESKTOP);
 
-  test("QR과 스토어 링크가 있는 앱 받기 화면", async ({ page }) => {
-    await login(page);
-    await expect(page).toHaveURL(/\/app$/);
-    await expect(page.getByRole("heading", { name: ko["webGate.title"] })).toBeVisible();
-    // 폰 카메라로 찍는 QR(/get?from=web_gate)과 한 줄 안내, App Store 링크(Play는 공개 전이라 없다)
-    const qr = page.getByRole("img", { name: ko["privacy.shareAppQr"] });
-    await expect(qr).toBeVisible();
-    expect((await qr.boundingBox())!.width).toBeGreaterThanOrEqual(200);
-    await expect(page.getByText(ko["webGate.scan"])).toBeVisible();
-    await expect(page.getByRole("link", { name: ko["webGate.appStore"] })).toHaveAttribute("href", /^https:\/\/apps\.apple\.com\//);
-    await expect(page.getByRole("link", { name: ko["webGate.googlePlay"] })).toHaveCount(0);
-    await expectBottomClear(page);
-    await shot(page, "desktop-app");
-    await page.goto("/home");
-    await expect(page).toHaveURL(/\/app$/);
-    await page.goto("/onboarding");
-    await expect(page).toHaveURL(/\/app$/);
+  test("막지 않는다: 가입하면 온보딩, 앱 화면을 그대로 쓴다", async ({ page }) => {
+    await expectFullWeb(page);
+    await shot(page, "desktop-home");
   });
 
   test("통계(/admin)는 PC에서 관리자 키로 그대로 들어간다", async ({ page }) => {
@@ -162,6 +169,22 @@ test.describe("PC 브라우저", () => {
     await expect(page).toHaveURL(/\/admin$/);
     await expect(page.getByRole("link", { name: "앱으로 이동하기" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "요약", exact: true })).toBeVisible();
+  });
+});
+
+test.describe("아이패드 브라우저", () => {
+  test.use({ userAgent: IPAD_UA, viewport: { width: 820, height: 1180 } });
+
+  test("태블릿이라 막지 않는다", async ({ page }) => {
+    await expectFullWeb(page);
+  });
+});
+
+test.describe("안드로이드 태블릿 브라우저('Mobile' 없음)", () => {
+  test.use({ userAgent: ANDROID_TABLET_UA, viewport: { width: 800, height: 1280 } });
+
+  test("태블릿이라 막지 않는다", async ({ page }) => {
+    await expectFullWeb(page);
   });
 });
 

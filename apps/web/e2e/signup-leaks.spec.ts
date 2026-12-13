@@ -132,7 +132,23 @@ test.describe("앱 안 브라우저에서 구글 로그인", () => {
       await expect.poll(() => sources(anon, "inapp_escape")).toEqual(["kakaotalk"]);
       expect(await sources(anon, "login_tap")).toEqual(["google"]);
       expect(w.social).toEqual([]);
-      // 카카오톡은 아래 복사 줄 없이 곧바로 나간다
+      // 카카오톡은 아래 복사 줄 없이 곧바로 나간다(열렸다면 이 화면은 가려진다). 시험 브라우저는 kakaotalk: 주소를 열 곳이 없어 이 화면이 그대로니,
+      // 1.5초 뒤에는 빠져나가지 못한 것으로 보고 '링크 복사' 줄로 이어 준다
+      await expect(page.getByText("Safari에서 열어야")).toHaveCount(0);
+      await expect(page.getByText("Safari에서 열어야 Google 로그인이 돼요")).toBeVisible({ timeout: 6000 });
+      await expect(page.getByRole("button", { name: "링크 복사" })).toBeVisible();
+      await ctx.close();
+    });
+
+    test(`${label}: 외부 브라우저가 열려 이 화면이 포커스를 잃으면 '링크 복사' 줄은 나오지 않는다`, async ({ browser }) => {
+      const { ctx, page } = await newPage(browser, ua);
+      const w = watch(page);
+      await page.goto(LOGIN);
+      await google(page).click();
+      await expect.poll(() => w.nav.length).toBe(1);
+      // 외부 브라우저가 열린 것처럼 창이 포커스를 잃는다
+      await page.evaluate(() => window.dispatchEvent(new Event("blur")));
+      await page.waitForTimeout(2200);
       await expect(page.getByText("Safari에서 열어야")).toHaveCount(0);
       await ctx.close();
     });
@@ -197,6 +213,15 @@ test.describe("앱 안 브라우저에서 구글 로그인", () => {
     await expect(page.getByText("로그인을 마치지 못했어요")).toBeVisible();
     const anon = await anonOf(page);
     await expect.poll(() => sources(anon, "login_fail")).toEqual(["access_denied"]);
+    await ctx.close();
+  });
+
+  test("로그인 오류로 돌아온 화면에 아는 코드가 아닌 글을 붙여도 기록은 other 하나뿐이다(주소로 기록을 어지럽힐 수 없다)", async ({ browser }) => {
+    const { ctx, page } = await newPage(browser, `${IOS} Version/17.0 Safari/604.1`);
+    await page.goto("/login?next=%2Fhome&failed=1&error=zzz_flooding_the_log_" + Date.now());
+    await expect(page.getByText("로그인을 마치지 못했어요")).toBeVisible();
+    const anon = await anonOf(page);
+    await expect.poll(() => sources(anon, "login_fail")).toEqual(["other"]);
     await ctx.close();
   });
 });

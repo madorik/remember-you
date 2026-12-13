@@ -1,6 +1,7 @@
 "use client";
 
 import { formatDayFull, weekdayShort, type EffectLine, type Locale, type YMD } from "@readme/core";
+import { useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useId, useLayoutEffect, useState } from "react";
 import { removeNote, restoreNote } from "@/app/actions/capture";
 import { updateNote } from "@/app/actions/notes";
@@ -16,6 +17,7 @@ import { Sheet } from "@/components/Sheet";
 import { useUndoToast } from "@/components/UndoToast";
 import { noteMatches, noteParts, searchNeedle } from "@/lib/note-search";
 import { ORGANIZING_KEY, parseOrganizing } from "@/lib/organizing";
+import { personHref } from "@/lib/save-result";
 import type { BookTab as Tab } from "@/lib/person-tab";
 
 export interface BookNote {
@@ -168,6 +170,7 @@ export function PersonBook({
   labels: BookLabels;
 }) {
   const uid = useId();
+  const router = useRouter();
   const { tab, setTab, find, setFind } = useBookState();
   // 메모를 막 저장하고 온 화면이면(저장 표시가 있다) 기억해 둔 것이 기본이어도 방금 쓴 메모가 보이게 메모장을 연다(주소가 칸을 정했으면 그대로).
   // 그릴 틈 없이 바꾸려고 layout effect(앱 안 화면 이동은 서버가 그린 화면이 먼저 보이지 않아 깜박이지 않는다)
@@ -529,12 +532,16 @@ export function PersonBook({
               rem.skip();
               rem.close();
             }}
-            onOpen={(_id, added) => {
+            onOpen={(id, added) => {
               rem.close();
+              // 카드가 보인 다른 사람(같은 메모의 다른 사람·새 사람) 보기는 그 사람 화면으로
+              if (id !== contactId) return router.push(personHref(id, added));
               if (added) pick("remembered");
             }}
             onUndo={() => void rem.undo()}
             onContinue={rem.close}
+            onCancel={rem.close}
+            cancelLabel={labels.close}
           />
         ) : null}
       </div>

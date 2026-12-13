@@ -2,6 +2,7 @@ import { SECTIONS_BY_IMPORTANCE, formatSpec, formatSpecFull, type Locale, type P
 import Link from "@/components/AppLink";
 import { sectionSummary } from "@/components/SectionSummary";
 import type { T } from "@/lib/i18n";
+import { meSectionTitle } from "@/lib/section-title";
 
 /** 형광펜 띠(시안 N7): 글자 아래쪽 3분의 1에 연보라. 값 하나(낱말 단위)마다 따로 그어 줄이 바뀌어도 끊기지 않는다 */
 const HIGHLIGHT = "linear-gradient(transparent 58%, #E2DCFF 58%, #E2DCFF 92%, transparent 92%)";
@@ -31,7 +32,7 @@ function itemsOf(section: Section, card: PartialCard, locale: Locale, t: T): str
 
 /** 적어 둔 항목만(중요한 순서) */
 export function recordRows(card: PartialCard, locale: Locale, t: T): RecordRow[] {
-  return SECTIONS_BY_IMPORTANCE.map((section) => ({ section, label: t(`section.${section}` as "section.safety"), items: itemsOf(section, card, locale, t) })).filter((r) => r.items.length > 0);
+  return SECTIONS_BY_IMPORTANCE.map((section) => ({ section, label: meSectionTitle(t, section), items: itemsOf(section, card, locale, t) })).filter((r) => r.items.length > 0);
 }
 
 /**

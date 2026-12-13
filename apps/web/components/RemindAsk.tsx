@@ -44,13 +44,18 @@ export function RemindAsk({ locale, contactId, line, pushEnabled, webPushKey }: 
     if (!pending) return;
     void (async () => {
       const ok = pushEnabled && !remindAskShown() && (isNativeApp() ? await remindAlertsAskable() : webAskable(webPushKey));
-      // 개발 모드의 이중 실행이 표시를 먼저 지우지 않게, 끝까지 살아 있는 실행만 표시를 지우고 띄운다
+      // 개발 모드의 이중 실행이 표시를 먼저 지우지 않게, 끝까지 살아 있는 실행만 이어 간다
       if (gone) return;
-      clearRemindPending();
-      if (!ok) return;
-      holdForRemindAsk(); // 곧 뜬다: 스토어 리뷰 부탁은 이번 화면에서 비켜 간다
-      // 온보딩이면 사람 화면의 환영 알림이 지나간 뒤에(같은 자리를 쓴다)
+      // 물어보지 않기로 정했으면(알림을 끈 사람·이미 물어본 기기·알림을 못 쓰는 기기) 표시를 지운다
+      if (!ok) {
+        clearRemindPending();
+        return;
+      }
+      // 온보딩이면 사람 화면의 환영 알림이 지나간 뒤에(같은 자리를 쓴다). 표시는 시트가 실제로 뜰 때 지운다:
+      // 기다리는 사이에 이 화면을 떠나면 표시가 남아 다음에 이 사람 화면에 왔을 때 물어보고, 그동안 스토어 리뷰 부탁은 표시가 살아 있어 비켜 간다
       timer = window.setTimeout(() => {
+        clearRemindPending();
+        holdForRemindAsk(); // 떴다: 스토어 리뷰 부탁은 이번 화면에서 비켜 간다
         markRemindAskShown();
         signal("remind_ask", "shown");
         setOpen(true);

@@ -23,7 +23,7 @@ test("시작 화면: 자주 묻는 질문(접힌 답도 HTML에 있다)과 선�
   await expect(first.locator("p")).toBeHidden();
   await questions.first().click();
   await expect(first.locator("p")).toBeVisible();
-  // 아직 공개 전인 안드로이드 앱은 '준비 중'으로만 적고, 스토어·웹에서 쓴다고 하지 않는다
+  // 아직 공개 전인 안드로이드 앱은 '준비 중'으로만 적고, 스토어 이름은 쓰지 않는다(웹은 컴퓨터·태블릿에서 쓸 수 있다고만 한다)
   await expect(faq).not.toContainText(/Google Play|구글 플레이|Android 앱을 받/);
   await expect(faq.getByText(/안드로이드 앱은 준비 중/)).toHaveCount(1);
   // 낡은 사실(앱 잠금·Face ID·언어 바꾸기)은 없다

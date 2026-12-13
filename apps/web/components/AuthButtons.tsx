@@ -32,8 +32,30 @@ function AppleGlyph() {
 }
 
 /**
+ * 앱 안 브라우저를 빠져나가려고 주소를 바꾼 뒤: 진짜 브라우저가 열렸으면 이 화면이 가려지거나 포커스를 잃는다.
+ * 잠깐(1.5초) 뒤에도 이 화면이 그대로 보이고 있으면(빠져나가지 못했다) onStay를 부른다 — '주소 복사' 줄을 보이는 데 쓴다(설정의 watchStoreOpen과 같은 방식)
+ */
+function watchEscape(onStay: () => void) {
+  let left = false;
+  const onVisibility = () => {
+    if (document.visibilityState === "hidden") left = true;
+  };
+  const onBlur = () => {
+    left = true;
+  };
+  document.addEventListener("visibilitychange", onVisibility);
+  window.addEventListener("blur", onBlur);
+  window.setTimeout(() => {
+    document.removeEventListener("visibilitychange", onVisibility);
+    window.removeEventListener("blur", onBlur);
+    if (!left && document.visibilityState !== "hidden") onStay();
+  }, 1500);
+}
+
+/**
  * 구글 · Apple · 데모. 앱에서는 구글·Apple을 시스템 브라우저로. 이미 데모 계정이면 demo={false}(익명 로그인을 다시 하면 실패한다).
  * 앱 안 브라우저(카카오톡·인스타그램 등)에서는 구글이 로그인을 막으므로 구글 단추를 누르면 로그인을 시작하지 않고 진짜 브라우저로 빠져나간다(lib/inapp.ts).
+ * 빠져나가지 못하고 이 화면이 그대로면 1.5초 뒤 '주소 복사' 줄을 보인다.
  * 누른 뒤에만 움직인다(화면을 열 때 알아서 보내지 않는다)
  */
 export function AuthButtons({ locale, next, google, apple, demo: showDemo = true }: { locale: Locale; next: string; google: boolean; apple: boolean; demo?: boolean }) {
@@ -71,8 +93,11 @@ export function AuthButtons({ locale, next, google, apple, demo: showDemo = true
       const esc = inAppEscape(navigator.userAgent, window.location.href);
       if (esc) {
         signal("inapp_escape", esc.app);
-        if (esc.kind === "redirect") window.location.href = esc.to;
-        else setCopyRow("ask");
+        if (esc.kind === "redirect") {
+          // 열리지 않았으면(이 화면이 그대로 보이고 있으면) 주소 복사 줄로 이어 준다
+          watchEscape(() => setCopyRow((row) => row ?? "ask"));
+          window.location.href = esc.to;
+        } else setCopyRow("ask");
         return;
       }
     }

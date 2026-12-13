@@ -124,6 +124,8 @@ function wireLine(g: FakeGroup, l: FakeLine) {
  * 돌려주는 calls에는 부른 요청들이 쌓인다
  */
 export async function fakeOrganize(page: Page, answer: (notes: { contactId: string; noteId: string }[]) => OrganizeFake | Promise<OrganizeFake> = () => ({ state: "nothing" })) {
+  // 사람을 못 골라 저장 전에 AI가 사람을 찾는 길(proposeUnsaved)도 진짜 AI를 부르지 않게 기본은 '아무도 못 찾았다'로 막아 둔다(정해 둔 값은 fakeFind를 뒤에 달아 바꾼다)
+  await fakeFind(page, () => ({ state: "nothing" }));
   const calls: { contactId: string; noteId: string }[][] = [];
   await page.route(/\/(voice|onboarding|people\/[^/?#]+)(\?|$)/, async (route) => {
     const req = route.request();
@@ -137,16 +139,44 @@ export async function fakeOrganize(page: Page, answer: (notes: { contactId: stri
       return route.fallback();
     }
     if (!Array.isArray(args) || args.length !== 1 || !Array.isArray(args[0])) return route.fallback();
+    // 되돌리기(undoRemembered)도 [사람·메모 id…] 모양이라 undo가 든 것은 제안 요청이 아니다
+    if ((args[0] as Record<string, unknown>[]).some((n) => !n || typeof n !== "object" || "undo" in n)) return route.fallback();
     const notes = args[0] as { contactId: string; noteId: string }[];
     calls.push(notes);
     const a = await answer(notes);
     if (a.delayMs) await new Promise((r) => setTimeout(r, a.delayMs));
-    const groups = (a.groups ?? []).map((g) => ({ key: g.id ?? `new:${g.name}`, id: g.id ?? null, name: g.name, isNew: !g.id || !!g.isNew, lines: g.lines.map((l) => wireLine(g, l)) }));
-    return route.fulfill({
-      status: 200,
-      headers: { "content-type": "text/x-component" },
-      body: `0:{"a":"$@1","f":"","q":"","i":true,"b":"development"}\n1:${JSON.stringify({ state: a.state, groups, notes })}\n`,
-    });
+    return route.fulfill({ status: 200, headers: { "content-type": "text/x-component" }, body: proposalBody(a, notes) });
+  });
+  return { calls };
+}
+
+/** 제안 응답 몸(서버 동작이 돌려주는 모양): groups는 FakeGroup을 화면이 받는 모양으로 */
+function proposalBody(a: OrganizeFake, notes: { contactId: string; noteId: string }[]) {
+  const groups = (a.groups ?? []).map((g) => ({ key: g.id ?? `new:${g.name}`, id: g.id ?? null, name: g.name, isNew: !g.id || !!g.isNew, lines: g.lines.map((l) => wireLine(g, l)) }));
+  return `0:{"a":"$@1","f":"","q":"","i":true,"b":"development"}\n1:${JSON.stringify({ state: a.state, groups, notes })}\n`;
+}
+
+/**
+ * 사람을 못 골라 메모를 아직 저장하지 않았을 때 화면이 먼저 부르는 제안 서버 동작(proposeUnsaved: 글 하나를 받는다)의 응답을 정해 둔 값으로 바꿔 끼운다(진짜 AI를 부르지 않는다).
+ * 메모 쓰기·온보딩 화면에서만 가로챈다. 뒤에 단 것이 앞의 것보다 먼저 받으니 fakeOrganize가 달아 둔 기본 '아무도 못 찾음'을 이걸로 바꿀 수 있다.
+ * '기억해 두기'(confirmRemember · confirmFirstRemember)는 가짜가 아니라 진짜 서버가 받아 진짜 DB에 적는다. calls에는 부른 글들이 쌓인다
+ */
+export async function fakeFind(page: Page, answer: (text: string) => OrganizeFake | Promise<OrganizeFake>) {
+  const calls: string[] = [];
+  await page.route(/\/(voice|onboarding)(\?|$)/, async (route) => {
+    const req = route.request();
+    if (req.method() !== "POST" || !req.headers()["next-action"]) return route.fallback();
+    let args: unknown;
+    try {
+      args = JSON.parse(req.postData() ?? "");
+    } catch {
+      return route.fallback();
+    }
+    if (!Array.isArray(args) || args.length !== 1 || typeof args[0] !== "string") return route.fallback();
+    calls.push(args[0]);
+    const a = await answer(args[0]);
+    if (a.delayMs) await new Promise((r) => setTimeout(r, a.delayMs));
+    return route.fulfill({ status: 200, headers: { "content-type": "text/x-component" }, body: proposalBody(a, []) });
   });
   return { calls };
 }

@@ -89,18 +89,37 @@ export function EventCard({ href, avatar, name, date, badge }: { href: string; a
   );
 }
 
-/** 메모 카드(최근 메모): 윗띠 6px(사람 색) · 글 세 줄 · 얼굴 24 + 이름 + 적은 날 */
-export function MemoCard({ href, avatar, name, body, when }: { href: string; avatar: AvatarConfig | null; name: string; body: string; when: string }) {
-  const tone = personTone(avatar);
+/** 메모 카드(최근 메모): 윗띠 6px(사람 색) · 글 세 줄 · 얼굴 24 + 이름 + 적은 날. 여러 사람에게 남긴 같은 글이면 겹친 얼굴(셋까지, 더 있으면 +N)과 이름들이 한 줄 더 들어간다 */
+export function MemoCard({ href, people, body, when }: { href: string; people: { avatar: AvatarConfig | null; name: string }[]; body: string; when: string }) {
+  const first = people[0] ?? { avatar: null, name: "" };
+  const tone = personTone(first.avatar);
+  const many = people.length > 1;
   return (
     <Link href={href} className="relative flex h-[150px] min-w-0 flex-col overflow-hidden rounded-[22px] bg-white px-3.5 pb-3 pt-4 transition-transform active:scale-[0.98]">
       <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1.5" style={{ background: tone.bar }} />
       <span className="line-clamp-3 break-words text-[14px] font-semibold leading-[1.5]">{body}</span>
-      <span className="mt-auto flex items-center gap-1.5">
-        <Avatar config={avatar} size={24} label={name} decorative />
-        <span className="min-w-0 truncate text-[12px] font-bold leading-[1.2]">{name}</span>
-        <span className="ml-auto shrink-0 whitespace-nowrap text-[11px] leading-[1.2] text-muted">{when}</span>
-      </span>
+      {many ? (
+        <span className="mt-auto flex min-w-0 flex-col gap-1">
+          <span className="truncate text-[12px] font-bold leading-[1.2]">{people.map((p) => p.name).join(", ")}</span>
+          <span className="flex items-center">
+            <span className="flex items-center">
+              {people.slice(0, 3).map((p, i) => (
+                <span key={i} className={`flex rounded-full ring-2 ring-white ${i ? "-ml-2" : ""}`}>
+                  <Avatar config={p.avatar} size={24} label={p.name} decorative />
+                </span>
+              ))}
+              {people.length > 3 ? <span className="ml-1 text-[11px] font-bold leading-none text-muted">{`+${people.length - 3}`}</span> : null}
+            </span>
+            <span className="ml-auto shrink-0 whitespace-nowrap text-[11px] leading-[1.2] text-muted">{when}</span>
+          </span>
+        </span>
+      ) : (
+        <span className="mt-auto flex items-center gap-1.5">
+          <Avatar config={first.avatar} size={24} label={first.name} decorative />
+          <span className="min-w-0 truncate text-[12px] font-bold leading-[1.2]">{first.name}</span>
+          <span className="ml-auto shrink-0 whitespace-nowrap text-[11px] leading-[1.2] text-muted">{when}</span>
+        </span>
+      )}
     </Link>
   );
 }

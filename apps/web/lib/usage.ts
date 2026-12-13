@@ -8,11 +8,70 @@
  * remind_ask(첫 메모 뒤 '알림 받기' 안내, source = shown 띄움 · yes 알림 받기 누름 · later 나중에·닫음)
  * review_ask(스토어 리뷰 창을 띄움, source = 순간_까닭: saved 기록이 적힌 뒤·answer 답장 확인 + memos 메모를 둘 이상 저장 · days 이틀 이상 열어 봄 · both 둘 다. 예: saved_memos)
  * 메모 뒤 '이렇게 기억해 둘까요?'(내용·이름은 보내지 않고 코드와 개수만):
- *   organize_result(제안을 만들어 본 결과, source = ok·known·nothing·failed·limit·timeout·ai_off, value = 제안한 줄 수. 저장 뒤·메모 고친 뒤·'기억해 둘 것 찾기' 모두)
- *   remember_ask(카드에서 한 일, source = shown 띄움[value = 줄 수] · all 모두 켜고 기억해 둠[value = 줄 수] · some 일부만 켜고 기억해 둠[value = 켠 줄 수] · skip 그냥 둘게요 · find '기억해 둘 것 찾기' 누름)
+ *   organize_result(제안을 만들어 본 결과, source = ok·known·nothing·failed·limit·timeout·ai_off, value = 제안한 줄 수. 저장 뒤·메모 고친 뒤·'기억해 둘 것 찾기'·사람을 못 골라 저장 전에 사람을 찾아 본 때 모두)
+ *   remember_ask(카드에서 한 일, source = shown 띄움[value = 줄 수] · all 모두 켜고 기억해 둠[value = 줄 수] · some 일부만 켜고 기억해 둠[value = 켠 줄 수] · skip 그냥 둘게요 · pick 직접 고를게요[사람을 못 골라 저장 전에 사람을 찾은 카드에서] · find '기억해 둘 것 찾기' 누름)
  *   undo_press(되돌리기 누름, source = all 저장 카드에서 통째로[value = 메모 수] · memo 메모 하나의 더한 것만 · restore 지운 메모 되살리기)
  */
 export const CLIENT_EVENTS = ["visit", "page_view", "page_time", "gift_click", "card_share", "review_ask", "login_tap", "login_fail", "inapp_escape", "store_tap", "push_perm", "remind_ask", "organize_result", "remember_ask", "undo_press", "update_tap"] as const;
+
+/**
+ * 미리보기 수집기·검색 로봇이 연 것은 세지 않는다. 라인(LINE) 앱 안 브라우저의 UA('Line/13.x')는 사람이 연 것이니 세고,
+ * 라인의 미리보기 수집기(Line-Poker·linebot)만 뺀다
+ */
+export function isBot(userAgent: string | null): boolean {
+  return /bot|crawl|spider|slurp|facebookexternalhit|kakaotalk-scrap|scrap|preview|whatsapp|telegram|discord|line-poker|headless|lighthouse/i.test(userAgent ?? "");
+}
+
+/**
+ * 로그인 오류로 돌아온 화면(/login?failed=1&error=…)의 오류 코드 중 기록에 남기는 것: 소셜 로그인(Better Auth·구글·Apple)이 실제로 붙이는 코드만.
+ * 오른쪽이 기록에 남는 이름이다. 이용 기록의 source는 영문 소문자·밑줄 20자까지만 받으니(DB 제약 0018) 그보다 긴 코드는 짧은 이름으로 줄여 둔다.
+ * 주소에 아무 글이나 붙여 기록을 어지럽힐 수 없게, 목록에 없으면 'other'(코드가 없으면 'unknown')로 남긴다
+ */
+export const LOGIN_FAIL_CODES: Readonly<Record<string, string>> = {
+  // OAuth 표준 오류(구글 등 제공자가 돌려준다)
+  access_denied: "access_denied",
+  invalid_request: "invalid_request",
+  unauthorized_client: "unauthorized_client",
+  unsupported_response_type: "bad_response_type",
+  invalid_scope: "invalid_scope",
+  server_error: "server_error",
+  temporarily_unavailable: "temp_unavailable",
+  interaction_required: "interaction_required",
+  login_required: "login_required",
+  consent_required: "consent_required",
+  account_selection_required: "account_select",
+  // Apple
+  user_cancelled_authorize: "user_cancelled",
+  user_cancelled_login: "user_cancelled",
+  // Better Auth의 로그인 마무리(callback)
+  state_not_found: "state_not_found",
+  state_mismatch: "state_mismatch",
+  invalid_state: "invalid_state",
+  please_restart_the_process: "please_restart",
+  no_code: "no_code",
+  oauth_provider_not_found: "provider_not_found",
+  issuer_missing: "issuer_missing",
+  issuer_mismatch: "issuer_mismatch",
+  invalid_code: "invalid_code",
+  nonce_binding_missing: "nonce_missing",
+  unable_to_get_user_info: "no_user_info",
+  no_callback_url: "no_callback_url",
+  unable_to_link_account: "link_failed",
+  email_does_not_match: "email_does_not_match",
+  account_already_linked_to_different_user: "linked_other_user",
+  email_not_found: "email_not_found",
+  email_not_verified: "email_not_verified",
+  signup_disabled: "signup_disabled",
+  unable_to_create_user: "create_user_failed",
+  unable_to_create_session: "session_failed",
+};
+
+/** 주소의 error 값을 기록에 남길 이름으로: 아는 코드는 정해 둔 이름으로, 모르는 것은 'other', 없으면 'unknown' */
+export function loginFailCode(raw: unknown): string {
+  const code = (typeof raw === "string" ? raw : "").trim().toLowerCase();
+  if (!code) return "unknown";
+  return Object.hasOwn(LOGIN_FAIL_CODES, code) ? LOGIN_FAIL_CODES[code]! : "other";
+}
 
 /** 서버(액션)에서 남기는 기능 기록 */
 export const SERVER_EVENTS = [
@@ -45,7 +104,7 @@ export const SERVER_EVENTS = [
   "account_delete",
   "account_link",
   "app_get",
-  // 웹은 로그인·가입만: 웹 브라우저로 로그인한 사람에게 앱 받기 화면(/app)을 보여 줌(source: ios·desktop·android)
+  // 폰 브라우저는 로그인·가입까지만: 폰 웹 브라우저로 로그인한 사람에게 앱 받기 화면(/app)을 보여 줌(source: ios·android)
   "web_gate",
 ] as const;
 

@@ -162,6 +162,29 @@ test("앱: 첫 메모를 저장하고 사람 화면에 오면 한 번 묻고, �
   expect(await page.evaluate(() => sessionStorage.getItem("rm_remind_pending"))).toBeNull();
 });
 
+test("앱: 안내가 뜨기를 기다리는 사이 화면을 떠나도 안내는 사라지지 않는다 — 표시가 남아 다시 사람 화면에 오면 묻고, 그전엔 물었다고 적지 않는다", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const page = await newApp(browser);
+  await firstMemo(page);
+  // 사람 화면에 막 왔다(환영 알림이 지나가길 기다리는 중): 아직 안 떴다. 곧바로 다른 화면으로 간다
+  await expect(ASK(page)).toHaveCount(0);
+  await page.getByRole("link", { name: "사람들" }).click();
+  await expect(page).toHaveURL(/\/people$/);
+  // 떴어야 할 때가 지나도 아무것도 뜨지 않고, 물었다는 기록·기기 표시도 없고, 방금 저장했다는 표시는 남아 있다
+  await page.waitForTimeout(6_500);
+  await expect(ASK(page)).toHaveCount(0);
+  expect(await askEvents(page, "shown")).toBe(0);
+  expect(await page.evaluate(() => localStorage.getItem("rm_remind_ask"))).toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem("rm_remind_pending"))).not.toBeNull();
+  // 그 사람 화면에 다시 오면 그때 묻는다
+  await page.goBack();
+  await expect(page).toHaveURL(/\/people\/[0-9a-f-]{36}/);
+  const ask = page.getByRole("dialog", { name: GENERIC });
+  await expect(ask).toBeVisible({ timeout: 20_000 });
+  await expect.poll(() => askEvents(page, "shown")).toBe(1);
+  expect(await page.evaluate(() => sessionStorage.getItem("rm_remind_pending"))).toBeNull();
+});
+
 test("앱: 메모에서 생일이 나왔으면 사람 이름과 날로 묻고, 알림 받기는 설정과 같은 알림 받기를 켜며 OS 허락을 묻는다", async ({ browser }) => {
   test.skip(!DB_URL || !KEY_B64, "DATABASE_URL·DATA_ENCRYPTION_KEY가 없다");
   test.setTimeout(120_000);

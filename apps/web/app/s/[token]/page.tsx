@@ -78,7 +78,7 @@ export default async function ReceiveSharePage({ params }: { params: Promise<{ t
     );
   }
 
-  // 웹은 로그인·가입만: 받은 기록을 내 사람들에 저장하는 화면은 앱에서(웹 브라우저는 앱 받기 화면으로)
+  // 폰 웹 브라우저는 로그인·가입까지만: 받은 기록을 내 사람들에 저장하는 화면은 앱에서(폰 웹 브라우저는 앱 받기 화면으로, PC·태블릿은 이 화면에서 바로 저장)
   if (webGateFor(ua)) redirect("/app");
 
   const shell = (children: React.ReactNode) => (

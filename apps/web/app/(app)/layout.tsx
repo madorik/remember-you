@@ -13,11 +13,11 @@ import { apnsConfigured, pushConfigured } from "@/lib/push";
 import { holidayLocalReminders, localReminders } from "@/lib/reminders";
 import { enforceWebGate } from "@/lib/web-gate";
 
-// 로그인 + 온보딩까지 마친 사람만(웹 브라우저는 앱 받기 화면으로 보낸다). 앱이면 생일 알림 예약을 붙인다
+// 로그인 + 온보딩까지 마친 사람만(폰 웹 브라우저는 앱 받기 화면으로 보낸다). 앱이면 생일 알림 예약을 붙인다
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   // 캐릭터 스프라이트(사람 화면·빈 화면 등 곳곳에 나온다)를 미리 받아 둔다
   preload(SPRITE_URL, { as: "image", type: "image/webp" });
-  // 웹은 로그인·가입만: 웹 브라우저(아이폰·PC, Play 공개 뒤엔 안드로이드도)는 앱 받기 화면으로. 앱 안은 그대로(lib/web-gate.ts)
+  // 폰 브라우저는 로그인·가입까지만: 폰 웹 브라우저(아이폰, Play 공개 뒤엔 안드로이드 폰도)는 앱 받기 화면으로. 앱 안·PC·태블릿은 그대로(lib/web-gate.ts)
   await enforceWebGate();
   const s = await requireSession();
   const { locale } = s.profile;
@@ -34,7 +34,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         ]
       : [];
   return (
-    <main className="screen overflow-x-clip" data-tabs="">
+    // 가로로 삐져나오는 꾸밈은 휴대폰 폭에서만 자른다. 넓은 화면(PC)에서는 열(432px) 가장자리에서 보라 카드의 그림자가 뚝 잘려 세로 줄이 보여서 자르지 않는다
+    <main className="screen overflow-x-clip sm:overflow-x-visible" data-tabs="">
       {children}
       {/* 하단 메뉴는 어느 화면에서도 보인다(화면 틀에 한 번만) */}
       <AppTabBar locale={locale} voice={aiConfigured()} />

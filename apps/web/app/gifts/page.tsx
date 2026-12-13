@@ -14,8 +14,8 @@ import { playPublic } from "@/lib/store";
 
 // 공개 선물 가이드 모음(검색·AI 답변용): 누구에게(부모님·연인·친구·동료)·무엇을 좋아하는 분께(등산·골프·캠핑·커피) 가이드로 이어진다
 
-const TITLE = "선물 추천 가이드 · 누구에게, 얼마로";
-const DESCRIPTION = "부모님·연인·친구·직장 동료 선물과 등산·골프·캠핑·커피 좋아하는 분께 줄 선물을 1만원대부터 10만원 이상까지 가격대별로 골랐어요.";
+const TITLE = "선물 추천 가이드 · 받는 사람별, 금액대별";
+const DESCRIPTION = "부모님·연인·친구·직장 동료, 등산·골프·캠핑·커피를 좋아하는 분께 어울리는 선물을 1만원대부터 10만원 이상까지 나눠 담았어요.";
 
 // 한국어 하나뿐인 공개 글이라 빌드 때 한 번 그려 CDN에 둔다. 루트 레이아웃이 요청 헤더를 읽어서 그냥 두면 요청마다 새로 그려지므로,
 // force-static으로 그 값을 빈 값으로 읽게 한다(이 화면은 로그인 상태와 상관없다)
@@ -64,7 +64,7 @@ export default function Gifts() {
       <PicksDisclosure text={PAGE_DISCLOSURE} className="mx-4 mt-2" />
       <header className="relative px-5 pt-5">
         <h1 className="text-[28px] leading-[1.2] tracking-[-0.045em]">
-          <span className="hl">누구에게, 얼마로</span> 줄까요?
+          <span className="hl">마음 전할 선물</span>, 금액대별로 골라 봤어요
         </h1>
         <p className="pt-3 text-[14px] font-medium leading-[1.6] text-muted">{DESCRIPTION}</p>
       </header>

@@ -5,7 +5,7 @@
 export const OPERATOR = { ko: "와타랩스" } as const;
 export const CEO = { ko: "정민균" } as const;
 export const SUPPORT_EMAIL = "watalabs.help@gmail.com";
-export const LEGAL_EFFECTIVE_ON = "2026-11-28";
+export const LEGAL_EFFECTIVE_ON = "2026-12-13";
 
 export function formatEffective(): string {
   const [y, m, d] = LEGAL_EFFECTIVE_ON.split("-").map(Number);
