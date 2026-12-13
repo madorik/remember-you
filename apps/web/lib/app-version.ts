@@ -9,7 +9,7 @@ import { ANDROID_APP_ID, APP_STORE_ID, APP_STORE_URL } from "./store";
  * 안 올리면 안드로이드 앱에 '업데이트'가 뜨지 않는다. 앞질러 올리면(아직 안 나간 판) 못 받는 업데이트를 권한다.
  * apps/mobile/android/app/build.gradle의 versionName보다 높을 수는 없다(시험이 본다)
  */
-export const PLAY_RELEASED_VERSION = "1.0.6";
+export const PLAY_RELEASED_VERSION = "1.0.7";
 
 /** App Store 조회(iTunes lookup): 한국 스토어에 올라간 최신 판. results[0].version */
 export const APP_STORE_LOOKUP_URL = `https://itunes.apple.com/lookup?id=${APP_STORE_ID}&country=kr`;
